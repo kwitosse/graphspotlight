@@ -172,7 +172,7 @@ export type {
   ResolvedHierarchicalLayoutOptions
 } from './hierarchical.js'
 export { findLayoutRuleConflicts } from './rule-conflicts.js'
-export type { LayoutRuleConflict } from './rule-conflicts.js'
+export type { LayoutPins, LayoutRuleConflict } from './rule-conflicts.js'
 
 export {
   DEFAULT_MEASURED_NO_OVERLAP_ITERATIONS,
@@ -358,6 +358,20 @@ export { createLineageLayout } from './arrangements/lineage.js'
 export type { LineageLayoutOptions } from './arrangements/lineage.js'
 export { createSwimlaneLayout } from './arrangements/swimlanes.js'
 export type { SwimlaneLayoutOptions } from './arrangements/swimlanes.js'
+export { createLaneTable } from './arrangements/lane-table.js'
+export type {
+  LaneAxis,
+  LaneTable,
+  LaneTableState,
+  TableLane
+} from './arrangements/lane-table.js'
+export { createLaneTableLayout } from './arrangements/lane-table-layout.js'
+export type {
+  LaneTableGeometry,
+  LaneTableLayout,
+  LaneTableLayoutOptions,
+  PlacedLane
+} from './arrangements/lane-table-layout.js'
 export { createTimelineLayout } from './arrangements/timeline.js'
 export type {
   TimelineLayoutOptions,
@@ -402,6 +416,8 @@ export type {
   OrganicLayoutOptions,
   OrganicShape
 } from './arrangements/organic.js'
+export { createFamilyTreeLayout } from './arrangements/family-tree.js'
+export type { FamilyTreeLayoutOptions } from './arrangements/family-tree.js'
 export { createOrgChartLayout } from './arrangements/org-chart.js'
 export type {
   OrgChartLayoutOptions,

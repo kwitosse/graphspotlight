@@ -15,6 +15,7 @@ export { default as GraphHiddenNote } from './GraphHiddenNote.svelte'
 export { default as GraphHistory } from './GraphHistory.svelte'
 export { default as GraphLoading } from './GraphLoading.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
+export { default as GraphGrid } from './GraphGrid.svelte'
 export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
@@ -22,6 +23,7 @@ export { default as GraphPopover } from './GraphPopover.svelte'
 export { default as GraphRow } from './GraphRow.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
 export { default as GraphStylePicker } from './GraphStylePicker.svelte'
+export { default as GraphTable } from './GraphTable.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
@@ -38,6 +40,7 @@ export type {
   GraphLegendProps,
   GraphLoadingProps,
   GraphMinimapProps,
+  GraphGridProps,
   GraphNeighborhoodProps,
   GraphPanelPosition,
   GraphPanelProps,
@@ -50,6 +53,7 @@ export type {
   GraphSearchProps,
   GraphStylePickerExports,
   GraphStylePickerProps,
+  GraphTableProps,
   GraphTimelineExports,
   GraphTimelineProps
 } from './props.js'
@@ -78,11 +82,17 @@ export type {
   GraphNeighborhoodFocus,
   GraphNoPathReason,
   GraphPath,
+  GraphConnection,
+  GraphConnectNodes,
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,
   GraphStyleField,
-  GraphSummary
+  GraphSummary,
+  GraphTableEdgeColumn,
+  GraphTableNodeColumn,
+  GraphTableSort,
+  GraphTableValue
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,

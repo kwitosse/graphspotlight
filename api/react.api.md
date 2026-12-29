@@ -40,6 +40,26 @@ interface GraphCompanionProps<NodeData = unknown, EdgeData = unknown> {
 // GraphComponent
 type GraphComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphProps<NodeData, EdgeData> & React.RefAttributes<GraphRef<NodeData, EdgeData>>) => React.ReactElement | null;
 
+// GraphConnectNodes
+type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
+    readonly direction: GraphNeighborhoodDirection;
+    readonly maxSteps: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}) => {
+    readonly edgeIds: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly totalWeight: number;
+} | null;
+
+// GraphConnection
+interface GraphConnection {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+}
+
 // GraphContextMenu
 function GraphContextMenu<NodeData = unknown, EdgeData = unknown>({ view, ...options }: GraphContextMenuProps<NodeData, EdgeData>): null;
 
@@ -160,6 +180,14 @@ interface GraphFollowNewNodesOptions {
     readonly maxZoom?: number;
 }
 
+// GraphGrid
+function GraphGrid<NodeData = unknown, EdgeData = unknown>({ view, ...options }: GraphGridProps<NodeData, EdgeData>): null;
+
+// GraphGridProps
+interface GraphGridProps<NodeData = unknown, EdgeData = unknown> extends GraphGridOptions {
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
 // GraphGroupBackground
 interface GraphGroupBackground {
     readonly padding?: number;
@@ -250,6 +278,7 @@ interface GraphImageExportOptions {
     readonly padding?: number;
     readonly backgroundColor?: string;
     readonly layers?: 'all' | 'none' | readonly string[];
+    readonly backdrop?: boolean;
     readonly assets?: 'error' | 'fallback';
     readonly maxDimension?: number;
     readonly maxPixels?: number;
@@ -504,6 +533,8 @@ interface GraphPathFinderChange {
     readonly sourceId: GraphId | null;
     readonly targetId: GraphId | null;
     readonly path: GraphPath | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connection?: GraphConnection | null;
 }
 
 // GraphPathFinderProps
@@ -517,6 +548,7 @@ interface GraphPathFinderProps<NodeData = unknown, EdgeData = unknown> extends O
 // GraphPathFinderRef
 interface GraphPathFinderRef {
     open(ends?: {
+        readonly moreIds?: readonly GraphId[];
         readonly sourceId?: GraphId | null;
         readonly targetId?: GraphId | null;
     }): void;
@@ -799,7 +831,7 @@ interface GraphSvgExport {
 }
 
 // GraphSvgExportOptions
-interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
+interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backdrop' | 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
     readonly scale?: 'fit' | number;
     readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
     readonly maxElements?: number;
@@ -807,6 +839,37 @@ interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroun
     readonly maxRasterPixels?: number;
     readonly includeLabelPlacementBudget?: boolean;
 }
+
+// GraphTable
+function GraphTable<NodeData = unknown, EdgeData = unknown>({ view, className, style, ...options }: GraphTableProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphTableEdgeColumn
+interface GraphTableEdgeColumn<NodeData = unknown, EdgeData = unknown> extends GraphTableColumnBase {
+    readonly value: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => string;
+}
+
+// GraphTableNodeColumn
+interface GraphTableNodeColumn<NodeData = unknown> extends GraphTableColumnBase {
+    readonly value: (node: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (node: GraphNode<NodeData>) => string;
+}
+
+// GraphTableProps
+interface GraphTableProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphTableOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+    readonly view: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphTableSort
+interface GraphTableSort {
+    readonly column: string;
+    readonly direction?: 'ascending' | 'descending';
+}
+
+// GraphTableValue
+type GraphTableValue = SingleValue | readonly SingleValue[] | null | undefined;
 
 // GraphTime
 type GraphTime = Date | number;
@@ -985,6 +1048,16 @@ type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: Gra
 // GraphPathFinderComponent
 type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPathFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPathFinderRef>) => React.ReactElement | null;
 
+// GraphTableColumnBase
+interface GraphTableColumnBase {
+    readonly label: string;
+    readonly id?: string;
+    readonly width?: number;
+}
+
 // GraphTimelineComponent
 type GraphTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphTimelineRef>) => React.ReactElement | null;
+
+// SingleValue
+type SingleValue = Date | boolean | number | string;
 ```

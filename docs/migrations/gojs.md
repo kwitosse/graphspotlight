@@ -22,9 +22,10 @@ the next section first.
   [HTML card](../concepts/measured-html-nodes.md) or
   [your own component](../guides/common-tasks.md#draw-nodes-as-your-own-components)
   in React, Vue, Svelte or Angular.
-- **You use special diagrams**, such as swimlanes that people edit, or links with
-  labels that are nodes themselves. Fishbone, tree map and swimlane
-  [layouts](../concepts/diagram-layouts.md) exist here too.
+- **You use special diagrams**, such as sequence diagrams, or links with labels
+  that are nodes themselves. Fishbone and tree map
+  [layouts](../concepts/diagram-layouts.md) and
+  [swimlanes that people edit](../guides/lane-tables.md) exist here too.
 - **Links connect to other links.** In GraphSpotlight, an edge connects nodes and
   [groups](../concepts/nested-groups.md#connect-an-edge-to-a-group).
 - **You need a contract or a long release history.** GraphSpotlight is a public
@@ -59,6 +60,7 @@ both as well, with a keyboard mode that you turn on.
 | `Curve.JumpOver`                               | [`crossings: { enabled: true }`](../concepts/styling.md#crossing-jumps) on the renderer                                                                        |
 | `LayeredDigraphLayout`                         | `createHierarchicalLayout()`. `direction: 0` is `'LR'`, `90` is `'TB'`, `180` is `'RL'`, `270` is `'BT'`.                                                      |
 | `TreeLayout`                                   | `createTreeLayout()`, or [`createOrgChartLayout()`](../concepts/structural-layouts.md#organization-charts) for assistants and a shape per branch               |
+| The genogram and family tree samples           | [`createFamilyTreeLayout()`](../concepts/structural-layouts.md#family-trees)                                                                                   |
 | `ForceDirectedLayout`                          | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                                                              |
 | `CircularLayout`, `GridLayout`                 | Circular and grid [layouts](../guides/layouts.md)                                                                                                              |
 | `Group.layout`, one layout for each group      | One layout places all nodes. The hierarchical one takes a [direction per group](../concepts/nested-groups.md#turn-a-group).                                    |

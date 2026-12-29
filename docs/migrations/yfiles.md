@@ -26,9 +26,9 @@ the next section first.
   [editing package](../guides/editing.md) covers these tasks, but it is
   experimental, and your app builds the controls. There is no orthogonal edge
   editing.
-- **Your diagrams use tables or swimlanes that people edit.** Our
-  [swimlane layout](../concepts/diagram-layouts.md) places nodes in lanes and draws
-  them, but people cannot move or resize a lane.
+- **Your tables have nested lanes.** People can move, resize, add and remove
+  [rows and columns](../guides/lane-tables.md) here too, but a lane cannot contain
+  other lanes.
 - **You need a contract.** GraphSpotlight is a public alpha without paid support
   or guaranteed response times. yWorks offers support by its developers.
 
@@ -59,6 +59,7 @@ using yFiles when the term ends.
 | `OrganicLayout`                                        | `createForceLayout()`, with `spacing: 'labels'` for a small graph. For stars, chains and rings as clear shapes, alignment, order and nodes of one type together, [`createOrganicLayout()`](../guides/layouts.md#rules-for-a-network) |
 | `TreeLayout`, `RadialLayout`, `CircularLayout`         | Tree, radial and circular [layouts](../guides/layouts.md). For assistants and a placement per branch, [`createOrgChartLayout()`](../concepts/structural-layouts.md#organization-charts)                                              |
 | `OrthogonalLayout`                                     | [`createOrthogonalLayout()`](../guides/layouts.md#right-angles-without-a-direction). It has no options for ports, edge labels or substructures.                                                                                      |
+| `FamilyTreeLayout`                                     | [`createFamilyTreeLayout()`](../concepts/structural-layouts.md#family-trees). An edge connects two partners directly, without a node for the family.                                                                                 |
 | `SeriesParallelLayout`                                 | No layout of its own. Use `edgeRouting: 'orthogonal'` in the hierarchical layout.                                                                                                                                                    |
 | `EdgeRouter`                                           | [`createObstacleRouter()`](../concepts/obstacle-routing.md), with right angles, `lines: 'octilinear'` or `lines: 'curved'`                                                                                                           |
 | `sourceGroupIds`, `targetGroupIds`                     | [`sharedLines`](../guides/layouts.md#one-line-for-several-edges) in the hierarchical layout and in the router, by edge id                                                                                                            |

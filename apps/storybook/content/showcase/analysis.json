@@ -56,6 +56,14 @@
     "search": "eigenvector centrality clustering coefficient triangles influence prestige clique transitivity eigenvectorCentrality analyzeClustering"
   },
   {
+    "id": "thin-out--show-backbone",
+    "file": "ThinOut",
+    "task": "explore",
+    "title": "Thin out a dense graph",
+    "description": "Keep only the most important of 900 lines, and see the groups behind them.",
+    "search": "backbone hairball sparsify too many edges fewer lines declutter dense simplify network groups findBackbone"
+  },
+  {
     "id": "web-pages--start-with-an-overview",
     "file": "WebPages",
     "task": "explore",
@@ -134,6 +142,14 @@
     "title": "Follow payments in time order",
     "description": "Find paths where each payment comes after the one before it and keeps its amount.",
     "search": "temporal path time-respecting money trail fraud parallel edges condition consecutive edges round trip findPaths"
+  },
+  {
+    "id": "connect-villages--connect-all-villages",
+    "file": "ConnectVillages",
+    "task": "explore",
+    "title": "Connect several nodes at once",
+    "description": "Choose villages and see the shortest cable that connects all of them.",
+    "search": "steiner tree minimum tree several nodes connect selection suspects shortest network fiber cable between more than two connectNodes"
   },
   {
     "id": "supply-trace--trace-supply",

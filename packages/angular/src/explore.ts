@@ -17,6 +17,7 @@ import {
   attachGraphDescription,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphGrid,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -25,6 +26,7 @@ import {
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
+  attachGraphTable,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDescriptionOptions,
@@ -37,6 +39,8 @@ import {
   type GraphFilterOptions,
   type GraphFilterRanges,
   type GraphFilterTexts,
+  type GraphGridHandle,
+  type GraphGridOptions,
   type GraphHiddenItems,
   type GraphHiddenNoteOptions,
   type GraphHiddenNoteTexts,
@@ -68,7 +72,10 @@ import {
   type GraphStylePickerHandle,
   type GraphStylePickerOptions,
   type GraphStylePickerTexts,
-  type GraphSummary
+  type GraphSummary,
+  type GraphTableOptions,
+  type GraphTableSort,
+  type GraphTableTexts
 } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -85,6 +92,7 @@ type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
+type TableOptions = GraphTableOptions<any, any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -642,6 +650,10 @@ export class GraphPathFinderComponent {
   readonly sourceId = input<GraphId | null>()
   /** The end, like `sourceId`. */
   readonly targetId = input<GraphId | null>()
+  /** More nodes to connect with these two. Needs `connect`. */
+  readonly moreIds = input<readonly GraphId[]>()
+  /** `connectNodes` of `@graphspotlight/analytics`, for more than two nodes. */
+  readonly connect = input<PathOptions['connect']>()
   /**
    * `out` follows the edges in their direction, `in` against it. Edges without a
    * direction count both ways. Defaults to `both`.
@@ -680,6 +692,8 @@ export class GraphPathFinderComponent {
     () => ({
       sourceId: this.sourceId(),
       targetId: this.targetId(),
+      moreIds: this.moreIds(),
+      connect: this.connect(),
       direction: this.direction(),
       weight: this.weight(),
       formatWeight: this.formatWeight(),
@@ -699,6 +713,7 @@ export class GraphPathFinderComponent {
   open(ends?: {
     readonly sourceId?: GraphId | null
     readonly targetId?: GraphId | null
+    readonly moreIds?: readonly GraphId[]
   }): void {
     this.handle()?.open(ends)
   }
@@ -955,6 +970,111 @@ export class GraphLoadingComponent {
       }),
       (engine, options) =>
         attachGraphLoading(this.element().nativeElement, engine, options)
+    )
+  }
+}
+
+/**
+ * A grid of dots or lines behind the graph. It moves and scales with the camera
+ * and stays calm while people zoom. Exports leave it out unless they get
+ * `backdrop: true`. Put it inside `graphspotlight-graph`. Works with Canvas and
+ * WebGL.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-grid',
+  standalone: true,
+  template: '',
+  styles: [':host { display: none; }']
+})
+export class GraphGridComponent {
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** Defaults to `dots`. */
+  readonly pattern = input<GraphGridOptions['pattern']>()
+  /**
+   * Distance in graph units, or one for each direction, as in
+   * `snapDrag: { grid }`. Defaults to 20.
+   */
+  readonly size = input<GraphGridOptions['size']>()
+  /** Defaults to the color of edges in the theme. */
+  readonly color = input<string>()
+  /** From 0 to 1. */
+  readonly opacity = input<number>()
+  /** Diameter of a dot or width of a line in CSS pixels. */
+  readonly thickness = input<number>()
+
+  constructor() {
+    useControl<GraphGridOptions, GraphGridHandle>(
+      this.engine,
+      () => ({
+        pattern: this.pattern(),
+        size: this.size(),
+        color: this.color(),
+        opacity: this.opacity(),
+        thickness: this.thickness()
+      }),
+      attachGraphGrid
+    )
+  }
+}
+
+/**
+ * A table of the nodes and edges, for a place next to `graphspotlight-graph`. It
+ * lists what the graph shows, and both share the selection. People sort by a
+ * column, move the camera with a double click, and copy the rows or save them as
+ * CSV. It fills its parent. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-table',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [':host { display: block; height: 100%; }']
+})
+export class GraphTableComponent {
+  /** The engine from the `ready` output of the graph. */
+  readonly engine = input<Engine | null>()
+  /**
+   * Columns of the node table. Defaults to the name and the texts, numbers and
+   * dates in `data`. `false` leaves the table out.
+   */
+  readonly nodeColumns = input<TableOptions['nodeColumns']>()
+  /** Columns of the edge table, like `nodeColumns`. */
+  readonly edgeColumns = input<TableOptions['edgeColumns']>()
+  /** The table that shows first. Defaults to `nodes`. */
+  readonly defaultItems = input<'nodes' | 'edges'>()
+  /** How the first table starts. Defaults to the order of the data. */
+  readonly defaultSort = input<GraphTableSort>()
+  /** Zooms in to at least this value on the way to a single row. Defaults to 1. */
+  readonly zoom = input<number>()
+  /** A double click on a node in a closed group opens the group. */
+  readonly openGroups = input(false)
+  /** Name of the saved file. Defaults to `nodes.csv` or `edges.csv`. */
+  readonly fileName = input<string>()
+  /** Translate the texts. */
+  readonly labels = input<GraphTableTexts>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+
+  constructor() {
+    useControl<TableOptions, Handle<TableOptions>>(
+      this.engine,
+      () => ({
+        nodeColumns: this.nodeColumns(),
+        edgeColumns: this.edgeColumns(),
+        defaultItems: this.defaultItems(),
+        defaultSort: this.defaultSort(),
+        zoom: this.zoom(),
+        openGroups: this.openGroups(),
+        fileName: this.fileName(),
+        labels: this.labels()
+      }),
+      (engine, options) =>
+        attachGraphTable(this.element().nativeElement, engine, options)
     )
   }
 }

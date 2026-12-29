@@ -37,6 +37,12 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(
       page.getByRole('group', { name: 'Service overview', exact: true })
     ).toHaveCount(1)
+    // The grid lies behind the graph.
+    await expect(
+      grouped
+        .locator('canvas[aria-hidden]:not([data-graphora-renderer])')
+        .first()
+    ).toBeVisible()
     await button('Go to Web').click()
 
     // Two clicks move a node, for people who cannot drag.
@@ -282,8 +288,12 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(
       graph.getByRole('option', { name: 'Payments data', exact: true })
     ).toBeAttached()
+    // The table shows what stays clear, and all calls once the path is closed.
+    const calls = page.getByRole('grid', { name: 'Calls' })
+    await expect(calls.getByRole('rowheader')).toHaveCount(3)
     await press('Close the path')
     await expect(finder).toHaveCount(0)
+    await expect(calls.getByRole('rowheader')).toHaveCount(4)
 
     await press('Only around the web')
     await expect(graph).toHaveAccessibleDescription('2 services with 1 calls')
@@ -298,6 +308,10 @@ for (const framework of ['vue', 'svelte', 'angular'])
     // The app keeps the focus, and heard that it is gone.
     await press('Only around the web')
     await expect(graph).toHaveAccessibleDescription('2 services with 1 calls')
+    await calls.getByRole('rowheader', { name: 'Web' }).click()
+    await expect(
+      calls.getByRole('row', { selected: true }).getByRole('rowheader')
+    ).toHaveText('Web')
     expect(errors).toEqual([])
   })
 

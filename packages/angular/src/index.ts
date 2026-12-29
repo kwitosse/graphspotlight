@@ -197,11 +197,13 @@ export {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphGridComponent,
   GraphNeighborhoodComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphSearchComponent,
-  GraphStylePickerComponent
+  GraphStylePickerComponent,
+  GraphTableComponent
 } from './explore.js'
 export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
 export type {
@@ -223,11 +225,17 @@ export type {
   GraphNeighborhoodFocus,
   GraphNoPathReason,
   GraphPath,
+  GraphConnection,
+  GraphConnectNodes,
   GraphPathFinderChange,
   GraphPopoverSide,
   GraphStyleChoice,
   GraphStyleField,
-  GraphSummary
+  GraphSummary,
+  GraphTableEdgeColumn,
+  GraphTableNodeColumn,
+  GraphTableSort,
+  GraphTableValue
 } from '@graphspotlight/engine'
 export type {
   GraphItemTime,

@@ -1,3 +1,4 @@
+import { connectNodes } from '@graphspotlight/analytics'
 import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
@@ -23,12 +24,14 @@ import {
   GraphHistory,
   GraphLoading,
   GraphNeighborhood,
+  GraphGrid,
   GraphMinimap,
   GraphPanel,
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
   GraphStylePicker,
+  GraphTable,
   GraphTimeline,
   useGraphView,
   type GraphExpose,
@@ -133,6 +136,7 @@ const ServiceMap = defineComponent(() => {
         style: 'height: 26rem'
       },
       () => [
+        h(GraphGrid, { size: 24 }),
         h(GraphPanel, null, () => h(CenterButton)),
         h(GraphControls, { showMove: true }),
         h(GraphMinimap, { label: 'Service overview' })
@@ -628,6 +632,7 @@ const PopoverGraph = defineComponent(() => {
 
 const inShort = ({ nodeCount, edgeCount }: GraphSummary) =>
   `${nodeCount} services with ${edgeCount} calls`
+const tableTexts = { nodes: 'Services', edges: 'Calls' }
 const pathTexts = { title: 'How are they connected?' }
 
 const PathGraph = defineComponent(() => {
@@ -655,9 +660,10 @@ const PathGraph = defineComponent(() => {
         h(GraphPathFinder, {
           ref: finder,
           openGroups: true,
+          connect: connectNodes,
           labels: pathTexts,
-          onPathChange: ({ path: found }: GraphPathFinderChange) =>
-            (path.value = found?.nodeIds.join(' > ') ?? 'None')
+          onPathChange: ({ path: found, connection }: GraphPathFinderChange) =>
+            (path.value = (found ?? connection)?.nodeIds.join(' > ') ?? 'None')
         }),
         h(GraphHistory, {
           ref: history,
@@ -673,6 +679,17 @@ const PathGraph = defineComponent(() => {
     ),
     // The description can also stand below the graph.
     h('p', h(GraphDescription, { view: view.value, text: inShort })),
+    h('div', { class: 'graph', style: 'height: 16rem' }, [
+      h(GraphTable, {
+        view: view.value,
+        openGroups: true,
+        defaultItems: 'edges',
+        defaultSort: { column: 'to' },
+        zoom: 1.2,
+        fileName: 'calls.csv',
+        labels: tableTexts
+      })
+    ]),
     h(
       'button',
       {
@@ -681,6 +698,19 @@ const PathGraph = defineComponent(() => {
           finder.value?.open({ sourceId: 'web', targetId: 'payments-db' })
       },
       'From the web to the payments data'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          finder.value?.open({
+            sourceId: 'web',
+            targetId: 'orders-db',
+            moreIds: ['payments-db']
+          })
+      },
+      'From the web to both databases'
     ),
     h(
       'button',

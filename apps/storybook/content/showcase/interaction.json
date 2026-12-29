@@ -56,6 +56,14 @@
     "search": "magnifier magnify loupe lens zoom detail attachGraphLens fisheye focus context hover enlarge Lupe vergrößern"
   },
   {
+    "id": "background-grid--place-on-a-grid",
+    "file": "GardenGrid",
+    "task": "edit",
+    "title": "Place nodes on a grid",
+    "description": "Show dots or lines behind the graph that move and scale with it, and let nodes snap to them.",
+    "search": "background grid dots lines raster snap snapDrag align GraphGrid attachGraphGrid backdrop pattern paper Raster Hintergrund Punkte Linien"
+  },
+  {
     "id": "arrow-keys--move-between-nodes",
     "file": "ArrowKeys",
     "task": "edit",

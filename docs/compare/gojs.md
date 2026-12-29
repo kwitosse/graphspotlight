@@ -27,7 +27,7 @@ people read.
 ## Choose GoJS when
 
 - Your users draw. A palette, linking, snapping and undo are ready and mature.
-- You need special diagrams such as swimlanes or sequence diagrams.
+- You need special diagrams such as sequence diagrams.
   Its [samples](https://gojs.net/latest/samples) cover many of them.
 - You want a vendor who answers your questions under a contract.
 

@@ -207,6 +207,26 @@ interface GraphCollapseChange {
     restoreAnchor(): ViewportState | null;
 }
 
+// GraphConnectNodes
+type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
+    readonly direction: GraphNeighborhoodDirection;
+    readonly maxSteps: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}) => {
+    readonly edgeIds: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly totalWeight: number;
+} | null;
+
+// GraphConnection
+interface GraphConnection {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+}
+
 // GraphContextMenuHandle
 interface GraphContextMenuHandle<NodeData = unknown, EdgeData = unknown> {
     (): void;
@@ -857,6 +877,21 @@ interface GraphFollowNewNodesOptions {
     readonly maxZoom?: number;
 }
 
+// GraphGridHandle
+interface GraphGridHandle {
+    (): void;
+    update(options: GraphGridOptions): void;
+}
+
+// GraphGridOptions
+interface GraphGridOptions {
+    readonly pattern?: 'dots' | 'lines';
+    readonly size?: Readonly<Point> | number;
+    readonly color?: string;
+    readonly opacity?: number;
+    readonly thickness?: number;
+}
+
 // GraphGroupBackgroundOptions
 interface GraphGroupBackgroundOptions {
     readonly padding?: number;
@@ -1315,6 +1350,8 @@ interface GraphPathFinderChange {
     readonly sourceId: GraphId | null;
     readonly targetId: GraphId | null;
     readonly path: GraphPath | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connection?: GraphConnection | null;
 }
 
 // GraphPathFinderHandle
@@ -1322,6 +1359,7 @@ interface GraphPathFinderHandle<EdgeData = unknown> {
     (): void;
     update(options: GraphPathFinderOptions<EdgeData>): void;
     open(ends?: {
+        readonly moreIds?: readonly GraphId[];
         readonly sourceId?: GraphId | null;
         readonly targetId?: GraphId | null;
     }): void;
@@ -1332,6 +1370,8 @@ interface GraphPathFinderHandle<EdgeData = unknown> {
 interface GraphPathFinderOptions<EdgeData = unknown> extends GraphItemControlOptions {
     readonly sourceId?: GraphId | null;
     readonly targetId?: GraphId | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connect?: GraphConnectNodes<EdgeData>;
     readonly direction?: GraphNeighborhoodDirection;
     readonly weight?: (edge: GraphEdge<EdgeData>) => number;
     readonly formatWeight?: (weight: number) => string;
@@ -1352,6 +1392,10 @@ interface GraphPathFinderTexts {
     readonly to?: string;
     readonly choose?: string;
     readonly swap?: string;
+    readonly add?: string;
+    readonly remove?: string;
+    readonly between?: string;
+    readonly apart?: (first: string, others: readonly string[]) => string;
     readonly close?: string;
     readonly previous?: string;
     readonly next?: string;
@@ -1638,6 +1682,65 @@ interface GraphSummary {
     readonly hiddenNodeCount: number;
 }
 
+// GraphTableEdgeColumn
+interface GraphTableEdgeColumn<NodeData = unknown, EdgeData = unknown> extends GraphTableColumnBase {
+    readonly value: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => string;
+}
+
+// GraphTableHandle
+interface GraphTableHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphTableOptions<NodeData, EdgeData>): void;
+}
+
+// GraphTableNodeColumn
+interface GraphTableNodeColumn<NodeData = unknown> extends GraphTableColumnBase {
+    readonly value: (node: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (node: GraphNode<NodeData>) => string;
+}
+
+// GraphTableOptions
+interface GraphTableOptions<NodeData = unknown, EdgeData = unknown> extends GraphItemControlOptions {
+    readonly nodeColumns?: false | readonly GraphTableNodeColumn<NodeData>[];
+    readonly edgeColumns?: false | readonly GraphTableEdgeColumn<NodeData, EdgeData>[];
+    readonly defaultItems?: 'edges' | 'nodes';
+    readonly defaultSort?: GraphTableSort;
+    readonly zoom?: number;
+    readonly openGroups?: boolean;
+    readonly fileName?: string;
+    readonly labels?: GraphTableTexts;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphTableSort
+interface GraphTableSort {
+    readonly column: string;
+    readonly direction?: 'ascending' | 'descending';
+}
+
+// GraphTableTexts
+interface GraphTableTexts {
+    readonly nodes?: string;
+    readonly edges?: string;
+    readonly count?: (shown: number, total: number) => string;
+    readonly name?: string;
+    readonly from?: string;
+    readonly to?: string;
+    readonly label?: string;
+    readonly show?: string;
+    readonly copy?: string;
+    readonly save?: string;
+    readonly copied?: (rows: number) => string;
+    readonly notCopied?: string;
+    readonly selectAll?: string;
+    readonly select?: string;
+    readonly empty?: string;
+}
+
+// GraphTableValue
+type GraphTableValue = SingleValue | readonly SingleValue[] | null | undefined;
+
 // GraphTime
 type GraphTime = Date | number;
 
@@ -1900,6 +2003,17 @@ class GraphViewUnavailableError extends Error {
 
 // GraphViewportChangeSource
 type GraphViewportChangeSource = 'app' | 'layout' | 'user';
+
+// LaneTableLayerOptions
+interface LaneTableLayerOptions {
+    readonly id?: string;
+    readonly layout: Pick<LaneTableLayout, 'getGeometry'>;
+    readonly fill?: LaneStyle<string>;
+    readonly headerFill?: LaneStyle<string>;
+    readonly stroke?: string;
+    readonly color?: string;
+    readonly fontSize?: number;
+}
 
 // LayoutAbortError
 interface LayoutAbortError extends Error {
@@ -2413,6 +2527,9 @@ function attachGraphDetails<NodeData, EdgeData>(element: HTMLElement, engine: Gr
 // attachGraphFilter
 function attachGraphFilter<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphFilterOptions<NodeData, EdgeData>): GraphFilterHandle<NodeData, EdgeData>;
 
+// attachGraphGrid
+function attachGraphGrid<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options?: GraphGridOptions): GraphGridHandle;
+
 // attachGraphHiddenNote
 function attachGraphHiddenNote<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphHiddenNoteOptions): GraphHiddenNoteHandle;
 
@@ -2442,6 +2559,9 @@ function attachGraphSearch<NodeData, EdgeData>(element: HTMLElement, engine: Gra
 
 // attachGraphStylePicker
 function attachGraphStylePicker<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphStylePickerOptions<NodeData, EdgeData>): GraphStylePickerHandle<NodeData, EdgeData>;
+
+// attachGraphTable
+function attachGraphTable<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphTableOptions<NodeData, EdgeData>): GraphTableHandle<NodeData, EdgeData>;
 
 // attachGraphTimeline
 function attachGraphTimeline<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphTimelineOptions<NodeData, EdgeData>): GraphTimelineHandle<NodeData, EdgeData>;
@@ -2500,6 +2620,9 @@ function createGroupControlLayer<N = unknown, E = unknown>(options: {
     readonly padding?: number;
     readonly snapshot: () => GraphViewSnapshot<N, E>;
 }): HtmlGraphLayer<N, E>;
+
+// createLaneTableLayer
+function createLaneTableLayer<N = unknown, E = unknown>(options: LaneTableLayerOptions): CanvasGraphLayer<N, E>;
 
 // createLayoutUpdateController
 function createLayoutUpdateController<N = unknown, E = unknown>(engine: GraphEngine<N, E>, options?: LayoutUpdateOptions): LayoutUpdateController;
@@ -2617,6 +2740,19 @@ interface GraphEngineRenderEventBase {
     readonly snapshotVersion: number;
 }
 
+// GraphTableColumnBase
+interface GraphTableColumnBase {
+    readonly label: string;
+    readonly id?: string;
+    readonly width?: number;
+}
+
+// LaneStyle
+type LaneStyle<Value> = ((lane: PlacedLane) => Value) | Value;
+
 // RegionStyle
 type RegionStyle<Value> = ((region: LayoutRegion) => Value) | Value;
+
+// SingleValue
+type SingleValue = Date | boolean | number | string;
 ```

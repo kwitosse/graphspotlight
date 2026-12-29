@@ -171,6 +171,7 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     addLayer(layer: GraphLayer<NodeData, EdgeData>, options?: {
         readonly enabled?: boolean;
     }): GraphLayerHandle;
+    setBackdrop(backdrop: GraphBackdrop | null): void;
     setInvalidationHandler(handler: (() => void) | null): void;
     invalidateLabels(): void;
     mount(container: HTMLElement): void;
@@ -273,6 +274,9 @@ function fitNodeToLabel(text: string, shape: ResolvedNodeStyle['shape'], fit: No
 
 // fitSceneExtents @hidden
 function fitSceneExtents(viewport: ViewportState, items: readonly SceneExtentItem[], options?: FitBoundsOptions): ViewportState;
+
+// fitText
+function fitText(text: string, space: number, size: number, weight: number, family: string): string;
 
 // fitWorldRectangle
 function fitWorldRectangle(viewport: ViewportState, rectangle: WorldRectangle, options?: FitBoundsOptions): ViewportState;

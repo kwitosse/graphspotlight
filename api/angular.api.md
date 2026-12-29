@@ -346,6 +346,26 @@ class GraphComponent {
     ], true, never>;
 }
 
+// GraphConnectNodes
+type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
+    readonly direction: GraphNeighborhoodDirection;
+    readonly maxSteps: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}) => {
+    readonly edgeIds: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly totalWeight: number;
+} | null;
+
+// GraphConnection
+interface GraphConnection {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+}
+
 // GraphContextMenuComponent @experimental
 class GraphContextMenuComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
@@ -630,6 +650,50 @@ type GraphFilterRange = readonly [
 // GraphFilterRanges
 type GraphFilterRanges = Readonly<Record<string, GraphFilterRange>>;
 
+// GraphGridComponent @experimental
+class GraphGridComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly pattern: import("@angular/core").InputSignal<"dots" | "lines" | undefined>;
+    readonly size: import("@angular/core").InputSignal<Readonly<import("@graphspotlight/core").Point> | number | undefined>;
+    readonly color: import("@angular/core").InputSignal<string | undefined>;
+    readonly opacity: import("@angular/core").InputSignal<number | undefined>;
+    readonly thickness: import("@angular/core").InputSignal<number | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphGridComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphGridComponent, "graphspotlight-grid", never, {
+        "color": {
+            "alias": "color";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "opacity": {
+            "alias": "opacity";
+            "isSignal": true;
+            "required": false;
+        };
+        "pattern": {
+            "alias": "pattern";
+            "isSignal": true;
+            "required": false;
+        };
+        "size": {
+            "alias": "size";
+            "isSignal": true;
+            "required": false;
+        };
+        "thickness": {
+            "alias": "thickness";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, never, true, never>;
+}
+
 // GraphHiddenItems
 type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
@@ -785,6 +849,7 @@ interface GraphImageExportOptions {
     readonly padding?: number;
     readonly backgroundColor?: string;
     readonly layers?: 'all' | 'none' | readonly string[];
+    readonly backdrop?: boolean;
     readonly assets?: 'error' | 'fallback';
     readonly maxDimension?: number;
     readonly maxPixels?: number;
@@ -1143,6 +1208,8 @@ interface GraphPathFinderChange {
     readonly sourceId: GraphId | null;
     readonly targetId: GraphId | null;
     readonly path: GraphPath | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connection?: GraphConnection | null;
 }
 
 // GraphPathFinderComponent @experimental
@@ -1151,6 +1218,8 @@ class GraphPathFinderComponent {
     readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
     readonly sourceId: import("@angular/core").InputSignal<GraphId | null | undefined>;
     readonly targetId: import("@angular/core").InputSignal<GraphId | null | undefined>;
+    readonly moreIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
+    readonly connect: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphConnectNodes<any> | undefined>;
     readonly direction: import("@angular/core").InputSignal<GraphNeighborhoodDirection | undefined>;
     readonly weight: import("@angular/core").InputSignal<((edge: import("@graphspotlight/core").GraphEdge<any>) => number) | undefined>;
     readonly formatWeight: import("@angular/core").InputSignal<((weight: number) => string) | undefined>;
@@ -1162,12 +1231,18 @@ class GraphPathFinderComponent {
     readonly labels: import("@angular/core").InputSignal<GraphPathFinderTexts | undefined>;
     readonly pathChange: import("@angular/core").OutputEmitterRef<GraphPathFinderChange>;
     open(ends?: {
+        readonly moreIds?: readonly GraphId[];
         readonly sourceId?: GraphId | null;
         readonly targetId?: GraphId | null;
     }): void;
     close(): void;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphPathFinderComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphPathFinderComponent, "graphspotlight-path-finder", never, {
+        "connect": {
+            "alias": "connect";
+            "isSignal": true;
+            "required": false;
+        };
         "defaultOpen": {
             "alias": "defaultOpen";
             "isSignal": true;
@@ -1205,6 +1280,11 @@ class GraphPathFinderComponent {
         };
         "maxSteps": {
             "alias": "maxSteps";
+            "isSignal": true;
+            "required": false;
+        };
+        "moreIds": {
+            "alias": "moreIds";
             "isSignal": true;
             "required": false;
         };
@@ -1555,7 +1635,7 @@ interface GraphSvgExport {
 }
 
 // GraphSvgExportOptions
-interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
+interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backdrop' | 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
     readonly scale?: 'fit' | number;
     readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
     readonly maxElements?: number;
@@ -1563,6 +1643,89 @@ interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroun
     readonly maxRasterPixels?: number;
     readonly includeLabelPlacementBudget?: boolean;
 }
+
+// GraphTableComponent @experimental
+class GraphTableComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly nodeColumns: import("@angular/core").InputSignal<false | readonly import("@graphspotlight/engine").GraphTableNodeColumn<any>[] | undefined>;
+    readonly edgeColumns: import("@angular/core").InputSignal<false | readonly import("@graphspotlight/engine").GraphTableEdgeColumn<any, any>[] | undefined>;
+    readonly defaultItems: import("@angular/core").InputSignal<"edges" | "nodes" | undefined>;
+    readonly defaultSort: import("@angular/core").InputSignal<GraphTableSort | undefined>;
+    readonly zoom: import("@angular/core").InputSignal<number | undefined>;
+    readonly openGroups: import("@angular/core").InputSignal<boolean>;
+    readonly fileName: import("@angular/core").InputSignal<string | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphTableTexts | undefined>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphTableComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphTableComponent, "graphspotlight-table", never, {
+        "defaultItems": {
+            "alias": "defaultItems";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultSort": {
+            "alias": "defaultSort";
+            "isSignal": true;
+            "required": false;
+        };
+        "edgeColumns": {
+            "alias": "edgeColumns";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "fileName": {
+            "alias": "fileName";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "nodeColumns": {
+            "alias": "nodeColumns";
+            "isSignal": true;
+            "required": false;
+        };
+        "openGroups": {
+            "alias": "openGroups";
+            "isSignal": true;
+            "required": false;
+        };
+        "zoom": {
+            "alias": "zoom";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {}, never, never, true, never>;
+}
+
+// GraphTableEdgeColumn
+interface GraphTableEdgeColumn<NodeData = unknown, EdgeData = unknown> extends GraphTableColumnBase {
+    readonly value: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => string;
+}
+
+// GraphTableNodeColumn
+interface GraphTableNodeColumn<NodeData = unknown> extends GraphTableColumnBase {
+    readonly value: (node: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (node: GraphNode<NodeData>) => string;
+}
+
+// GraphTableSort
+interface GraphTableSort {
+    readonly column: string;
+    readonly direction?: 'ascending' | 'descending';
+}
+
+// GraphTableValue
+type GraphTableValue = SingleValue | readonly SingleValue[] | null | undefined;
 
 // GraphTime
 type GraphTime = Date | number;
@@ -1800,6 +1963,16 @@ function injectGraphEngine(): Signal<GraphEngine | null>;
 // Engine
 type Engine = GraphEngine<any, any>;
 
+// GraphTableColumnBase
+interface GraphTableColumnBase {
+    readonly label: string;
+    readonly id?: string;
+    readonly width?: number;
+}
+
 // Item
 type Item = GraphItem<any, any>;
+
+// SingleValue
+type SingleValue = Date | boolean | number | string;
 ```

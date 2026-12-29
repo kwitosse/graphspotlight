@@ -29,6 +29,8 @@ Vanilla/React builder.
   [weighted routes](#weighted-routes-and-dependency-diagnostics) for a cheapest route, or
   <a href="../concepts/graph-investigations.html#inspect-a-closed-dependency-route" target="_self">cycle evidence</a>
   for representative closed routes with original edge IDs. Visit and per-component limits can leave route evidence partial.
+- **See what connects several nodes.** [connectNodes](#find-what-connects-several-nodes)
+  finds the smallest set of edges between more than two nodes.
 - **Find islands or mutual dependencies.** Use [weak components](#count-degrees-and-find-components)
   for connected islands regardless of direction, or [dependency diagnostics](#weighted-routes-and-dependency-diagnostics)
   for mutual reachability. Both scan the supplied snapshot, so bound its size before running them synchronously.
@@ -44,6 +46,8 @@ Vanilla/React builder.
   tell whose neighbors are important, and whose neighbors know each other.
 - **Find what holds groups together.** [estimateEdgeBetweenness](#find-the-edges-that-link-groups)
   ranks the edges between groups.
+- **Read a graph with too many edges.** [findBackbone](#thin-out-a-dense-graph) picks the
+  edges that show its structure.
 - **Check for two sides.** [analyzeBipartite](#check-whether-a-graph-has-two-sides) separates
   customers from products, or shows why that is not possible.
 - **Compare communities or find dense cores.** Use the <a href="./community-comparison.html" target="_self">community comparison</a>
@@ -273,6 +277,57 @@ the only connection.
 It works like `estimateBetweenness`: it searches from 256 random nodes by default,
 and the result is exact when `samples` reaches the number of nodes. Use the estimate
 for the top of the list only.
+
+## Thin out a dense graph
+
+<a href="../../storybook/?path=/story/thin-out--show-backbone" target="_self">Try it with 900 lines in Storybook</a>.
+
+With many edges per node, a graph becomes a ball of lines. `findBackbone` picks the edges
+that show its structure, and a [view filter](../concepts/composable-views.md) hides the
+others. The data does not change:
+
+```tsx
+import { useMemo } from 'react'
+import { findBackbone } from '@graphspotlight/analytics'
+import { createGraphStore, type RawGraph } from '@graphspotlight/core'
+import { Graph } from '@graphspotlight/react'
+
+export function Backbone({ graph }: { graph: RawGraph }) {
+  const { viewFilters, hidden } = useMemo(() => {
+    const result = findBackbone(createGraphStore(graph).snapshot())
+    const kept = new Set(result.keptEdgeIds)
+    return {
+      hidden: result.hiddenEdgeIds.length,
+      viewFilters: [
+        {
+          id: 'backbone',
+          kind: 'edge-filter' as const,
+          predicate: ({ id }: { id: string | number }) => kept.has(id)
+        }
+      ]
+    }
+  }, [graph])
+  return (
+    <>
+      <Graph graph={graph} viewFilters={viewFilters} style={{ height: 400 }} />
+      <p>{hidden} less important edges are hidden.</p>
+    </>
+  )
+}
+```
+
+| Option     |      Default | What it does                                                                                          |
+| ---------- | -----------: | ----------------------------------------------------------------------------------------------------- |
+| `maxEdges` | two per node | Most edges to keep. More stay when they are needed to hold parts together.                            |
+| `weight`   |            – | How much an edge matters, a number from 0. Without it, edges between nodes with common neighbors win. |
+
+- Every node keeps its most important edges first. Quiet parts of the graph stay
+  visible next to busy ones, and whatever is connected stays connected.
+- Edges between the same two nodes stay or go together. Loops always stay.
+- Always say in the picture that edges are hidden. Somebody could read a missing line as
+  "not connected".
+- A graph with 10,000 nodes and 50,000 edges takes about 0.1 seconds in our cloud
+  computer.
 
 ## Check whether a graph has two sides
 
@@ -644,6 +699,51 @@ highlighted. Paths with fewer steps come first. No path visits a node twice.
 - With `direction: 'in'`, the path runs against the edges, so the time has to go
   down.
 - It returns `null` when a node is missing.
+
+## Find what connects several nodes
+
+<a href="../../storybook/?path=/story/connect-villages--connect-all-villages" target="_self">Try it with villages in Storybook</a>.
+
+`findPaths` answers how two nodes are connected. `connectNodes` does it for any number,
+for example for five people in an investigation. It returns the smallest set of edges
+that connects all of them:
+
+```ts
+import { connectNodes } from '@graphspotlight/analytics'
+import { createGraphStore } from '@graphspotlight/core'
+
+const snapshot = createGraphStore({
+  nodes: [{ id: 'emma' }, { id: 'noah' }, { id: 'mia' }, { id: 'phone' }],
+  edges: [
+    { source: 'emma', target: 'phone' },
+    { source: 'noah', target: 'phone' },
+    { source: 'mia', target: 'phone' },
+    { source: 'emma', target: 'noah' }
+  ]
+}).snapshot()
+
+const result = connectNodes(snapshot, ['emma', 'noah', 'mia'])
+const highlight = {
+  highlightedNodeIds: result?.nodeIds,
+  highlightedEdgeIds: result?.edgeIds
+}
+```
+
+| Option       |     Default | What it does                                                                                    |
+| ------------ | ----------: | ----------------------------------------------------------------------------------------------- |
+| `weight`     |           1 | What an edge costs, a number from 0. The answer then has the least sum.                         |
+| `direction`  |      `both` | `out` leads from the first node to all others, `in` from all others to it. `both` ignores this. |
+| `edgeFilter` |           – | Leaves out edges, for example those before a certain day.                                       |
+| `maxSteps`   | 100,000,000 | Work to spend on the best answer, about a second.                                               |
+
+- `parts` lists the chosen nodes that are connected with each other. More than one part
+  means that nothing connects them all.
+- `isBest` is true when no smaller answer exists. With the default `maxSteps` this is so
+  for up to 7 nodes in a graph with 10,000 nodes and 50,000 edges. With more nodes, the
+  function takes a quick way. Without a direction, its answer is less than twice as large
+  as the best one, and mostly only a little larger.
+- Several answers can be equally good. The function returns one of them.
+- It returns `null` when a chosen node is not in the graph.
 
 ## Find critical paths and activity slack
 

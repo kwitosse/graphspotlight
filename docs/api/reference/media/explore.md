@@ -1,6 +1,6 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add search, a filter for values and number ranges, hidden nodes with undo, colors by data, details, paths, a history and a menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a table, a filter for values and number ranges, hidden nodes with undo, colors by data, details, paths, a history and a menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
@@ -15,9 +15,10 @@ you need:
 | `GraphFilter`       | Switch values in your data off, or keep a range of numbers |
 | `GraphStylePicker`  | Choose what colors and sizes show, with a legend           |
 | `GraphHiddenNote`   | See how many nodes they have hidden, undo it or show all   |
-| `GraphPathFinder`   | Pick two nodes and see how they are connected              |
+| `GraphPathFinder`   | Pick two or more nodes and see how they are connected      |
 | `GraphHistory`      | Go back and forward through everything they did            |
 | `GraphDescription`  | Read the graph in a few sentences                          |
+| `GraphTable`        | Sort, compare and copy nodes and edges next to the graph   |
 | `GraphDetails`      | Read the data and the neighbors of the selected node       |
 | `GraphPopover`      | Read or use your own content right at a node or edge       |
 | `GraphContextMenu`  | Open your entries with a right click or a long press       |
@@ -413,6 +414,8 @@ group. With `openGroups`, a press on the node opens the group.
 | Option                 | What it does                                                          |
 | ---------------------- | --------------------------------------------------------------------- |
 | `sourceId`, `targetId` | The two ends. A new value opens the panel.                            |
+| `connect`              | Lets people pick more than two nodes. Pass `connectNodes`, see below. |
+| `moreIds`              | More nodes to connect with the two ends                               |
 | `direction`            | `out` follows the arrows, `in` goes against them. Defaults to `both`. |
 | `weight`               | What an edge costs, a number from 0. The least sum then wins.         |
 | `formatWeight`         | Text for the sum, such as `12 ms`                                     |
@@ -431,7 +434,48 @@ page, so in graphs with 100,000 nodes it can take one or two seconds.
 <a href="../../storybook/?path=/story/react-building-blocks--find-path" target="_self">Try
 it in Storybook</a>.
 
-For paths without a panel, use `findPaths` of the [analysis](./analytics.md) package.
+### Connect more than two nodes
+
+How are five people connected? Pass `connectNodes` of the analysis package, and the
+panel gets a button "Add a node":
+
+```tsx
+import { connectNodes } from '@graphspotlight/analytics'
+import { Graph, GraphPathFinder } from '@graphspotlight/react'
+
+const graph = {
+  nodes: ['Ada', 'Ben', 'Cleo', 'Dan', 'Eva'].map((id) => ({ id, label: id })),
+  edges: [
+    { id: 'a', source: 'Ada', target: 'Dan' },
+    { id: 'b', source: 'Ben', target: 'Dan' },
+    { id: 'c', source: 'Cleo', target: 'Dan' },
+    { id: 'd', source: 'Ada', target: 'Eva' }
+  ]
+}
+
+export function CommonContact() {
+  return (
+    <Graph graph={graph} style={{ height: 480 }}>
+      <GraphPathFinder
+        connect={connectNodes}
+        sourceId="Ada"
+        targetId="Ben"
+        moreIds={['Cleo']}
+      />
+    </Graph>
+  )
+}
+```
+
+With more than two nodes, the panel shows a small set of edges that connects them all.
+The chosen nodes come first in the list, then those in between. If nothing in view
+connects some of them, the panel names them. With `direction="out"`, the edges lead from
+the first node to all others. `maxSteps` and `maxPaths` only count for two nodes.
+`onPathChange` then also reports `moreIds` and
+`connection: { nodeIds, edgeIds, weight, parts }`, and `path` is null.
+
+For paths without a panel, use `findPaths` or `connectNodes` of the
+[analysis](./analytics.md) package.
 
 ## Jump along a line
 
@@ -633,6 +677,98 @@ text.
 <a href="../../storybook/?path=/story/react-building-blocks--describe-graph" target="_self">Try
 it in Storybook</a>.
 
+## Table next to the graph
+
+A graph shows how things are connected. A table is better for sorting, comparing and
+copying values. `GraphTable` stands next to `Graph` and gets its view:
+
+```tsx
+import { useState } from 'react'
+import { Graph, GraphTable, type GraphRef } from '@graphspotlight/react'
+
+interface Supplier {
+  country: string
+  staff: number
+}
+
+const graph = {
+  nodes: [
+    { id: 'alu', label: 'Alu North', data: { country: 'Norway', staff: 1300 } },
+    { id: 'tube', label: 'Tube & Co', data: { country: 'Italy', staff: 85 } }
+  ],
+  edges: [{ id: 'alu-tube', source: 'alu', target: 'tube' }]
+}
+
+export function Suppliers() {
+  const [view, setView] = useState<GraphRef<Supplier> | null>(null)
+  return (
+    <div
+      style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', height: 480 }}
+    >
+      <Graph<Supplier> graph={graph} onReady={setView} />
+      <GraphTable view={view} />
+    </div>
+  )
+}
+```
+
+One button shows the nodes, the other the edges. The columns are the name and the
+texts, numbers and dates in `data`. A press on a heading sorts by it, a second one
+turns the order round, and a third one goes back to the order of the data.
+
+- The table lists what the graph shows. Filters, a timeline and hidden nodes take
+  rows away. What a filter, a path or a neighborhood fades is not in the table
+  either.
+- Both share the selection. When you select a node, the table scrolls to its row. The
+  boxes, <kbd>Shift</kbd> and <kbd>Ctrl</kbd> or <kbd>⌘</kbd> select several rows.
+- A double click moves the camera to a row. The button **Show in graph** moves it to
+  all selected rows, also on touch screens.
+- **Copy** puts the rows on the clipboard, ready to paste into a spreadsheet. **Save as
+  CSV** makes a file. Both contain all rows of the table in their order, with plain
+  numbers. A text that a spreadsheet would run as a formula gets an apostrophe in
+  front.
+- Nodes in a closed group stay in the table, and their rows select the group. With
+  `openGroups`, a double click opens it.
+
+Choose the columns yourself to leave out fields, compute values or add units:
+
+```tsx
+import type { GraphTableNodeColumn } from '@graphspotlight/react'
+
+const nodeColumns: GraphTableNodeColumn<Supplier>[] = [
+  { label: 'Supplier', value: (node) => node.label },
+  {
+    label: 'Staff',
+    value: (node) => node.data?.staff,
+    text: (node) => `${node.data?.staff ?? 0} people`
+  }
+]
+```
+
+`value` sorts and goes into copies, `text` is what the cell shows. The columns of
+edges get `(edge, source, target)`. Define columns outside of your component, because
+new ones read all rows again.
+
+| Option                       | What it does                                                         |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `nodeColumns`, `edgeColumns` | Your own columns. `false` leaves out the nodes or the edges.         |
+| `defaultItems`               | `edges` shows the edges first                                        |
+| `defaultSort`                | `{ column: 'Staff', direction: 'descending' }`, by the label or `id` |
+| `openGroups`                 | A double click opens closed groups. Off by default.                  |
+| `zoom`                       | Zooms in to at least this value for a single row. Defaults to 1.     |
+| `fileName`                   | Name of the CSV file                                                 |
+| `labels`                     | Translates the texts                                                 |
+
+With the keyboard, the table is one stop for the Tab key. The arrow keys, Home, End,
+Page up and Page down move between cells, Space selects a row, Enter moves the camera
+there, and <kbd>Ctrl</kbd> + <kbd>A</kbd> selects all rows.
+
+The table fills its parent, so give that a height. Only the rows in sight are in the
+page, so 10,000 rows stay smooth. Browsers limit how tall an element can be, so do not
+show more than about 300,000 rows.
+<a href="../../storybook/?path=/story/react-building-blocks--table" target="_self">Try
+the table in Storybook</a>.
+
 ## Details
 
 The panel opens when one node or edge is selected and closes with the selection.
@@ -797,7 +933,8 @@ import {
   attachGraphPathFinder,
   attachGraphPopover,
   attachGraphSearch,
-  attachGraphStylePicker
+  attachGraphStylePicker,
+  attachGraphTable
 } from '@graphspotlight/engine'
 
 // Empty elements of your page, for example <div id="search"></div>.
@@ -807,6 +944,7 @@ const detailsElement = document.querySelector<HTMLElement>('#details')!
 const noteElement = document.querySelector<HTMLElement>('#note')!
 const pickerElement = document.querySelector<HTMLElement>('#picker')!
 const pathElement = document.querySelector<HTMLElement>('#path')!
+const tableElement = document.querySelector<HTMLElement>('#table')!
 const historyElement = document.querySelector<HTMLElement>('#history')!
 
 const removeSearch = attachGraphSearch(searchElement, engine)
@@ -820,6 +958,7 @@ attachGraphStylePicker(pickerElement, engine, {
 })
 attachGraphPathFinder(pathElement, engine)
 attachGraphHistory(historyElement, engine)
+attachGraphTable(tableElement, engine)
 // Without an element, only screen readers get the text.
 attachGraphDescription(null, engine)
 attachGraphContextMenu(engine, { items: () => [] })

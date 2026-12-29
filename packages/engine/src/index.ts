@@ -147,6 +147,8 @@ export type {
 } from './suggested-edge-layer.js'
 export { createRegionLayer } from './region-layer.js'
 export type { RegionLayerOptions } from './region-layer.js'
+export { createLaneTableLayer } from './lane-table-layer.js'
+export type { LaneTableLayerOptions } from './lane-table-layer.js'
 export { createFlowVisuals } from './flow-visuals.js'
 export type { FlowVisualOptions, FlowVisuals } from './flow-visuals.js'
 export {
@@ -253,6 +255,8 @@ export { attachGraphPathFinder } from './graph-path-finder.js'
 export type {
   GraphNoPathReason,
   GraphPath,
+  GraphConnection,
+  GraphConnectNodes,
   GraphPathFinderChange,
   GraphPathFinderHandle,
   GraphPathFinderOptions,
@@ -272,6 +276,18 @@ export type {
   GraphSearchHandle,
   GraphSearchTexts
 } from './graph-search.js'
+export { attachGraphTable } from './graph-table.js'
+export type {
+  GraphTableHandle,
+  GraphTableOptions,
+  GraphTableTexts
+} from './graph-table.js'
+export type {
+  GraphTableEdgeColumn,
+  GraphTableNodeColumn,
+  GraphTableSort,
+  GraphTableValue
+} from './graph-table-rows.js'
 export { attachGraphTimeline } from './graph-timeline.js'
 export type {
   GraphTimelineHandle,
@@ -371,6 +387,11 @@ export {
   type DisabledItems,
   type DisabledItemsOptions
 } from './disabled-items.js'
+export {
+  attachGraphGrid,
+  type GraphGridHandle,
+  type GraphGridOptions
+} from './graph-grid.js'
 export { attachGraphLens, type GraphLensOptions } from './lens.js'
 export { showOtherEnd, type ShowOtherEndOptions } from './other-end.js'
 export { tidyWhenIdle, type TidyWhenIdleOptions } from './tidy-when-idle.js'

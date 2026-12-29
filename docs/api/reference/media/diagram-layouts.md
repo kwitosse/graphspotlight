@@ -1,6 +1,6 @@
 ---
 title: 'Diagram Layouts: Swimlanes, Timeline, Sankey'
-description: 24 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
+description: 25 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
 ---
 
 # Diagram layouts
@@ -23,12 +23,13 @@ shows most layouts with the same data and gives you the React code.
 
 ## Steps and roles
 
-| Layout                 | Use it for                                                        | Main options                         | Example                                                                                                                 |
-| ---------------------- | ----------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `createColumnsLayout`  | One column per value, sorted so that few lines cross              | `column`, `columnOrder`, `direction` | <a href="/storybook/?path=/story/columns-layout--ingredients-to-days" target="_self">Sort nodes into columns</a>        |
-| `createSwimlaneLayout` | A process with one lane per team                                  | `lane`, `step`, `direction`          | <a href="/storybook/?path=/story/swimlane-layout--follow-an-order" target="_self">Give each team a lane</a>             |
-| `createLineageLayout`  | One node in the middle, its sources before it, its users after it | `focusId`, `direction`               | <a href="/storybook/?path=/story/lineage-layout--trace-a-table" target="_self">Trace where data comes from and goes</a> |
-| `createSnakeLayout`    | A long chain, folded into rows                                    | `order`, `columns`                   | <a href="/storybook/?path=/story/snake-layout--make-chocolate" target="_self">Fold a long process into rows</a>         |
+| Layout                  | Use it for                                                                        | Main options                         | Example                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `createColumnsLayout`   | One column per value, sorted so that few lines cross                              | `column`, `columnOrder`, `direction` | <a href="/storybook/?path=/story/columns-layout--ingredients-to-days" target="_self">Sort nodes into columns</a>        |
+| `createSwimlaneLayout`  | A process with one lane per team                                                  | `lane`, `step`, `direction`          | <a href="/storybook/?path=/story/swimlane-layout--follow-an-order" target="_self">Give each team a lane</a>             |
+| `createLaneTableLayout` | Rows, columns or both that people can [move and resize](../guides/lane-tables.md) | `table`, `row`, `column`             | <a href="/storybook/?path=/story/lane-editing--plan-a-cafe" target="_self">Change the rows and columns of a table</a>   |
+| `createLineageLayout`   | One node in the middle, its sources before it, its users after it                 | `focusId`, `direction`               | <a href="/storybook/?path=/story/lineage-layout--trace-a-table" target="_self">Trace where data comes from and goes</a> |
+| `createSnakeLayout`     | A long chain, folded into rows                                                    | `order`, `columns`                   | <a href="/storybook/?path=/story/snake-layout--make-chocolate" target="_self">Fold a long process into rows</a>         |
 
 ## Trees
 
@@ -39,6 +40,7 @@ shows most layouts with the same data and gives you the React code.
 | `createIndentedLayout`   | One line per node, like a folder list       | `parentId`, `indent`       | <a href="/storybook/?path=/story/indented-layout--folders-and-files" target="_self">Show a tree like a folder list</a>   |
 | `createDendrogramLayout` | A tree with all ends on one line or circle  | `shape`, `direction`       | <a href="/storybook/?path=/story/dendrogram-layout--animal-families" target="_self">Line up the ends of a tree</a>       |
 | `createOrgChartLayout`   | A company with assistants and compact teams | `assistant`, `placementOf` | <a href="/storybook/?path=/story/org-chart-layout--teams-and-assistants" target="_self">Give each team its own shape</a> |
+| `createFamilyTreeLayout` | Partners, children and siblings             | `partner`, `born`          | <a href="/storybook/?path=/story/family-tree-layout--two-marriages" target="_self">Draw a family tree</a>                |
 | `createFishboneLayout`   | Causes of a problem                         | `parentId`                 | <a href="/storybook/?path=/story/fishbone-layout--bitter-coffee" target="_self">Find the causes of a problem</a>         |
 
 The parent of a node comes from the edges, from parent to child. If your data
@@ -200,13 +202,14 @@ larger than its area.
 
 ## Curved and bent edges
 
-Arc, columns, dendrogram, fishbone, hive, indented, lineage, org chart, orthogonal and swimlane
+Arc, columns, dendrogram, family tree, fishbone, hive, indented, lineage, org chart, orthogonal and swimlane
 bend some of their edges. When someone drags a node, its edges become straight lines until
 the layout runs again.
 
 ## Large graphs
 
-Most of these layouts place 10,000 nodes in less than half a second. Stress,
-force atlas, organic and orthogonal take longer. They work in short steps, so the page keeps responding,
+Most of these layouts place 10,000 nodes in less than half a second. A
+family tree of that size takes about two seconds. Stress, force atlas, organic and
+orthogonal take longer, too, but they work in short steps, so the page keeps responding,
 and stop when a newer layout starts. All of them return the same picture for the same
 graph.

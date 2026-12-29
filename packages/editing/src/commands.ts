@@ -15,6 +15,7 @@ import {
   type SubgraphClipboard
 } from './clipboard.js'
 import { isFieldKey } from './dom-events.js'
+import { isMoveClaimed } from './move-claims.js'
 import type { EditHistory } from './history.js'
 
 /** @experimental */
@@ -296,7 +297,9 @@ export function createEditCommands<N, E>(
       : engine.onLifecycle(
           'nodes:moved',
           ({ from }: { readonly from: readonly NodePositionUpdate[] }) => {
-            history.recordMove(from, labels.move)
+            // A move to another lane is one step together with the new lane.
+            if (!isMoveClaimed(engine, from))
+              history.recordMove(from, labels.move)
           }
         )
 

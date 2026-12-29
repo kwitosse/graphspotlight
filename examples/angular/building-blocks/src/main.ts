@@ -5,6 +5,7 @@ import {
   provideZonelessChangeDetection,
   signal
 } from '@angular/core'
+import { connectNodes } from '@graphspotlight/analytics'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
   getHideMenuItems,
@@ -18,6 +19,7 @@ import {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphGridComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphPanelComponent,
@@ -25,6 +27,7 @@ import {
   GraphPopoverComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
+  GraphTableComponent,
   GraphTimelineComponent,
   injectGraphEngine,
   type GraphContextMenuEvent,
@@ -278,6 +281,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphHiddenNoteComponent,
     GraphHistoryComponent,
     GraphLoadingComponent,
+    GraphGridComponent,
     GraphMinimapComponent,
     GraphNeighborhoodComponent,
     GraphPanelComponent,
@@ -285,6 +289,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     GraphPopoverComponent,
     GraphSearchComponent,
     GraphStylePickerComponent,
+    GraphTableComponent,
     GraphTimelineComponent
   ],
   template: `
@@ -300,6 +305,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
       >
         <graphspotlight-panel><center-button /></graphspotlight-panel>
         <graphspotlight-controls [showMove]="true" [showFullScreen]="true" />
+        <graphspotlight-grid [size]="24" />
         <graphspotlight-minimap label="Service overview" />
       </graphspotlight-graph>
     </div>
@@ -500,6 +506,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
         <graphspotlight-path-finder
           #finder
           [openGroups]="true"
+          [connect]="connectNodes"
           [labels]="{ title: 'How are they connected?' }"
           (pathChange)="reportPath($event)"
         />
@@ -512,11 +519,34 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     </div>
     <!-- The description can also stand below the graph. -->
     <graphspotlight-description [engine]="connected()" [text]="inShort" />
+    <div class="graph table">
+      <graphspotlight-table
+        [engine]="connected()"
+        [openGroups]="true"
+        defaultItems="edges"
+        [defaultSort]="{ column: 'to' }"
+        [zoom]="1.2"
+        fileName="calls.csv"
+        [labels]="{ nodes: 'Services', edges: 'Calls' }"
+      />
+    </div>
     <button
       type="button"
       (click)="finder.open({ sourceId: 'web', targetId: 'payments-db' })"
     >
       From the web to the payments data
+    </button>
+    <button
+      type="button"
+      (click)="
+        finder.open({
+          sourceId: 'web',
+          targetId: 'orders-db',
+          moreIds: ['payments-db']
+        })
+      "
+    >
+      From the web to both databases
     </button>
     <button type="button" (click)="finder.close()">Close the path</button>
     <button type="button" (click)="focused.set('web')">
@@ -572,6 +602,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   `,
   styles: [
     '.graph { height: 26rem; border: 1px solid; }',
+    '.table { height: 16rem; }',
     '.outside { position: relative; height: 3.5rem; }',
     '.overview { height: 8rem; }'
   ]
@@ -584,8 +615,10 @@ class Example {
   readonly inShort = ({ nodeCount, edgeCount }: GraphSummary) =>
     `${nodeCount} services with ${edgeCount} calls`
 
-  reportPath({ path }: GraphPathFinderChange): void {
-    this.path.set(path?.nodeIds.join(' > ') ?? 'None')
+  readonly connectNodes = connectNodes
+
+  reportPath({ path, connection }: GraphPathFinderChange): void {
+    this.path.set((path ?? connection)?.nodeIds.join(' > ') ?? 'None')
   }
   reportStep({ steps, current }: GraphHistoryState): void {
     this.step.set(steps[current]?.name ?? 'Start')

@@ -13,6 +13,8 @@ export interface TightenLink {
   readonly a: number
   readonly b: number
   readonly weight: number
+  /** How far right of `b` the link pulls `a`. Default 0. */
+  readonly offset?: number
 }
 
 export interface TightenGap {
@@ -53,7 +55,9 @@ export function* tighten(
   const to = new Int32Array(edgeCount)
   /** Weight of a link, distance of a gap. */
   const value = new Float64Array(edgeCount)
-  links.forEach(({ a, b, weight }, edge) => {
+  const offset = new Float64Array(linkCount)
+  links.forEach(({ a, b, weight, offset: by = 0 }, edge) => {
+    offset[edge] = by
     from[edge] = a
     to[edge] = b
     value[edge] = weight
@@ -94,7 +98,7 @@ export function* tighten(
     Math.max(
       0,
       isLink(edge)
-        ? Math.abs(x[from[edge]] - x[to[edge]])
+        ? Math.abs(x[from[edge]] - x[to[edge]] - offset[edge])
         : x[to[edge]] - x[from[edge]] - value[edge]
     )
 
@@ -109,7 +113,7 @@ export function* tighten(
     treeAt[to[edge]].push(edge)
   }
   for (let link = 0; link < linkCount; link += 1)
-    setSide(link, x[from[link]] < x[to[link]] ? -1 : 1)
+    setSide(link, x[from[link]] - offset[link] < x[to[link]] ? -1 : 1)
 
   const inside = new Uint8Array(count)
   const branch: number[] = []

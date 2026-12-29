@@ -4,6 +4,7 @@ import {
   attachGraphDescription,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphGrid,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -12,11 +13,13 @@ import {
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
+  attachGraphTable,
   type GraphContextMenuOptions,
   type GraphDescriptionOptions,
   type GraphDetailsOptions,
   type GraphEngine,
   type GraphFilterOptions,
+  type GraphGridOptions,
   type GraphHiddenNoteOptions,
   type GraphHistoryHandle,
   type GraphHistoryOptions,
@@ -29,7 +32,8 @@ import {
   type GraphPathFinderOptions,
   type GraphPopoverOptions,
   type GraphSearchControlOptions,
-  type GraphStylePickerOptions
+  type GraphStylePickerOptions,
+  type GraphTableOptions
 } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
 
@@ -437,6 +441,31 @@ export function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({
   return null
 }
 
+export interface GraphGridProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends GraphGridOptions {
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+}
+
+/**
+ * A grid of dots or lines behind the graph. It moves and scales with the camera
+ * and stays calm while people zoom. Exports leave it out unless they get
+ * `backdrop: true`. Put it inside `Graph`. Works with Canvas and WebGL.
+ */
+export function GraphGrid<NodeData = unknown, EdgeData = unknown>({
+  view,
+  ...options
+}: GraphGridProps<NodeData, EdgeData>): null {
+  useControl<NodeData, EdgeData, GraphGridOptions>(
+    view,
+    options,
+    attachGraphGrid
+  )
+  return null
+}
+
 export interface GraphPathFinderProps<
   NodeData = unknown,
   EdgeData = unknown
@@ -463,6 +492,7 @@ export interface GraphPathFinderRef {
   open(ends?: {
     readonly sourceId?: GraphId | null
     readonly targetId?: GraphId | null
+    readonly moreIds?: readonly GraphId[]
   }): void
   close(): void
 }
@@ -741,5 +771,44 @@ export function GraphLoading<NodeData = unknown, EdgeData = unknown>({
       { ref: element, style: { visibility: 'hidden' } },
       children
     )
+  )
+}
+
+export interface GraphTableProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<
+  GraphTableOptions<NodeData, EdgeData>,
+  keyof GraphItemControlOptions | 'onError'
+> {
+  /** The view passed to `onReady` of the graph. Null until then. */
+  readonly view: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  /** Fills its parent. Without a height there, it is about ten rows high. */
+  readonly style?: React.CSSProperties
+}
+
+/**
+ * A table of the nodes and edges, for a place next to `Graph`. It lists what the
+ * graph shows, and both share the selection. People sort by a column, move the
+ * camera with a double click, and copy the rows or save them as CSV. Works with
+ * every renderer.
+ */
+export function GraphTable<NodeData = unknown, EdgeData = unknown>({
+  view,
+  className,
+  style,
+  ...options
+}: GraphTableProps<NodeData, EdgeData>): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  useControl<NodeData, EdgeData, GraphTableOptions<NodeData, EdgeData>>(
+    view,
+    options,
+    (engine, connected) => attachGraphTable(element.current!, engine, connected)
+  )
+  return React.createElement(
+    'div',
+    { className, style: { height: '100%', ...style } },
+    React.createElement('div', { ref: element })
   )
 }

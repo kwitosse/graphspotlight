@@ -18,6 +18,26 @@ interface GraphCenterOptions extends GraphEngineViewportAnimationOptions {
     readonly zoom?: number;
 }
 
+// GraphConnectNodes
+type GraphConnectNodes<EdgeData = unknown> = (graph: GraphSnapshot<unknown, EdgeData>, nodeIds: readonly GraphId[], options: {
+    readonly direction: GraphNeighborhoodDirection;
+    readonly maxSteps: number;
+    readonly weight?: (edge: GraphEdge<EdgeData>) => number;
+}) => {
+    readonly edgeIds: readonly GraphId[];
+    readonly nodeIds: readonly GraphId[];
+    readonly parts: readonly (readonly GraphId[])[];
+    readonly totalWeight: number;
+} | null;
+
+// GraphConnection
+interface GraphConnection {
+    readonly nodeIds: readonly GraphId[];
+    readonly edgeIds: readonly GraphId[];
+    readonly weight: number;
+    readonly parts: readonly (readonly GraphId[])[];
+}
+
 // GraphContextMenu @experimental
 const GraphContextMenu: Component<GraphContextMenuProps>;
 
@@ -131,6 +151,14 @@ type GraphFilterRange = readonly [
 // GraphFilterRanges
 type GraphFilterRanges = Readonly<Record<string, GraphFilterRange>>;
 
+// GraphGrid @experimental
+const GraphGrid: Component<GraphGridProps>;
+
+// GraphGridProps @experimental
+interface GraphGridProps extends GraphGridOptions {
+    readonly engine?: GraphEngine<any, any> | null;
+}
+
 // GraphHandle @experimental
 interface GraphHandle {
     getEngine(): GraphEngine<any, any> | null;
@@ -232,6 +260,7 @@ interface GraphImageExportOptions {
     readonly padding?: number;
     readonly backgroundColor?: string;
     readonly layers?: 'all' | 'none' | readonly string[];
+    readonly backdrop?: boolean;
     readonly assets?: 'error' | 'fallback';
     readonly maxDimension?: number;
     readonly maxPixels?: number;
@@ -454,11 +483,14 @@ interface GraphPathFinderChange {
     readonly sourceId: GraphId | null;
     readonly targetId: GraphId | null;
     readonly path: GraphPath | null;
+    readonly moreIds?: readonly GraphId[];
+    readonly connection?: GraphConnection | null;
 }
 
 // GraphPathFinderExports @experimental
 interface GraphPathFinderExports {
     open(ends?: {
+        readonly moreIds?: readonly GraphId[];
         readonly sourceId?: GraphId | null;
         readonly targetId?: GraphId | null;
     }): void;
@@ -715,7 +747,7 @@ interface GraphSvgExport {
 }
 
 // GraphSvgExportOptions
-interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
+interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backdrop' | 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
     readonly scale?: 'fit' | number;
     readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
     readonly maxElements?: number;
@@ -723,6 +755,37 @@ interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroun
     readonly maxRasterPixels?: number;
     readonly includeLabelPlacementBudget?: boolean;
 }
+
+// GraphTable @experimental
+const GraphTable: Component<GraphTableProps>;
+
+// GraphTableEdgeColumn
+interface GraphTableEdgeColumn<NodeData = unknown, EdgeData = unknown> extends GraphTableColumnBase {
+    readonly value: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (edge: GraphEdge<EdgeData>, source: GraphNode<NodeData>, target: GraphNode<NodeData>) => string;
+}
+
+// GraphTableNodeColumn
+interface GraphTableNodeColumn<NodeData = unknown> extends GraphTableColumnBase {
+    readonly value: (node: GraphNode<NodeData>) => GraphTableValue;
+    readonly text?: (node: GraphNode<NodeData>) => string;
+}
+
+// GraphTableProps @experimental
+interface GraphTableProps extends Omit<GraphTableOptions<any, any>, 'onError' | keyof GraphItemControlOptions> {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly class?: string;
+    readonly style?: string;
+}
+
+// GraphTableSort
+interface GraphTableSort {
+    readonly column: string;
+    readonly direction?: 'ascending' | 'descending';
+}
+
+// GraphTableValue
+type GraphTableValue = SingleValue | readonly SingleValue[] | null | undefined;
 
 // GraphTime
 type GraphTime = Date | number;
@@ -877,4 +940,14 @@ function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edge
 ```ts
 // Exports
 type Exports = GraphTimelineExports & Record<string, unknown>;
+
+// GraphTableColumnBase
+interface GraphTableColumnBase {
+    readonly label: string;
+    readonly id?: string;
+    readonly width?: number;
+}
+
+// SingleValue
+type SingleValue = Date | boolean | number | string;
 ```

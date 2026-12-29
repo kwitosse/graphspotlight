@@ -41,6 +41,7 @@ import type {
   EdgeFlowRuntime
 } from './edge-flow.js'
 import type {
+  GraphBackdrop,
   GraphRenderFrame,
   GraphRendererFrameCapability
 } from './contract.js'
@@ -287,6 +288,8 @@ export class SlimCanvasGraphRenderer<
     readonly crossingPolicy: ResolvedEdgeCrossingOptions | null
   } | null = null
   /** @internal */
+  protected backdrop: GraphBackdrop | null = null
+  /** @internal */
   protected readonly layers = new CanvasLayerRuntime<NodeData, EdgeData>(() =>
     this.invalidateLayers()
   )
@@ -366,6 +369,11 @@ export class SlimCanvasGraphRenderer<
   ): GraphLayerHandle {
     this.assertActive()
     return this.layers.add(layer, options)
+  }
+
+  setBackdrop(backdrop: GraphBackdrop | null): void {
+    this.backdrop = backdrop
+    this.invalidateLayers()
   }
 
   setInvalidationHandler(handler: (() => void) | null): void {
@@ -647,6 +655,7 @@ export class SlimCanvasGraphRenderer<
     if (canMovePicture && drawn?.rasterEligible) {
       const raster = (this.viewportRaster ??=
         largeGraphTools()?.createViewportRaster())
+      if (raster) raster.backdrop = this.backdrop
       const repaint = () => this.invalidateLayers()
       if (
         this.layers.isEnabled(CARD_LAYER)
@@ -799,6 +808,7 @@ export class SlimCanvasGraphRenderer<
       metrics: CanvasLabelMetricsCache
       includeHtml?: boolean
       layerIds?: ReadonlySet<string>
+      backdrop?: GraphBackdrop | null
       offset?: number
       assets?: 'fallback' | 'error'
       flow?: EdgeFlowCapture
@@ -896,8 +906,9 @@ export class SlimCanvasGraphRenderer<
         context.clearRect(0, 0, width, height)
         warnUndrawableColor(snapshot.theme.backgroundColor)
         context.fillStyle = snapshot.theme.backgroundColor
-        context.fillRect(0, 0, width, height)
+        if (!this.backdrop) context.fillRect(0, 0, width, height)
       }
+      options.backdrop?.draw(context, snapshot)
 
       this.layers.drawCanvas('background', context, snapshot, options.layerIds)
       const scene = moved ? null : this.spatialScene(snapshot)

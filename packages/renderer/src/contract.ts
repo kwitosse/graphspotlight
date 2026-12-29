@@ -1,4 +1,5 @@
 import type { GraphLayerBounds } from './layers.js'
+import type { GraphSvgPrimitive } from './svg-primitives.js'
 import type { DisplayDetailDecision } from './display-detail.js'
 import type { GraphSvgExport, GraphSvgExportOptions } from './svg-export.js'
 import type { EdgeCrossingReport } from './edge-crossings.js'
@@ -33,6 +34,12 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   /** Engine-owned redraw scheduling for renderer extensions. */
   setInvalidationHandler?(handler: (() => void) | null): void
   resize(size: ViewportSize): void
+  /**
+   * Leaves out the background color on the page, so that something behind the
+   * graph shows through, and keeps it for exports with `backdrop: true`. `null`
+   * brings the color back.
+   */
+  setBackdrop?(backdrop: GraphBackdrop | null): void
   render(
     snapshot: RenderSnapshot<NodeData, EdgeData>,
     frame?: GraphRenderFrame
@@ -91,6 +98,14 @@ export interface GraphRenderer<NodeData = unknown, EdgeData = unknown> {
   ): LabelPickResult<NodeData, EdgeData> | null
 }
 
+/** What lies behind the whole graph, such as a grid. */
+export interface GraphBackdrop {
+  /** Paints it for an exported bitmap, in CSS pixels of the viewport. */
+  draw(context: CanvasRenderingContext2D, snapshot: RenderSnapshot): void
+  /** Describes it for an exported SVG or PDF. */
+  svg(snapshot: RenderSnapshot): readonly GraphSvgPrimitive[]
+}
+
 export interface GraphRenderFrame {
   readonly timeMs: number
 }
@@ -131,6 +146,11 @@ export interface GraphImageExportOptions {
   readonly padding?: number
   readonly backgroundColor?: string
   readonly layers?: 'all' | 'none' | readonly string[]
+  /**
+   * Includes what lies behind the graph, such as the grid of `attachGraphGrid`.
+   * Defaults to false.
+   */
+  readonly backdrop?: boolean
   readonly assets?: 'fallback' | 'error'
   readonly maxDimension?: number
   readonly maxPixels?: number

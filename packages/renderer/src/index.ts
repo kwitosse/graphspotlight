@@ -115,6 +115,7 @@ export type {
   GraphItemAnchor,
   GraphItemAnchorResult,
   GraphItemLabel,
+  GraphBackdrop,
   GraphRenderFrame,
   GraphRendererFrameCapability,
   InteractionRenderState,

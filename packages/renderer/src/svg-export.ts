@@ -5,6 +5,7 @@ import {
 } from './label-layout.js'
 import type { GraphId } from '@graphspotlight/core'
 import type {
+  GraphBackdrop,
   GraphImageExportOptions,
   RenderEdge,
   RenderLabel,
@@ -77,6 +78,7 @@ export interface GraphSvgExportOptions extends Pick<
   | 'padding'
   | 'backgroundColor'
   | 'layers'
+  | 'backdrop'
   | 'maxDimension'
   | 'maxPixels'
 > {
@@ -214,6 +216,7 @@ export function paintSvgSnapshot<N, E>(input: {
   images: NodeImages
   layers: CanvasLayerRuntime<N, E>
   layerIds: ReadonlySet<string>
+  backdrop: GraphBackdrop | null
   options: GraphSvgExportOptions
   detail: RasterDetail
   rasterize: (
@@ -292,6 +295,7 @@ export function paintSvgSnapshot<N, E>(input: {
     ])
     raster.push(Object.freeze(reference))
   }
+  if (input.backdrop) writer.primitives(input.backdrop.svg(snapshot))
   layer('background')
   for (const edge of input.edges) {
     if (!edge.style.visible || edge.style.opacity <= 0) continue

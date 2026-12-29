@@ -21,6 +21,7 @@ import type {
   GraphFilterRanges,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
+  GraphGridOptions,
   GraphHiddenItems,
   GraphHiddenNoteOptions,
   GraphHistoryOptions,
@@ -41,6 +42,7 @@ import type {
   GraphStyleChoice,
   GraphStylePickerOptions,
   GraphStyleRules,
+  GraphTableOptions,
   GraphTime,
   GraphTimelineOptions,
   GraphTreeTraversal,
@@ -617,6 +619,12 @@ export interface GraphNeighborhoodProps extends Omit<
 }
 
 /** @experimental */
+export interface GraphGridProps extends GraphGridOptions {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+}
+
+/** @experimental */
 export interface GraphPathFinderProps
   extends
     Omit<GraphPanelProps, 'position' | 'children'>,
@@ -645,8 +653,21 @@ export interface GraphPathFinderExports {
   open(ends?: {
     readonly sourceId?: GraphId | null
     readonly targetId?: GraphId | null
+    readonly moreIds?: readonly GraphId[]
   }): void
   close(): void
+}
+
+/** @experimental */
+export interface GraphTableProps extends Omit<
+  GraphTableOptions<any, any>,
+  keyof GraphItemControlOptions | 'onError'
+> {
+  /** The engine passed to `onready` of the graph. */
+  readonly engine?: GraphEngine<any, any> | null
+  readonly class?: string
+  /** Fills its parent. Without a height there, it is about ten rows high. */
+  readonly style?: string
 }
 
 /** @experimental */
