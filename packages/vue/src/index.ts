@@ -74,14 +74,18 @@ export {
 } from './controls.js'
 export type { GraphPanelPosition, GraphTimelineExpose } from './controls.js'
 export {
+  GraphChanges,
+  GraphAnalysis,
   GraphContextMenu,
   GraphDescription,
   GraphDetails,
+  GraphExpand,
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
   GraphLoading,
   GraphGrid,
+  GraphGroupPicker,
   GraphNeighborhood,
   GraphPathFinder,
   GraphPopover,
@@ -91,7 +95,11 @@ export {
 } from './explore.js'
 export type {
   GraphFilterExpose,
+  GraphGroupPickerExpose,
   GraphHistoryExpose,
+  GraphExpandExpose,
+  GraphChangesExpose,
+  GraphAnalysisExpose,
   GraphPathFinderExpose,
   GraphSearchExpose,
   GraphStylePickerExpose
@@ -102,8 +110,14 @@ export type {
   GraphResultListRow,
   GraphResultListState
 } from '@graphspotlight/interactions'
-export { bridgeHiddenNodes, getHideMenuItems } from '@graphspotlight/engine'
+export {
+  bridgeHiddenNodes,
+  getExpandMenuItems,
+  getGroupMenuItems,
+  getHideMenuItems
+} from '@graphspotlight/engine'
 export type {
+  GraphExpandTexts,
   GraphFilterFacet,
   GraphFilterHidden,
   GraphFilterRange,
@@ -118,15 +132,29 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
+  GraphNeighbors,
   GraphNoPathReason,
   GraphPath,
   GraphConnection,
   GraphConnectNodes,
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesTexts,
+  GraphChangesVersion,
   GraphPathFinderChange,
   GraphPopoverSide,
+  GraphAnalysisAnswer,
+  GraphAnalysisChange,
+  GraphAnalysisQuestion,
   GraphStyleChoice,
+  GraphGroupField,
+  GraphGroupingChoice,
+  GraphGroupMenuTexts,
+  GraphGroupPickerTexts,
+  GraphOwnGroup,
   GraphStyleField,
   GraphSummary,
   GraphTableEdgeColumn,

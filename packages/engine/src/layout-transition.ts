@@ -62,6 +62,7 @@ function transitionOptions<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   animate: GraphEngineLayoutOptions['animate']
 ): GraphAnimationOptions | null {
+  animate ??= runtime.grouping?.glides
   if (!animate) return null
   const options = animate === true ? {} : animate
   const { nodes, edges } = runtime.engine.viewSnapshot()

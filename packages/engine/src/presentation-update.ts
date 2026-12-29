@@ -93,17 +93,22 @@ export function updateGraphPresentation<NodeData, EdgeData>(
     refresh(
       () => engine.setViewGroups(next.viewGroups),
       ({ nodes, groups }) =>
-        revealed ||
-        unplaced(nodes) ||
-        arrangedTogether.earlier?.canReturn(nodes) ||
-        (!previous.viewGroups?.groups.length &&
-          !!groups?.length &&
-          arrangedTogether.wouldArrangeGroups) ||
-        groups?.some(
-          ({ id, collapsed, visibleNodeKeys }) =>
-            !collapsed &&
-            arrangedTogether.movedWithout(groupViewNodeId(id), visibleNodeKeys)
-        ) === true
+        // Groups that a person chose know what they need.
+        engine['state'].grouping?.shown() ??
+        (revealed ||
+          unplaced(nodes) ||
+          arrangedTogether.earlier?.canReturn(nodes) ||
+          (!previous.viewGroups?.groups.length &&
+            !!groups?.length &&
+            arrangedTogether.wouldArrangeGroups) ||
+          groups?.some(
+            ({ id, collapsed, visibleNodeKeys }) =>
+              !collapsed &&
+              arrangedTogether.movedWithout(
+                groupViewNodeId(id),
+                visibleNodeKeys
+              )
+          ) === true)
     )
   if (previous.viewProjection !== next.viewProjection)
     refresh(

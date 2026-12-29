@@ -14,7 +14,9 @@ import {
 import {
   groupBoxAt,
   isSameGroup,
+  setGroupPicker,
   setViewPart,
+  type GroupPick,
   type ViewPart
 } from '@graphspotlight/engine/internal'
 import type { MinimapLayerRegistrar } from '@graphspotlight/layer-minimap'
@@ -87,6 +89,8 @@ export interface GraphStructure<NodeData, EdgeData> {
   readonly collapsedNodeIds: readonly GraphId[] | null
   readonly toggleGroup: (groupId: string) => void
   readonly toggleNode: (nodeId: GraphId) => void
+  /** Shows groups that a person chose. Null shows those of the app again. */
+  readonly pickGroups: (pick: GroupPick | null) => void
   /** The closed groups and branches, for controls that change them. */
   readonly parts: readonly (readonly [name: string, ViewPart])[]
   /** Opens the groups and branches around a node. False when none is closed. */
@@ -233,7 +237,19 @@ export function useGraphStructure<NodeData, EdgeData>(
     readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
   }
 ): GraphStructure<NodeData, EdgeData> {
-  const groups = useStable(props.groups, sameGroups)
+  const ownGroups = useStable(props.groups, sameGroups)
+  const [pick, setPick] = React.useState<{ readonly run: GroupPick } | null>(
+    null
+  )
+  const pickGroups = React.useCallback(
+    (run: GroupPick | null) => setPick(run && { run }),
+    []
+  )
+  const picked = React.useMemo(
+    () => (pick ? pick.run(ownGroups) : ownGroups),
+    [pick, ownGroups]
+  )
+  const groups = useStable(picked, sameGroups)
   const [collapsedGroupIds, toggleGroup, openGroups, groupPart] = useCollapsed(
     props.collapsedGroupIds,
     props.defaultCollapsedGroupIds,
@@ -296,6 +312,7 @@ export function useGraphStructure<NodeData, EdgeData>(
     collapsedNodeIds,
     toggleGroup,
     toggleNode,
+    pickGroups,
     parts: [
       ['groups', groupPart],
       ['branches', branchPart]
@@ -317,7 +334,8 @@ export function useStructureLayers<NodeData, EdgeData>(
   engineKey: readonly unknown[]
 ): void {
   const { groupBackground, collapseControls = true } = props
-  const { toggleGroup, toggleNode, parts, collapsedNodeIds } = structure
+  const { toggleGroup, toggleNode, pickGroups, parts, collapsedNodeIds } =
+    structure
   const background = groupBackground === false ? null : (groupBackground ?? {})
   const { padding = 28, nestedPadding = 24, fill, stroke } = background ?? {}
   const hasGroups = structure.viewGroups !== undefined
@@ -378,8 +396,12 @@ export function useStructureLayers<NodeData, EdgeData>(
     const removeParts = parts.map(([name, part]) =>
       setViewPart(host.engine, name, part)
     )
+    const removePicker = setGroupPicker(host.engine, pickGroups)
     return () => {
       for (const remove of removeParts) remove()
+      removePicker()
+      // The next engine starts with the groups of the app.
+      pickGroups(null)
     }
   }, engineKey)
 

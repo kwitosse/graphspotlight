@@ -1,4 +1,5 @@
 import type { GraphEngine } from './graph-engine.js'
+import type { GroupPick } from './graph-grouping.js'
 
 /**
  * A part of what people see that someone other than the engine keeps, such as
@@ -34,6 +35,23 @@ export function setViewPart<NodeData, EdgeData, Value>(
   parts.set(free, { ...(part as ViewPart), first: part.read() })
   return () => {
     parts.delete(free)
+  }
+}
+
+/**
+ * Whoever draws the groups of a graph registers here how to show other ones.
+ * Returns the cleanup.
+ *
+ * @internal
+ */
+export function setGroupPicker<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  show: (pick: GroupPick | null) => void
+): () => void {
+  const state = engine['state']
+  state.pickGroups = show
+  return () => {
+    if (state.pickGroups === show) state.pickGroups = null
   }
 }
 

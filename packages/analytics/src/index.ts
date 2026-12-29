@@ -401,3 +401,23 @@ export type {
   WhatIfEvidence,
   WhatIfAnalysis
 } from './what-if.js'
+
+export {
+  createConnectionsQuestion,
+  createConnectorsQuestion,
+  createCoreQuestion,
+  createGroupsQuestion,
+  createInfluenceQuestion,
+  createLinksQuestion,
+  createPartsQuestion,
+  createWeakPointsQuestion
+} from './questions.js'
+export type {
+  AnalysisAnswer,
+  AnalysisQuestion,
+  AnalysisQuestionTexts,
+  GroupQuestionOptions,
+  SampledQuestionOptions,
+  WeightedGroupQuestionOptions,
+  WeightedQuestionOptions
+} from './questions.js'
