@@ -164,7 +164,9 @@ function publicTargets(exports) {
   return Object.values(exports).flatMap(publicTargets)
 }
 
-const hash = (value) => createHash('sha256').update(value).digest('hex')
+// Enough to tell some ten thousand signatures apart in a published file.
+const hash = (value) =>
+  createHash('sha256').update(value).digest('hex').slice(0, 16)
 const location = (base, node) =>
   path.relative(base, node.getSourceFile().fileName) + ':' + node.getStart()
 const byId = (a, b) => a.id.localeCompare(b.id, 'en')

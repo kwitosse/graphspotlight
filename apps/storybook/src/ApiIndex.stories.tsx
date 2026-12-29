@@ -3,10 +3,10 @@ import { Chrome, CopyCode } from './Chrome'
 
 type Contract = Index['contracts'][number]
 
-/** The published file names stories and source files by their place. */
+/** The published file names entry points, stories and source files by their place. */
 type PublishedIndex = Omit<Index, 'contracts'> & {
   sources: string[]
-  contracts: (Omit<Contract, 'stories' | 'evidence'> & {
+  contracts: (Omit<Contract, 'entry' | 'stories' | 'evidence'> & {
     stories: number[]
     evidence?: Omit<NonNullable<Contract['evidence']>, 'story' | 'source'> & {
       story: number
@@ -67,17 +67,26 @@ export const BrowseExports = {
           const published = (await response.json()) as PublishedIndex
           setIndex({
             ...published,
-            contracts: published.contracts.map(({ evidence, ...row }) => ({
-              ...row,
-              stories: row.stories.map((place) => published.stories[place]!.id),
-              ...(evidence && {
-                evidence: {
-                  ...evidence,
-                  story: published.stories[evidence.story]!.id,
-                  source: published.sources[evidence.source]!
-                }
-              })
-            }))
+            contracts: published.contracts.map(({ evidence, ...row }) => {
+              const nameAt = row.id.indexOf('#')
+              const entry =
+                published.entries[Number(row.id.slice(0, nameAt))]!.id
+              return {
+                ...row,
+                id: entry + row.id.slice(nameAt),
+                entry,
+                stories: row.stories.map(
+                  (place) => published.stories[place]!.id
+                ),
+                ...(evidence && {
+                  evidence: {
+                    ...evidence,
+                    story: published.stories[evidence.story]!.id,
+                    source: published.sources[evidence.source]!
+                  }
+                })
+              }
+            })
           })
         })
         .catch(() => {
