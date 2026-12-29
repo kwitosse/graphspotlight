@@ -696,7 +696,7 @@ export function attachLaneEditing<N = unknown, E = unknown>(
       )
       const input = make(
         'input',
-        `position:absolute;pointer-events:auto;box-sizing:border-box;min-width:120px;padding:0 8px;font:600 14px sans-serif;color:#111827;background:#fff;border:2px solid ${BLUE};border-radius:4px`
+        `position:absolute;pointer-events:auto;box-sizing:border-box;max-width:none;padding:0 8px;font:600 ${isCoarse ? 16 : 14}px sans-serif;color:#111827;background:#fff;border:2px solid ${BLUE};border-radius:4px`
       )
       input.type = 'text'
       const status = make('div', HIDDEN)
@@ -1014,11 +1014,13 @@ export function attachLaneEditing<N = unknown, E = unknown>(
         if (edited) {
           const { x, y } = worldToScreen(viewport, edited.header)
           const height = Math.max(28, Math.min(44, edited.header.height * zoom))
+          const width = Math.max(120, edited.header.width * zoom)
           put(
             input,
-            x,
+            // All of the text shows, also at the right end of a small graph.
+            Math.min(x, Math.max(0, viewport.width - width)),
             y + (edited.header.height * zoom - height) / 2,
-            edited.header.width * zoom,
+            width,
             height
           )
         } else if (editing) editing = null

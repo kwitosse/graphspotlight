@@ -23,13 +23,14 @@ export function findImports(
 ): Import[] {
   const readers = createReaders(files, settings)
   const all = new Map<string, Found[]>()
-  for (const [source, text] of files)
+  for (const [source, text] of files) {
+    const reader = readers.get(extensionOf(source))
+    const items = typeof reader === 'function' ? reader(source, text) : []
     all.set(
       source,
-      (readers[extensionOf(source)]?.(source, text) ?? []).filter(
-        ({ target }) => target !== source && files.has(target)
-      )
+      items.filter(({ target }) => target !== source && files.has(target))
     )
+  }
   const origins = throughIndex ? createOrigins(files, all) : null
   const imports: Import[] = []
   for (const [source, items] of all) {
@@ -172,25 +173,26 @@ function readClause(statement: string): Pick<Found, 'names' | 'passesOn'> {
 const extensionOf = (path: string) =>
   path.slice(path.lastIndexOf('.') + 1).toLowerCase()
 
-function createReaders(files: Texts, settings: Texts): Record<string, Reader> {
+function createReaders(files: Texts, settings: Texts) {
   const script = scriptReader(files, settings)
   const byClass = classReader(files)
   const c = includeReader(files)
-  const readers: Record<string, Reader> = {
-    py: pythonReader(files),
-    go: goReader(files, settings),
-    rs: rustReader(files, settings),
-    java: byClass,
-    kt: byClass,
-    php: byClass,
-    rb: rubyReader(files)
-  }
+  // A map, because a file may be called `notes.constructor`.
+  const readers = new Map<string, Reader>([
+    ['py', pythonReader(files)],
+    ['go', goReader(files, settings)],
+    ['rs', rustReader(files, settings)],
+    ['java', byClass],
+    ['kt', byClass],
+    ['php', byClass],
+    ['rb', rubyReader(files)]
+  ])
   for (const extension of 'ts tsx mts cts js jsx mjs cjs vue svelte astro'.split(
     ' '
   ))
-    readers[extension] = script
+    readers.set(extension, script)
   for (const extension of 'c h cc cpp cxx hh hpp'.split(' '))
-    readers[extension] = c
+    readers.set(extension, c)
   return readers
 }
 
@@ -296,7 +298,7 @@ function scriptReader(files: Texts, settings: Texts): Reader {
       if (!fits) continue
       const middle = name.slice(start.length, name.length - (end?.length ?? 0))
       for (const target of targets) {
-        const file = find(join(target.replace('*', () => middle)))
+        const file = find(join(target.replaceAll('*', () => middle)))
         if (file) return file
       }
     }

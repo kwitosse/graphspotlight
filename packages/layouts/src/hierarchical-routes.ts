@@ -438,7 +438,8 @@ export function* routeRankedEdges(
           points[at - 1],
           points[at + 1],
           job.source,
-          job.target
+          job.target,
+          1
         ) > 0
       )
         continue
@@ -525,7 +526,7 @@ export function* routeRankedEdges(
     let before: Meetings | undefined
     for (const { spot } of choices) {
       if (
-        countBlocking(ranks, node, spot, source, target) > 0 ||
+        countBlocking(ranks, node, spot, source, target, 1) > 0 ||
         countBlocking(ranks, spot, next, source, target) > hitsBefore ||
         countFrames(frames, node, spot) + countFrames(frames, spot, next) >
           framesBefore
@@ -668,8 +669,8 @@ export function* routeRankedEdges(
     }
     const near = frames.filter((frame) => frame.low < high && frame.high > low)
     // The cheapest way to each point, over straight lines that are clear.
-    const costs = [0]
-    const before = [-1]
+    const costs = new Float64Array(path.length)
+    const before = new Int32Array(path.length).fill(-1)
     for (let at = 1; at < path.length; at++) {
       let best = Infinity
       let from = at - 1
@@ -683,15 +684,15 @@ export function* routeRankedEdges(
           cost < best &&
           (other === at - 1 ||
             (countFrames(near, path[other], path[at]) === 0 &&
-              countBlocking(ranks, path[other], path[at], source, target) ===
+              countBlocking(ranks, path[other], path[at], source, target, 1) ===
                 0))
         ) {
           best = cost
           from = other
         }
       }
-      costs.push(best)
-      before.push(from)
+      costs[at] = best
+      before[at] = from
     }
     const route: Spot[] = []
     let stillBlocked = 0
@@ -1053,42 +1054,55 @@ export function rankAt(ranks: readonly Rank[], along: number): number {
   return index < ranks.length && ranks[index].start <= along ? index : -1
 }
 
-/** Number of nodes that a segment touches, apart from the edge's own ends. */
+/**
+ * Number of nodes that a segment touches, apart from the edge's own ends. This
+ * runs thousands of times per layout, so it creates no objects or functions.
+ */
 function countBlocking(
   ranks: readonly Rank[],
   a: Spot,
   b: Spot,
   source: Obstacle,
-  target: Obstacle
+  target: Obstacle,
+  /** Enough nodes to stop at. */
+  most = Infinity
 ): number {
-  const [from, to] = a.along <= b.along ? [a, b] : [b, a]
-  const length = to.along - from.along
-  const slope = length === 0 ? 0 : (to.across - from.across) / length
-  // The part of the segment between two positions along the rank direction.
-  const span = (start: number, end: number): [number, number] => {
-    const first =
-      from.across + slope * (Math.max(start, from.along) - from.along)
-    const last = from.across + slope * (Math.min(end, to.along) - from.along)
-    return first < last ? [first, last] : [last, first]
-  }
+  const isForward = a.along <= b.along
+  const from = isForward ? a.along : b.along
+  const to = isForward ? b.along : a.along
+  const across = isForward ? a.across : b.across
+  const slope =
+    from === to ? 0 : ((isForward ? b.across : a.across) - across) / (to - from)
   let count = 0
-  for (
-    let at = firstIndex(ranks.length, (index) => ranks[index].end > from.along);
-    at < ranks.length && ranks[at].start < to.along;
-    at += 1
-  ) {
+  let at = 0
+  for (let end = ranks.length; at < end;) {
+    const middle = (at + end) >> 1
+    if (ranks[middle].end > from) end = middle
+    else at = middle + 1
+  }
+  for (; at < ranks.length && ranks[at].start < to; at += 1) {
     const { start, end, boxes } = ranks[at]
-    const [low, high] = span(start, end)
-    for (
-      let index = firstIndex(boxes.length, (item) => boxes[item].high > low);
-      index < boxes.length && boxes[index].low < high;
-      index += 1
-    ) {
+    // Where the segment enters and leaves the rank.
+    const enter = across + slope * (Math.max(start, from) - from)
+    const leave = across + slope * (Math.min(end, to) - from)
+    const low = Math.min(enter, leave)
+    const high = Math.max(enter, leave)
+    let index = 0
+    for (let last = boxes.length; index < last;) {
+      const middle = (index + last) >> 1
+      if (boxes[middle].high > low) last = middle
+      else index = middle + 1
+    }
+    for (; index < boxes.length && boxes[index].low < high; index += 1) {
       const box = boxes[index]
+      if (box.start >= to || box.end <= from) continue
+      const first = across + slope * (Math.max(box.start, from) - from)
+      const last = across + slope * (Math.min(box.end, to) - from)
+      if (Math.min(first, last) >= box.high || Math.max(first, last) <= box.low)
+        continue
       if (box.key === source.key || box.key === target.key) continue
-      if (box.start >= to.along || box.end <= from.along) continue
-      const [boxLow, boxHigh] = span(box.start, box.end)
-      if (boxLow < box.high && boxHigh > box.low) count += 1
+      count += 1
+      if (count >= most) return count
     }
   }
   return count

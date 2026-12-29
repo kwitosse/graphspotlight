@@ -229,6 +229,8 @@ interface Path {
   total: number
   start: number
   span: number
+  /** Dots before it are never in view. */
+  firstSlot: number
   slots: number
   markers: readonly {
     bounds: { minX: number; minY: number; maxX: number; maxY: number }
@@ -286,6 +288,39 @@ function locate(path: Path, distance: number): ScreenPoint {
     x: part.center.x + Math.cos(angle) * part.radius,
     y: part.center.y + Math.sin(angle) * part.radius
   }
+}
+/** From where to where along a path it is in view. */
+function visibleStretch(
+  { parts }: Path,
+  width: number,
+  height: number,
+  radius: number
+): { from: number; to: number } | null {
+  let from = Infinity,
+    to = -Infinity
+  for (const part of parts) {
+    let first = 0,
+      last = 1
+    if (part.kind === 'line') {
+      const { source, target } = part
+      for (const [at, by, size] of [
+        [source.x, target.x - source.x, width],
+        [source.y, target.y - source.y, height]
+      ]) {
+        const low = (-radius - at) / by,
+          high = (size + radius - at) / by
+        if (by !== 0) {
+          first = Math.max(first, Math.min(low, high))
+          last = Math.min(last, Math.max(low, high))
+        } else if (at < -radius || at > size + radius) last = -1
+      }
+    }
+    if (first > last) continue
+    const start = part.end - part.length
+    from = Math.min(from, start + first * part.length)
+    to = Math.max(to, start + last * part.length)
+  }
+  return from <= to ? { from, to } : null
 }
 export class EdgeFlowRuntime {
   private options: Policy
@@ -477,7 +512,8 @@ export class EdgeFlowRuntime {
     const dots: EdgeFlowDot[] = []
     for (const path of plan.paths)
       for (let index = 0; index < path.slots; index++) {
-        const travel = capture.phase + index * capture.policy.spacing
+        const travel =
+          capture.phase + (path.firstSlot + index) * capture.policy.spacing
         if (travel > path.span) continue
         const point = locate(path, path.start + travel),
           radius = capture.policy.dotRadius
@@ -696,6 +732,7 @@ export class EdgeFlowRuntime {
         total: 0,
         start: 0,
         span: 0,
+        firstSlot: 0,
         slots: 0,
         markers
       }
@@ -783,7 +820,20 @@ export class EdgeFlowRuntime {
         omit('marker-clearance')
         continue
       }
-      const wanted = Math.floor(path.span / config.spacing) + 1
+      // Count only dots in view, so that a long edge flows wherever one looks.
+      const seen = visibleStretch(path, width, height, config.dotRadius)
+      if (!seen) {
+        omit('offscreen')
+        continue
+      }
+      path.firstSlot = Math.max(
+        0,
+        Math.ceil((seen.from - start) / config.spacing) - 1
+      )
+      const wanted =
+        Math.floor(Math.min(path.span, seen.to - start) / config.spacing) +
+        1 -
+        path.firstSlot
       path.slots = Math.min(
         wanted,
         config.maxDotsPerEdge,

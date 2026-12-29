@@ -106,6 +106,45 @@ describe('RepaintArea', () => {
   })
 })
 
+describe('RepaintArea.partsOf', () => {
+  it('holds every point of a line that shows, and little else', () => {
+    let seed = 3
+    const random = (limit: number) =>
+      (seed = (seed * 16_807) % 2_147_483_647) % limit
+    let all = 0
+    let kept = 0
+    for (let round = 0; round < 300; round++) {
+      const area = new RepaintArea(800, 600, [1, 1.5, 2][round % 3])
+      for (let i = 0; i <= round % 8; i++) {
+        const [x, y] = [random(800), random(600)]
+        area.add(box(x, y, x + random(60), y + random(60)))
+      }
+      const point = () => ({ x: random(1200) - 200, y: random(1000) - 200 })
+      const a = point()
+      // Also lines straight across, straight down and without a length.
+      const b = { ...point(), ...[{}, { x: a.x }, { y: a.y }, a][round % 4] }
+      const reach = 1 + random(6)
+      const parts = [...area.partsOf(a.x, a.y, b.x, b.y, reach)]
+      expect(parts.length % 2).toBe(0)
+      expect(parts).toEqual([...parts].sort((one, two) => one - two))
+      const steps = 400
+      for (let step = 0; step <= steps; step++) {
+        const share = step / steps
+        const x = a.x + (b.x - a.x) * share,
+          y = a.y + (b.y - a.y) * share
+        const isKept = parts.some(
+          (from, i) => i % 2 === 0 && from <= share && share <= parts[i + 1]
+        )
+        if (area.touches(box(x - reach, y - reach, x + reach, y + reach)))
+          expect(isKept).toBe(true)
+        all++
+        if (isKept) kept++
+      }
+    }
+    expect(kept / all).toBeLessThan(0.3)
+  })
+})
+
 describe('RepaintArea.nodesNear', () => {
   const viewport = {
     center: { x: 0, y: 0 },

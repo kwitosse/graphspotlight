@@ -495,6 +495,14 @@ export {
   type EdgeBadgesOptions
 } from './edge-badges.js'
 export {
+  attachEventRings,
+  type EventMark,
+  type EventMarkLook,
+  type EventRings,
+  type EventRingsOptions,
+  type EventRingsRenderer
+} from './event-rings.js'
+export {
   addWatermark,
   type WatermarkOptions,
   type WatermarkPosition

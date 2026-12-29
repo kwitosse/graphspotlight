@@ -31,7 +31,10 @@ export class NumberedKeys {
     step: number
   ): Generator<void, NumberedKeys | undefined> {
     if (ids.length === 0) return undefined
-    const [prefix] = /^.*?(?=\d*$)/s.exec(normalizeGraphId(ids[0]!))!
+    const firstId = normalizeGraphId(ids[0]!)
+    let end = firstId.length
+    while (end > 0 && /\d/.test(firstId[end - 1]!)) end -= 1
+    const prefix = firstId.slice(0, end)
     let low = Infinity
     let high = -1
     for (let place = 0; place < ids.length; place += 1) {

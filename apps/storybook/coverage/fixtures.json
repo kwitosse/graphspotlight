@@ -172,5 +172,6 @@
   "label-parts": "visuals",
   "diagonal-lines": "layout",
   "right-angled-edges": "edit",
-  "prepare-graph": "data"
+  "prepare-graph": "data",
+  "event-rings": "visuals"
 }

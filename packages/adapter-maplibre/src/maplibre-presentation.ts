@@ -1,9 +1,11 @@
 import { canonicalLongitude, relationshipSegments } from './relationships.js'
+import { placeRoute, type EdgeRoute, type RouteFrame } from './edge-routes.js'
 import type { GraphViewSnapshot } from '@graphspotlight/engine'
 import type { GraphId } from '@graphspotlight/core'
 import {
   createViewport,
   freezeRenderSnapshot,
+  nodeBodyExtent,
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
@@ -24,7 +26,8 @@ export const presentationBudgets = {
   maxNodes: [5000, 20000],
   maxEdges: [20000, 100000],
   maxLabels: [20000, 100000],
-  maxIdentityUnits: [1048576, 8388608]
+  maxIdentityUnits: [1048576, 8388608],
+  maxRoutePoints: [1000000, 5000000]
 } as const
 export interface GeoSurface {
   width: number
@@ -119,6 +122,15 @@ export function hostCapability(
     return 'wrapped-camera'
   return null
 }
+const pathLength = (points: readonly ScreenPoint[]) => {
+  let length = 0
+  for (let at = 1; at < points.length; at++)
+    length += Math.hypot(
+      points[at]!.x - points[at - 1]!.x,
+      points[at]!.y - points[at - 1]!.y
+    )
+  return length
+}
 export function createGeoPresentation<N, E>(
   input: RenderSnapshot<N, E>,
   view: GraphViewSnapshot<N, E>,
@@ -128,7 +140,8 @@ export function createGeoPresentation<N, E>(
   limits: Required<GeoPresentationLimits>,
   guard: () => void,
   worldPolicy: 'single' | 'nearest' = 'single',
-  clustering: { config: ClusterConfig; zoom: number } | null = null
+  clustering: { config: ClusterConfig; zoom: number } | null = null,
+  routes: ReadonlyMap<string, EdgeRoute> = new Map()
 ) {
   guard()
   if (
@@ -285,6 +298,23 @@ export function createGeoPresentation<N, E>(
   guard()
   if (![west.x, east.x].every(Number.isFinite))
     throw new GeoAdapterError('unsupported', 'projection-range')
+  // The map is flat, north up and in Web Mercator. Two points say where all are.
+  const worldSize = east.x - west.x,
+    routeFrame: RouteFrame = {
+      left: west.x - (center / 360) * worldSize,
+      top: west.y - worldSize / 2,
+      scale: worldSize,
+      west: west.x,
+      width: size.width,
+      height: size.height
+    },
+    nodeSizes = routes.size
+      ? new Map(nodes.map((node) => [node.key, nodeBodyExtent(node)]))
+      : null,
+    routeEnd = (key: string, point: ScreenPoint) => {
+      const { x, y } = nodeSizes!.get(key)!
+      return { point, halfWidth: x, halfHeight: y }
+    }
   const segmentKeys = new Set(input.edges.map((edge) => edge.key))
   let segmentSequence = 0
   const extraSegmentKey = () => {
@@ -308,7 +338,7 @@ export function createGeoPresentation<N, E>(
   const aggregatedPairs = new Set<string>()
   const edges = [],
     edgePoints = new Map<string, ScreenPoint>(),
-    firstSegmentKeys = new Map<string, string>()
+    labelSegmentKeys = new Map<string, string>()
   for (const edge of input.edges) {
     reserve(edge.key)
     if (!edgeSource.has(edge.key)) {
@@ -350,32 +380,54 @@ export function createGeoPresentation<N, E>(
       b = endpoint(edge.targetKey, targetRep)
     if (a.status !== 'valid' || b.status !== 'valid')
       throw new GeoAdapterError('stale', 'endpoint-anchor')
-    const segments = relationshipSegments(
-      a.longitude,
-      b.longitude,
-      sourcePoint,
-      targetPoint,
-      west.x,
-      east.x,
-      center
-    )
-    for (const [index, [start, end]] of segments.entries()) {
+    const route = routes.get(edge.key),
+      routed =
+        route &&
+        placeRoute(
+          route,
+          routeFrame,
+          routeEnd(sourceRep, sourcePoint),
+          routeEnd(targetRep, targetPoint)
+        ),
+      segments: readonly (readonly ScreenPoint[])[] =
+        routed ??
+        relationshipSegments(
+          a.longitude,
+          b.longitude,
+          sourcePoint,
+          targetPoint,
+          west.x,
+          east.x,
+          center
+        )
+    let longest = 0
+    for (const [index, segment] of segments.entries()) {
+      const start = segment[0]!,
+        end = segment.at(-1)!
       if (edges.length >= limits.maxEdges)
         throw new GeoAdapterError('limit', 'presentation-budget')
       const coincident = start.x === end.x && start.y === end.y,
         loop = coincident && edge.sourceKey !== edge.targetKey,
-        route = loop
-          ? [
-              start,
-              { x: start.x + 24, y: start.y - 24 },
-              { x: start.x - 24, y: start.y - 24 },
-              end
-            ]
-          : edge.sourceKey === edge.targetKey
-            ? undefined
-            : [start, end],
+        route = routed
+          ? segment
+          : loop
+            ? [
+                start,
+                { x: start.x + 24, y: start.y - 24 },
+                { x: start.x - 24, y: start.y - 24 },
+                end
+              ]
+            : edge.sourceKey === edge.targetKey
+              ? undefined
+              : [start, end],
         key = index === 0 ? edge.key : extraSegmentKey()
-      if (!firstSegmentKeys.has(edge.key)) firstSegmentKeys.set(edge.key, key)
+      // A long route can begin with a few pixels before the date line. Its name
+      // belongs on the longest part.
+      const length = routed ? pathLength(segment) : 0
+      if (index === 0 || length > longest) {
+        labelSegmentKeys.set(edge.key, key)
+        longest = length
+      }
       if (
         ![start, end, ...(route ?? [])].every(
           (p) =>
@@ -402,6 +454,8 @@ export function createGeoPresentation<N, E>(
         ...(route ? { route } : {}),
         style: {
           ...edge.style,
+          // Round corners would leave the route.
+          ...(routed && edge.style.cornerRadius ? { cornerRadius: 0 } : {}),
           ...(start.x !== sourcePoint.x || start.y !== sourcePoint.y
             ? { startMarker: { shape: 'none' as const, size: 0 } }
             : {}),
@@ -422,8 +476,8 @@ export function createGeoPresentation<N, E>(
     edgePoints.set(
       edge.key,
       Object.freeze({
-        x: segments[0][0].x / 2 + segments[0][1].x / 2,
-        y: segments[0][0].y / 2 + segments[0][1].y / 2
+        x: segments[0]![0]!.x / 2 + segments[0]!.at(-1)!.x / 2,
+        y: segments[0]![0]!.y / 2 + segments[0]!.at(-1)!.y / 2
       })
     )
   }
@@ -445,7 +499,7 @@ export function createGeoPresentation<N, E>(
       ...label,
       position,
       ...(label.ownerType === 'edge'
-        ? { ownerKey: firstSegmentKeys.get(label.ownerKey)! }
+        ? { ownerKey: labelSegmentKeys.get(label.ownerKey)! }
         : {})
     })
   }
@@ -490,7 +544,12 @@ export function createGeoPresentation<N, E>(
     nodes,
     edges,
     labels,
-    theme: { ...input.theme, backgroundColor: 'rgba(0,0,0,0)' }
+    theme: {
+      ...input.theme,
+      // The map shows through, so names need a color of their own around them.
+      labelHaloColor: input.theme.labelHaloColor ?? input.theme.backgroundColor,
+      backgroundColor: 'rgba(0,0,0,0)'
+    }
   })
   return {
     snapshot,

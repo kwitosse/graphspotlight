@@ -14,13 +14,15 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * was worth it. Say why, and remove the line once it is part of the base.
  */
 const ACCEPTED = {
-  // Eight questions for people who analyze a graph without code (#755).
-  'size · download · graphspotlight · package analytics': 71,
-  // Four controls: open neighbors, group nodes, ask questions and compare two
-  // versions (#753 to #756). Most of their code loads when they are used.
-  'size · download · graphspotlight · package engine': 440,
-  'size · download · graphspotlight · package angular': 40,
-  'size · download · graphspotlight · package vue': 32
+  // Map edges follow routes with up to a million points (#760).
+  'size · download · graphspotlight · package adapter-maplibre': 58,
+  // The automatic layout places nodes more evenly (#750), so right-angled edges
+  // find other ways. With fixed nodes every value stays the same, and over all
+  // eight graphs about as many values improve as get worse.
+  'routing · dag-100 · graphspotlight · joinedLength': 0.12,
+  'routing · real-hono-imports · graphspotlight · joinedLength': 1.09,
+  'routing · real-hono-imports · graphspotlight · crossings': 2100,
+  'routing · real-hono-imports · graphspotlight · bendsPerEdge': 2.93
 }
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {

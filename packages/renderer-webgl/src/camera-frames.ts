@@ -57,6 +57,9 @@ uniform sampler2D uImage;
 out vec4 outColor;
 void main() { outColor = texture(uImage, vPoint); }`
 
+/** Left, bottom, width and height, in device pixels. */
+export type PixelArea = readonly [number, number, number, number]
+
 /** What an image shows. */
 interface View {
   /** The camera of the page in its middle. */
@@ -174,6 +177,19 @@ export class CameraFrames {
     this.shown = { camera, wide: false }
     this.before = camera
     this.complete = complete
+  }
+
+  /** Takes over a rectangle of the canvas, in device pixels from the bottom. */
+  patch([x, y, width, height]: PixelArea): void {
+    const { gl } = this
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.bindTexture(gl.TEXTURE_2D, this.images![0].texture)
+    const { marginX, marginY } = this
+    gl.copyTexSubImage2D(
+      gl.TEXTURE_2D,
+      ...([0, marginX + x, marginY + y, x, y, width, height] as const)
+    )
+    gl.bindTexture(gl.TEXTURE_2D, null)
   }
 
   /** Forgets the images, for example because the scene changed. */

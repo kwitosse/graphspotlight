@@ -39,6 +39,8 @@ test('groups by two fields, by selection and takes it back', async ({
   await expect(groups).toHaveCount(13)
   await field.selectOption('')
   await expect(groups).toHaveCount(0)
+  // Changes in quick succession are one step of the history.
+  await page.waitForTimeout(1_000)
 
   await list.focus()
   await page.keyboard.press('Home')
@@ -47,12 +49,12 @@ test('groups by two fields, by selection and takes it back', async ({
   await page.keyboard.press('Space')
   // The nodes and the camera still move, and that closes an open menu.
   const group = page.getByRole('menuitem', { name: 'Group 2 selected' })
+  const name = graph.getByRole('textbox', { name: 'Group name' })
   await expect(async () => {
     await page.keyboard.press('Shift+F10')
     await group.press('Enter', { timeout: 500 })
+    await expect(name).toBeFocused({ timeout: 500 })
   }).toPass()
-  const name = graph.getByRole('textbox', { name: 'Group name' })
-  await expect(name).toBeFocused()
   await name.fill('Friends')
   await name.press('Enter')
   await expect(list).toBeFocused()
@@ -99,5 +101,21 @@ test('works without React and in a saved view', async ({ page }) => {
   await expect(field).toHaveValue('Bed')
   await page.getByRole('button', { name: 'Translate' }).click()
   await expect(page.getByText('None', { exact: true })).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const errors = await open(page, 'group-picker')
+  const graph = page.getByRole('group', { name: 'Company', exact: true })
+  const field = graph.getByRole('combobox', { name: 'Group by' })
+  // Nothing lies on top of a control, or the press would fail.
+  await graph.getByPlaceholder('Search').click({ trial: true })
+  await field.click({ trial: true })
+  await field.selectOption('Team')
+  await graph.getByRole('button', { name: 'Back' }).click({ trial: true })
+  await graph.getByRole('button', { name: 'Close all' }).click()
+  await expect(graph.getByText('4 groups, all closed')).toBeAttached()
+  await expect(boxes(page, 'Company')).toHaveCount(4)
   expect(errors).toEqual([])
 })

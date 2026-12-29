@@ -280,7 +280,8 @@ describe('Images without a browser', () => {
   it('gives fonts and images to the canvas package and takes the fonts back', async () => {
     const { canvas, texts, sizes, registered, loaded, families } =
       createStandIn()
-    const logo = new Uint8Array([1, 2, 3])
+    // The start of a GIF with one pixel.
+    const logo = new TextEncoder().encode('GIF89a\u0001\0\u0001\0')
     const loadImage: GraphServerImageLoader = vi.fn(async () => logo)
     const options: GraphImagePictureOptions = {
       graph: {

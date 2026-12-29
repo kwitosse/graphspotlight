@@ -3,9 +3,9 @@ import type { RenderNode } from './contract.js'
 /** Cards stay in the document, because putting them back costs most of a move. */
 const KEEP_UP_TO = 1_000
 /** At rest, cards around the visible area come before somebody goes there. */
-const AHEAD_UP_TO = 500
+const AHEAD_UP_TO = 1_000
 /** How far those reach, in widths and heights of the view from its middle. */
-const AHEAD_VIEWS = 1.5
+const AHEAD_VIEWS = 3
 /** New cards in one frame while the camera moves. */
 const MOVING_STEP = 4
 /** Cards that come or go at once after that. */
@@ -43,6 +43,8 @@ export function nextCards<N extends RenderNode>(
     return nodes.sort((a, b) => away.get(a)! - away.get(b)!).slice(0, count)
   }
   const mounted = own.filter(isMounted)
+  if (mounted.length === own.length && own.length <= KEEP_UP_TO)
+    return { shown: own, isDone: true }
   const shown = new Set(mounted)
   const missing = [...wanted].filter((node) => !shown.has(node))
   const coming = nearest(

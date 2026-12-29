@@ -215,7 +215,7 @@ class CompactTests(unittest.TestCase):
             scan_markers("docs/unreviewed.html", command, alpha=True)
 
     def test_empty_shared_attribution_is_not_an_approved_build(self):
-        with self.assertRaisesRegex(ValueError, "Scheduler"):
+        with self.assertRaisesRegex(ValueError, "shared notices"):
             compact.check_shared_notices(b"[]", b"MIT")
 
     def test_unapproved_status_text(self):

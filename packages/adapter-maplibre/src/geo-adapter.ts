@@ -44,6 +44,11 @@ import {
   versionMismatch
 } from './maplibre-presentation.js'
 import {
+  createRouteReader,
+  type EdgeRouteReader,
+  type EdgeRoutes
+} from './edge-routes.js'
+import {
   ownRecord,
   bindingConfig,
   anchorConfig,
@@ -83,6 +88,7 @@ export function createGeoAdapter<
 ): MapLibreAdapter<N, E, T> {
   const config = ownRecord(configuration, [
       'binding',
+      'edgeRoute',
       'worldPolicy',
       'anchorLimits',
       'presentationLimits',
@@ -114,6 +120,12 @@ export function createGeoAdapter<
   let binding = bindingConfig(
     config.binding as MapLibreAdapterOptions<N, E, T>['binding']
   ) as MapLibreAdapterOptions<N, E, T>['binding'] | null
+  const { edgeRoute } = config
+  if (edgeRoute !== undefined && typeof edgeRoute !== 'function')
+    throw new GeoAdapterError('options', 'edgeRoute must be a function.')
+  const routeReader = edgeRoute
+    ? createRouteReader(edgeRoute as EdgeRouteReader<E>)
+    : null
   if (
     config.createRenderer !== undefined &&
     typeof config.createRenderer !== 'function'
@@ -159,6 +171,7 @@ export function createGeoAdapter<
     presentation: readonly [GraphRenderFrame?] = [],
     anchors: GeoAnchorSnapshot | null = null,
     anchorBindingRevision = -1,
+    routes: EdgeRoutes | null = null,
     contextLost = false,
     awaitingHostRender = false,
     cameraDirty = false,
@@ -170,6 +183,7 @@ export function createGeoAdapter<
     stateVersion = 0,
     invalidator: (() => void) | null = null,
     topologyReady = true,
+    painting = false,
     everGeographic = false
   let published: {
     input: RenderSnapshot<N, E>
@@ -194,7 +208,9 @@ export function createGeoAdapter<
     pendingComposites = new Set<PendingComposite>(),
     tileErrors = new Set<string>(),
     failedSourceHosts = new WeakSet<MapLibreHost>(),
-    layers = new Map<string, GraphLayerHandle>()
+    layers = new Map<string, GraphLayerHandle>(),
+    /** Layers that take each place from the picture, so they fit on a map. */
+    mapLayers = new WeakSet<GraphLayerHandle>()
   const compositeSourceFailure = (host: MapLibreHost) => {
     if (failedSourceHosts.has(host)) return 'map-error'
     if (!getCompositeSourceReadiness) return null
@@ -247,6 +263,7 @@ export function createGeoAdapter<
       omissions: published?.omissions ?? Object.freeze([]),
       omittedItems: published?.omittedItems ?? 0,
       omissionsTruncated: published?.omissionsTruncated ?? false,
+      routeIssues: routes?.issues ?? Object.freeze([]),
       clusters: published?.clusters ?? Object.freeze([]),
       paintedFrames,
       initialRepaints,
@@ -452,8 +469,11 @@ export function createGeoAdapter<
         }
       })
       anchorBindingRevision = bindingAtStart
+      routes = routeReader?.readAll(source.edges) ?? null
     }
     guard()
+    if (routes && routes.pointCount > limits.maxRoutePoints)
+      return suspended('route-point-budget')
     if (contextLost) return suspended('context-lost')
     if (!styleUsable(host)) return suspended('style-not-loaded')
     const capability = hostCapability(host, worldPolicy)
@@ -470,7 +490,10 @@ export function createGeoAdapter<
     if (
       [...layers].some(
         ([id, handle]) =>
-          handle.enabled && !handle.disposed && !geoLayers.has(id)
+          handle.enabled &&
+          !handle.disposed &&
+          !geoLayers.has(id) &&
+          !mapLayers.has(handle)
       )
     )
       return suspended('unlisted-layer')
@@ -489,7 +512,8 @@ export function createGeoAdapter<
       worldPolicy,
       clustering && zoomStep !== null
         ? { config: clustering, zoom: zoomStep }
-        : null
+        : null,
+      routes?.byKey
     )
     const revision = Object.freeze({
       sequence: ++publicationSequence,
@@ -510,10 +534,15 @@ export function createGeoAdapter<
         { width: size.width, height: size.height }
       ])
       guard()
-      Reflect.apply(target.render, target, [
-        projected.snapshot,
-        ...presentation
-      ])
+      painting = true
+      try {
+        Reflect.apply(target.render, target, [
+          projected.snapshot,
+          ...presentation
+        ])
+      } finally {
+        painting = false
+      }
       guard()
       if (cameraStamp(host) !== camera)
         throw new GeoAdapterError('stale', 'camera-changed-during-paint')
@@ -1137,6 +1166,7 @@ export function createGeoAdapter<
         options
       ]) as GraphLayerHandle
       layers.set(layer.id, handle)
+      if (layer.fitsMaps === true) mapLayers.add(handle)
       if (enabled) {
         markDirty('layer')
         requestRender()
@@ -1271,6 +1301,18 @@ export function createGeoAdapter<
     if (!isPublishedCurrent())
       throw new GeoAdapterError('state', 'geo-frame-not-current')
     return { host: map!, owner: engine!, publication: published!, stamp: epoch }
+  }
+  const projectPoint = (host: MapLibreHost, point: GeoCoordinate) => {
+    const { x, y } = host.project({
+      lng: canonicalLongitude(
+        point.longitude,
+        worldPolicy === 'nearest' ? host.getCenter().lng : 0
+      ),
+      lat: point.latitude
+    })
+    if (!Number.isFinite(x) || !Number.isFinite(y))
+      throw new GeoAdapterError('unsupported', 'projection-range')
+    return Object.freeze({ x, y })
   }
   const beginCameraAction = () => {
     const session = current(),
@@ -1783,6 +1825,7 @@ export function createGeoAdapter<
       if (disposed) throw new GeoAdapterError('state', 'Geo adapter disposed.')
       if (observerBudgetExceeded && notifying) return
       observerBudgetExceeded = false
+      routeReader?.forget()
       bindingRevision++
       anchors = null
       markDirty('refresh')
@@ -1792,20 +1835,13 @@ export function createGeoAdapter<
       }
     },
     projectGeo: (point) => {
-      const p = coordinate(point),
-        { host, stamp } = requireCurrent(),
-        out = host.project({
-          lng: canonicalLongitude(
-            p.longitude,
-            worldPolicy === 'nearest' ? host.getCenter().lng : 0
-          ),
-          lat: p.latitude
-        })
+      const p = coordinate(point)
+      if (painting) return projectPoint(map!, p)
+      const { host, stamp } = requireCurrent(),
+        out = projectPoint(host, p)
       if (stamp !== epoch || !isPublishedCurrent())
         throw new GeoAdapterError('stale', 'Projection superseded.')
-      if (!Number.isFinite(out.x) || !Number.isFinite(out.y))
-        throw new GeoAdapterError('unsupported', 'projection-range')
-      return Object.freeze({ x: out.x, y: out.y })
+      return out
     },
     unprojectGeo: (point) => {
       const p = ensurePoint(point),

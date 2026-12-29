@@ -49,7 +49,12 @@ export function createGeometry(graph, snapshot) {
 }
 
 /** Runs a layout the way the engine does, with measured node sizes. */
-export async function runLayout(layout, graph, snapshot, context = {}) {
+export async function runLayout(
+  layout,
+  graph,
+  snapshot,
+  { inSlices = false, ...context } = {}
+) {
   const wantsSizes = layout.capabilities?.nodeGeometry !== undefined
   const keys = new Map(snapshot.nodes.map(({ id, key }) => [id, key]))
   const groups = Array.from(openGroups(graph), ([id, ids]) => ({
@@ -57,13 +62,16 @@ export async function runLayout(layout, graph, snapshot, context = {}) {
     nodeKeys: ids.map((node) => keys.get(node)),
     padding: everySide(graph.groupPadding)
   }))
-  const result = await layout.run(snapshot, {
+  const input = {
     ...(wantsSizes ? { geometry: createGeometry(graph, snapshot) } : {}),
     ...(groups.length > 0 ? { groups } : {}),
     output: { edgeRoutes: 'if-supported', labelPlacements: 'ignore' },
     ...context
-  })
-  return result
+  }
+  return (
+    (inSlices && layout.runInSlices?.(snapshot, input)) ||
+    layout.run(snapshot, input)
+  )
 }
 
 export const positionsOf = (result) =>

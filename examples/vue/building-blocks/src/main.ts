@@ -52,6 +52,7 @@ import {
   GraphTable,
   GraphTimeline,
   useGraphView,
+  type GraphContextMenuExpose,
   type GraphExpandExpose,
   type GraphExpandTexts,
   type GraphAnalysisChange,
@@ -65,6 +66,7 @@ import {
   type GraphGroupingChoice,
   type GraphGroupPickerExpose,
   type GraphHiddenItems,
+  type GraphMenuEntry,
   type GraphHistoryExpose,
   type GraphHistoryState,
   type GraphLegendItem,
@@ -459,10 +461,24 @@ const ExploreGraph = defineComponent(() => {
   const search = shallowRef<GraphSearchExpose | null>(null)
   const filter = shallowRef<GraphFilterExpose | null>(null)
   const focused = shallowRef<string | null>(null)
-  const menu = (target: GraphMenuTarget<Owned>) => [
+  const actions = shallowRef<GraphContextMenuExpose | null>(null)
+  const menu = (target: GraphMenuTarget<Owned>): GraphMenuEntry[] => [
     target.type === 'node' && {
       label: 'Open runbook',
+      icon: h('b', '§'),
+      shortcut: 'r',
       onSelect: () => (chosen.value = `Runbook of ${target.node.label}`)
+    },
+    {
+      label: 'Tell',
+      icon: h('b', '!'),
+      items: () =>
+        Promise.resolve(
+          ['Team', 'Customers'].map((name) => ({
+            label: name,
+            onSelect: () => (chosen.value = `Told ${name}`)
+          }))
+        )
     }
   ]
   return () => [
@@ -484,7 +500,7 @@ const ExploreGraph = defineComponent(() => {
               ? `Ask the ${item.node.data?.team} team`
               : 'A call between two services'
         }),
-        h(GraphContextMenu, { items: menu }),
+        h(GraphContextMenu, { ref: actions, items: menu }),
         h(GraphNeighborhood, {
           nodeId: focused.value,
           steps: 2,
@@ -497,8 +513,26 @@ const ExploreGraph = defineComponent(() => {
     // Your own buttons can use the controls too.
     h(
       'button',
-      { type: 'button', onClick: () => search.value?.focus() },
+      {
+        type: 'button',
+        onClick() {
+          actions.value?.close()
+          search.value?.focus()
+        }
+      },
       'Find a service'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: ({ currentTarget }: MouseEvent) =>
+          actions.value?.open(
+            { type: 'node', id: 'payments' },
+            currentTarget as Element
+          )
+      },
+      'Actions for payments'
     ),
     h(
       'button',
@@ -581,7 +615,24 @@ const MachineGraph = defineComponent(() => {
           onRangesChange: ({ Load }: GraphFilterRanges) =>
             (change.value = Load ? `Load from ${Load[0]}` : 'Every load')
         }),
-        h(GraphContextMenu, { items: hideMenu }),
+        h(
+          GraphContextMenu,
+          {
+            items: hideMenu,
+            onOpenChange: (target: GraphMenuTarget | null) =>
+              (change.value = target ? 'Menu open' : 'Menu closed')
+          },
+          {
+            default: (menu: { target: GraphMenuTarget; close: () => void }) =>
+              menu.target.type === 'node'
+                ? h(
+                    'button',
+                    { type: 'button', onClick: menu.close },
+                    `Keep ${menu.target.node.label}`
+                  )
+                : null
+          }
+        ),
         h(GraphHiddenNote, {
           onHiddenItemsChange: ({ nodeIds }: GraphHiddenItems) =>
             (change.value = `Hidden: ${nodeIds.join(', ') || 'None'}`)

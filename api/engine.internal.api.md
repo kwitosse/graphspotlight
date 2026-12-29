@@ -16,8 +16,33 @@ interface AttachedGraphRow {
 // CARD_AREA_STYLE
 const CARD_AREA_STYLE = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1";
 
+// CARD_GROUP
+const CARD_GROUP = "position:absolute;left:0;top:0;width:0;height:0;contain:size layout style";
+
+// CARD_GROUP_STYLE
+const CARD_GROUP_STYLE: {
+    readonly contain: "size layout style";
+    readonly height: 0;
+    readonly left: 0;
+    readonly position: "absolute";
+    readonly top: 0;
+    readonly width: 0;
+};
+
 // CARD_LAYER_STYLE
 const CARD_LAYER_STYLE = "position:absolute;left:0;top:0;transform-origin:0 0";
+
+// CARD_STYLE
+const CARD_STYLE: {
+    readonly WebkitUserSelect: "none";
+    readonly boxShadow: "0 0 0 2px transparent";
+    readonly isolation: "isolate";
+    readonly outlineOffset: "2px";
+    readonly pointerEvents: "auto";
+    readonly position: "absolute";
+    readonly userSelect: "none";
+    readonly width: "max-content";
+};
 
 // Card
 interface Card<NodeData> extends GraphNodeContent<NodeData> {
@@ -87,7 +112,6 @@ interface GraphRows {
     update(): void;
     select(row: GraphRowTarget | null): void;
     nodesSelected(ids: readonly GraphId[]): void;
-    reveal(element: HTMLElement): void;
 }
 
 // GroupPick
@@ -105,9 +129,15 @@ interface NodeCard<NodeData = unknown> {
     readonly node: GraphNodeContent<NodeData>;
 }
 
+// NodeCardGroup
+interface NodeCardGroup<NodeData = unknown> {
+    readonly key: string;
+    readonly cards: readonly NodeCard<NodeData>[];
+}
+
 // NodeCardHost
 interface NodeCardHost<NodeData = unknown> {
-    readonly cards: () => readonly NodeCard<NodeData>[];
+    readonly groups: () => readonly NodeCardGroup<NodeData>[];
     attachLayer(layer: HTMLElement): () => void;
     attachCard(key: string, element: HTMLElement): () => void;
     updateRows(props: RowProps): void;
@@ -119,7 +149,11 @@ interface NodeCardHost<NodeData = unknown> {
 // NodeContentStore
 interface NodeContentStore<NodeData> {
     readonly get: () => readonly Card<NodeData>[];
+    readonly groups: () => readonly CardGroup[];
+    readonly card: (key: string) => Card<NodeData> | undefined;
     readonly subscribe: (listener: () => void) => () => void;
+    readonly subscribeCard: (key: string, listener: () => void) => () => void;
+    attachCard(key: string, element: HTMLElement | null): void;
     attach(element: HTMLElement | null): void;
     measured(cards: ReadonlyMap<string, HTMLElement>, resized?: ReadonlySet<Element>): void;
     readonly rows: (create: typeof createGraphRows) => GraphRows;
@@ -197,7 +231,7 @@ function createGraphPins(onChange: (pinnedNodeIds: readonly GraphId[]) => void):
 function createGraphRows(host: RowHost): GraphRows;
 
 // createNodeCardHost
-function createNodeCardHost<NodeData = unknown>(onChange: (cards: readonly NodeCard<NodeData>[]) => void): NodeCardHost<NodeData>;
+function createNodeCardHost<NodeData = unknown>(onChange: (groups: readonly NodeCardGroup<NodeData>[]) => void): NodeCardHost<NodeData>;
 
 // createNodeContentStore
 function createNodeContentStore<NodeData>(): NodeContentStore<NodeData>;
@@ -214,6 +248,9 @@ function fillParent(host: HTMLElement): ParentFill;
 // finishLayout
 function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, start: () => Promise<GraphEngineLayoutRun | null>, isCurrent: () => boolean, options?: GraphEngineLayoutOptions): Promise<GraphEngineLayoutRun | null>;
 
+// fitIcon @internal
+function fitIcon(place: HTMLElement): void;
+
 // getGraphLayers @internal
 function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
 
@@ -229,14 +266,23 @@ function hasNoPlaces(graph: RawGraphInput | undefined): boolean;
 // isArranging
 function isArranging<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): boolean;
 
+// isEmptyElement @internal
+const isEmptyElement: (element: HTMLElement) => boolean;
+
 // isGroupViewNode
 const isGroupViewNode: (key: string) => boolean;
+
+// isSameContent
+const isSameContent: <NodeData>(old: GraphNodeContent<NodeData>, next: GraphNodeContent<NodeData>) => boolean;
 
 // isSameGroup
 function isSameGroup(a: GraphViewGroup, b: GraphViewGroup): boolean;
 
 // keepFitsClearOf @internal
 function keepFitsClearOf<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, getElement: () => HTMLElement | null): () => void;
+
+// mapMenuEntries @internal
+function mapMenuEntries<Entry>(entries: Promise<readonly Entry[]> | readonly Entry[], change: (item: Exclude<Entry, false | string | null | undefined>) => unknown): GraphMenuEntries;
 
 // missingLayersError @internal
 function missingLayersError(feature: string): Error;
@@ -283,6 +329,12 @@ function withGroupBoxes<Policy extends {
 ## Used by the exports, but not exported
 
 ```ts
+// CardGroup
+interface CardGroup {
+    readonly key: string;
+    readonly keys: readonly string[];
+}
+
 // GraphPinProps
 interface GraphPinProps {
     readonly pinnedNodeIds?: readonly GraphId[] | undefined;
