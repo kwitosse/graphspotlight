@@ -79,6 +79,41 @@ export function findItem<N, E>(
   return edge && edgeItem(edge, snapshot)
 }
 
+/** The items with these IDs, in the order of the graph and nodes first. */
+export function findItems<N, E>(
+  snapshot: GraphSnapshot<N, E>,
+  nodeIds: readonly GraphId[],
+  edgeIds: readonly GraphId[]
+): readonly GraphItem<N, E>[] {
+  const nodeKeys = new Set(nodeIds.map(String))
+  const edgeKeys = new Set(edgeIds.map(String))
+  const nodes = nodeKeys.size
+    ? snapshot.nodes.filter(({ key }) => nodeKeys.has(key))
+    : []
+  const edges = edgeKeys.size
+    ? snapshot.edges.filter(({ key }) => edgeKeys.has(key))
+    : []
+  const ends = new Set(
+    edges.flatMap(({ sourceKey, targetKey }) => [sourceKey, targetKey])
+  )
+  const nodeByKey = new Map(
+    ends.size
+      ? snapshot.nodes
+          .filter(({ key }) => ends.has(key))
+          .map((node) => [node.key, node] as const)
+      : []
+  )
+  return [
+    ...nodes.map((node): GraphItem<N, E> => ({ type: 'node', node })),
+    ...edges.map((edge): GraphItem<N, E> => ({
+      type: 'edge',
+      edge,
+      source: nodeByKey.get(edge.sourceKey),
+      target: nodeByKey.get(edge.targetKey)
+    }))
+  ]
+}
+
 export function selectItem<N, E>(
   engine: GraphEngine<N, E>,
   item: GraphItem<N, E> | null,
@@ -282,6 +317,15 @@ export function focusGraph(surface: HTMLElement | null | undefined): void {
 export const graphSurface = <N, E>(
   engine: GraphEngine<N, E>
 ): HTMLElement | null => engine['state'].mountOwner?.container ?? null
+
+/** Keys arrive at the surface or at the hidden list of its items. */
+export const isGraphKey = (
+  surface: HTMLElement,
+  target: EventTarget | null
+): boolean =>
+  target === surface ||
+  ((target as Element).parentElement === surface &&
+    (target as Element).hasAttribute('data-graphspotlight-item-list'))
 
 /**
  * Opens a list next to its anchor, towards the side with more room. It stays

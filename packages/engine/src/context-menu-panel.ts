@@ -1,5 +1,4 @@
 import type { ResolvedTheme } from '@graphspotlight/renderer'
-import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import {
   cleanEntries,
@@ -20,6 +19,7 @@ import {
   ROW_STYLE,
   rowHeight
 } from './graph-items.js'
+import { dangerColor, drawPath } from './menu-icon.js'
 import {
   ariaShortcut,
   isApple,
@@ -80,7 +80,6 @@ interface Row {
   readonly item?: GraphMenuRowEntry
 }
 
-const SVG = 'http://www.w3.org/2000/svg'
 const CHECK = 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'
 const ARROW = 'M9.3 6.7 14.6 12l-5.3 5.3 1.4 1.4 6.7-6.7-6.7-6.7z'
 const SMALL =
@@ -101,8 +100,7 @@ export function openMenuPanel(options: MenuPanelOptions): MenuPanel {
   const apple = isApple(window)
   const isRightToLeft = window.getComputedStyle(parent).direction === 'rtl'
   const isCoarse = window.matchMedia?.('(pointer: coarse)').matches === true
-  const isDark = renderColorScheme(theme) === 'dark'
-  const danger = isDark ? '#ff8a7d' : '#a01818'
+  const danger = dangerColor(theme)
   const rowsByElement = new WeakMap<Element, Row>()
   const levels: Level[] = []
   let timer = 0
@@ -136,17 +134,8 @@ export function openMenuPanel(options: MenuPanelOptions): MenuPanel {
     row?.scrollIntoView?.({ block: 'nearest' })
   }
 
-  function drawIcon(path: string, size: number): SVGSVGElement {
-    const picture = document.createElementNS(SVG, 'svg')
-    picture.setAttribute('viewBox', '0 0 24 24')
-    picture.setAttribute('width', String(size))
-    picture.setAttribute('height', String(size))
-    picture.setAttribute('fill', 'currentColor')
-    const shape = document.createElementNS(SVG, 'path')
-    shape.setAttribute('d', path)
-    picture.append(shape)
-    return picture
-  }
+  const drawIcon = (path: string, size: number) =>
+    drawPath(document, path, size)
 
   function createRow(label: string, role: string, isDisabled = false) {
     const row = create(document, 'button', ROW_STYLE)

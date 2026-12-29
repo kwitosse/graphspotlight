@@ -4,6 +4,7 @@ import type {
   CanvasVisualsOptions,
   GraphLayerContext,
   RenderNode,
+  RenderSnapshot,
   RenderThemeInput
 } from '@graphspotlight/renderer'
 import {
@@ -59,20 +60,17 @@ export interface NodeContentStore<NodeData> {
   readonly subscribeCard: (key: string, listener: () => void) => () => void
   /**
    * The store places the element from now on, so that a move renders no
-   * component. Null when the element goes.
+   * component. Null when the element goes, but not if another one than `old` is
+   * there by then.
    */
-  attachCard(key: string, element: HTMLElement | null): void
+  attachCard(key: string, element: HTMLElement | null, old?: HTMLElement): void
   /** Moves the layer with the camera without rendering the component. */
   attach(element: HTMLElement | null): void
   /**
-   * Called by the component after the framework has written the cards. Reads the sizes
-   * of those that are `resized` or have none yet. Reading all of them would lay
-   * out the page in the middle of a camera move.
+   * Called by the component after the framework has written new cards. Reads the
+   * sizes of those that have none yet. The store follows later changes itself.
    */
-  measured(
-    cards: ReadonlyMap<string, HTMLElement>,
-    resized?: ReadonlySet<Element>
-  ): void
+  measured(): void
   /** The rows in the cards. The first row that is rendered brings the code. */
   readonly rows: (create: typeof createGraphRows) => GraphRows
   /** Null while no card has rows. */
@@ -129,7 +127,6 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
   let engine: GraphEngine<NodeData, unknown> | null = null
   let onNewSizes: ((first: boolean) => void) | null = null
   let isFirst = true
-  let elements: ReadonlyMap<string, HTMLElement> = new Map()
   let rows: GraphRows | null = null
   let rowProps: RowProps = {
     isCurved: false,
@@ -154,6 +151,7 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
   const homes = new Map<string, { readonly x: number; readonly y: number }>()
   const movedCards = new Set<string>()
   let sleeping: SleepingCards | undefined
+  let observer: ResizeObserver | undefined
 
   const place = (card: Card<NodeData>) => {
     const element = attached.get(card.key)
@@ -276,6 +274,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       if (!isNext(node)) still.push(node)
       else if (sleeping?.wake(node.key)) {
         const card = byKey.get(node.key)
+        const own = attached.get(node.key)
+        if (own) observe(own)
         if (card) place(card)
       }
     asleep = still
@@ -305,6 +305,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
         far.map(({ key }) => [key, attached.get(key)] as const)
       )
       asleep = nodes.filter(({ key }) => sleeping?.has(key))
+      // The browser looks at all others in every frame.
+      for (const { key } of asleep) observer?.unobserve(attached.get(key)!)
       if (isMore) planNap(context, STEP_DELAY_MS)
     }, delay)
   }
@@ -405,6 +407,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
     // are missing, so the canvas needs no paint.
     if (step && !step.isDone) planStep(context, STEP_DELAY_MS)
     const hidden = new Set<RenderNode<NodeData>>()
+    const lit = litKeys(interaction)
+    for (const key of litKeys(shown?.snapshot.interaction)) lit.add(key)
     const isSameInteraction = shown?.snapshot.interaction === interaction
     const nextSources = new Map<string, RenderNode<NodeData>>()
     publish(
@@ -414,7 +418,7 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
         const last = previous.get(node.key)
         if (
           last?.placed &&
-          isSameInteraction &&
+          (isSameInteraction || !lit.has(node.key)) &&
           sources.get(node.key) === node &&
           last.pinned === isPinned
         )
@@ -461,6 +465,85 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
     }
   }
 
+  /**
+   * Reads the sizes of cards that are `resized` or have none yet. Reading all of
+   * them would lay out the page in the middle of a camera move.
+   */
+  const measure = (resized?: ReadonlySet<Element>) => {
+    if (!engine) return
+    rows?.measure()
+    const known = new Map(
+      engine
+        .getNodeMeasurements()
+        .map((size) => [String(size.id), size] as const)
+    )
+    const resizedCards: Card<NodeData>[] = []
+    const updates: { id: GraphId; width: number; height: number }[] = []
+    for (const [key, card] of attached) {
+      // The app can remove a node before the framework removes its card.
+      const id = engine.store.getNode(key)?.id
+      const old = known.get(key)
+      // An animation can change a sleeping card, and it is read when it wakes.
+      if (sleeping?.has(key) || (old && !resized?.has(card))) continue
+      // Offsets are free of the camera zoom. A hidden page has no sizes.
+      const { offsetWidth: width, offsetHeight: height } = card
+      const size = sizes.get(key)
+      const own = byKey.get(key)
+      if (
+        own &&
+        width > 0 &&
+        height > 0 &&
+        (size?.width !== width || size.height !== height)
+      ) {
+        sizes.set(key, { width, height })
+        resizedCards.push(own)
+      }
+      if (
+        id !== undefined &&
+        width > 0 &&
+        height > 0 &&
+        (old?.width !== width || old.height !== height)
+      )
+        updates.push({ id, width, height })
+    }
+    // After all reads, so that the page is laid out once.
+    resizedCards.forEach(place)
+    // Cards of a large graph that are not mounted yet get the largest size,
+    // so that the layout leaves enough room for them.
+    if (updates.length > 0 && isFirst) {
+      const mounted = new Set(attached.keys())
+      const width = Math.max(...updates.map((size) => size.width))
+      const height = Math.max(...updates.map((size) => size.height))
+      for (const { id, key } of engine.snapshot().nodes)
+        if (!mounted.has(key) && !known.has(key))
+          updates.push({ id, width, height })
+    }
+    const hasNew = updates.some(({ id }) => !known.has(String(id)))
+    if (updates.length > 0) engine.updateNodeMeasurements(updates)
+    const first = isFirst
+    isFirst = false
+    if (first || hasNew) onNewSizes?.(first)
+  }
+
+  const observe = (card: HTMLElement) => {
+    if (typeof ResizeObserver === 'undefined') return
+    observer ??= new ResizeObserver((entries) => {
+      const seen = new Set<Element>(entries.map(({ target }) => target))
+      for (const [key, card] of attached) {
+        if (!seen.has(card)) continue
+        const size = sizes.get(key)
+        // The first call for a card only says that it is there.
+        if (
+          size?.width === card.offsetWidth &&
+          size.height === card.offsetHeight
+        )
+          seen.delete(card)
+      }
+      if (seen.size > 0) measure(seen)
+    })
+    observer.observe(card)
+  }
+
   return {
     get: () => cards,
     groups: () => groups,
@@ -474,10 +557,15 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
           cardListeners.delete(key)
       }
     },
-    attachCard(key, next) {
+    attachCard(key, next, gone) {
+      const old = attached.get(key)
+      if (gone && gone !== old) return
+      if (old && old !== next) observer?.unobserve(old)
       sleeping?.wake(key)
-      if (next) attached.set(key, next)
-      else {
+      if (next) {
+        attached.set(key, next)
+        observe(next)
+      } else {
         attached.delete(key)
         sizes.delete(key)
         homes.delete(key)
@@ -504,7 +592,7 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       (rows ??= create({
         engine: () => engine as GraphEngine<unknown, unknown> | null,
         props: () => rowProps,
-        elements: () => elements
+        elements: () => attached
       })),
     currentRows: () => rows,
     updateRows(props) {
@@ -525,62 +613,7 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
           : { nodeId, rowId }
       )
     },
-    measured(next, resized) {
-      elements = next
-      if (!engine) return
-      rows?.measure()
-      const known = new Map(
-        engine
-          .getNodeMeasurements()
-          .map((size) => [String(size.id), size] as const)
-      )
-      const resizedCards: Card<NodeData>[] = []
-      const updates: { id: GraphId; width: number; height: number }[] = []
-      for (const [key, card] of elements) {
-        // The app can remove a node before the framework removes its card.
-        const id = engine.store.getNode(key)?.id
-        const old = known.get(key)
-        // An animation can change a sleeping card, and it is read when it wakes.
-        if (sleeping?.has(key) || (old && !resized?.has(card))) continue
-        // Offsets are free of the camera zoom. A hidden page has no sizes.
-        const { offsetWidth: width, offsetHeight: height } = card
-        const size = sizes.get(key)
-        const own = byKey.get(key)
-        if (
-          own &&
-          width > 0 &&
-          height > 0 &&
-          (size?.width !== width || size.height !== height)
-        ) {
-          sizes.set(key, { width, height })
-          resizedCards.push(own)
-        }
-        if (
-          id !== undefined &&
-          width > 0 &&
-          height > 0 &&
-          (old?.width !== width || old.height !== height)
-        )
-          updates.push({ id, width, height })
-      }
-      // After all reads, so that the page is laid out once.
-      resizedCards.forEach(place)
-      // Cards of a large graph that are not mounted yet get the largest size,
-      // so that the layout leaves enough room for them.
-      if (updates.length > 0 && isFirst) {
-        const mounted = new Set(elements.keys())
-        const width = Math.max(...updates.map((size) => size.width))
-        const height = Math.max(...updates.map((size) => size.height))
-        for (const { id, key } of engine.snapshot().nodes)
-          if (!mounted.has(key) && !known.has(key))
-            updates.push({ id, width, height })
-      }
-      const hasNew = updates.some(({ id }) => !known.has(String(id)))
-      if (updates.length > 0) engine.updateNodeMeasurements(updates)
-      const first = isFirst
-      isFirst = false
-      if (first || hasNew) onNewSizes?.(first)
-    },
+    measured: () => measure(),
     connect(nextEngine, layers, callback) {
       engine = nextEngine
       onNewSizes = callback
@@ -621,6 +654,18 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
     }
   }
 }
+
+/** The cards that look different because of the pointer or the keyboard. */
+const litKeys = (interaction?: RenderSnapshot['interaction']) =>
+  new Set(
+    interaction
+      ? [
+          interaction.hoveredNodeId,
+          interaction.focusedNodeId,
+          ...interaction.selectedNodeIds
+        ].map(String)
+      : []
+  )
 
 interface Size {
   readonly width: number

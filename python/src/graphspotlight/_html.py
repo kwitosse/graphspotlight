@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import html
 import json
 from collections.abc import Mapping
@@ -26,6 +25,7 @@ body {{ box-sizing: border-box; padding: 12px; }}
 <body>
 <div id="graph"></div>
 <script type="application/json" id="state">{state}</script>
+<script type="application/json" id="code">{script}</script>
 <script type="module">
 const state = JSON.parse(document.getElementById('state').textContent)
 const listeners = new Map()
@@ -36,7 +36,11 @@ const model = {{
   on(event, handler) {{ listeners.set(handler, event) }},
   off(event, handler) {{ listeners.delete(handler) }}
 }}
-const {{ default: widget }} = await import('data:text/javascript;base64,{script}')
+// Browsers load a large script much faster from a blob than from a data URL.
+const code = JSON.parse(document.getElementById('code').textContent)
+const url = URL.createObjectURL(new Blob([code], {{ type: 'text/javascript' }}))
+const {{ default: widget }} = await import(url)
+URL.revokeObjectURL(url)
 widget.render({{ model, el: document.getElementById('graph') }})
 </script>
 </body>
@@ -45,11 +49,14 @@ widget.render({{ model, el: document.getElementById('graph') }})
 
 
 def page(*, title: str, script: str, style: str, state: Mapping[str, Any]) -> str:
-    # "<" could end the script element early.
-    data = json.dumps(state, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
     return _PAGE.format(
         title=html.escape(title),
         style=style,
-        state=data,
-        script=base64.b64encode(script.encode()).decode(),
+        state=_embed(state),
+        script=_embed(script),
     )
+
+
+def _embed(value: Any) -> str:
+    # "<" could end the script element early.
+    return json.dumps(value, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")

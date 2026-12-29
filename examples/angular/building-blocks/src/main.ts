@@ -48,6 +48,7 @@ import {
   GraphStylePickerComponent,
   GraphTableComponent,
   GraphTimelineComponent,
+  GraphToolbarComponent,
   injectGraphEngine,
   type GraphEdgeLineTemplateContext,
   type GraphEdgeTemplateContext,
@@ -387,7 +388,8 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     GraphSearchComponent,
     GraphStylePickerComponent,
     GraphTableComponent,
-    GraphTimelineComponent
+    GraphTimelineComponent,
+    GraphToolbarComponent
   ],
   template: `
     <h1>Groups, controls and trees in Angular</h1>
@@ -627,6 +629,28 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     </button>
     <output aria-label="Popover at">{{ pointedName() }}</output>
 
+    <h2>Show a toolbar at the selection</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="owned" ariaLabel="Services with a toolbar">
+        <!-- With undefined it belongs to everything that is selected. -->
+        <graphspotlight-toolbar
+          side="bottom"
+          [items]="buttons"
+          [nodeIds]="marked()"
+          [edgeIds]="marked()?.length ? ['orders-payments'] : undefined"
+          [labels]="{ toolbar: changeText }"
+          (itemsChange)="reportItems($event)"
+        >
+          @if (held().length > 1) {
+            <span>{{ held().length }} services</span>
+          }
+        </graphspotlight-toolbar>
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="marked.set(['orders', 'ledger'])">
+      Mark two services
+    </button>
+    <output aria-label="Toolbar says">{{ said() }}</output>
     <h2>Draw own edges with buttons on them</h2>
     <div class="graph">
       <graphspotlight-graph
@@ -1078,6 +1102,29 @@ class Example {
   })
   readonly waiting = { loading: 'One moment' }
   readonly tour = signal<GraphId | undefined>(undefined)
+  readonly marked = signal<readonly GraphId[] | undefined>(undefined)
+  readonly held = signal<readonly GraphItem[]>([])
+  readonly said = signal('None')
+  readonly changeText = (items: readonly GraphItem[]): string =>
+    `Change ${items
+      .map((item) => (item.type === 'node' ? item.node.label : item.edge.id))
+      .join(', ')}`
+  readonly buttons = (items: readonly GraphItem[]): GraphMenuEntry[] => [
+    {
+      label: 'Restart',
+      icon: 'M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7',
+      onSelect: () =>
+        this.said.set(`Restarted ${this.changeText(items).slice(7)}`)
+    },
+    {
+      label: 'More',
+      items: [{ label: 'Leave', onSelect: () => this.marked.set([]) }]
+    }
+  ]
+  reportItems(items: readonly GraphItem[]): void {
+    this.held.set(items)
+    if (items.length === 0) this.said.set('Closed')
+  }
   readonly pointed = signal<GraphItem<Owned> | null>(null)
   readonly owner = computed(() => {
     const item = this.pointed()

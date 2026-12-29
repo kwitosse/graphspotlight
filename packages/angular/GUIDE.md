@@ -117,6 +117,10 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `nodeId` or `edgeId`. Do not position an element yourself. For a sign while a large graph
   gets its first layout, add `GraphLoading`. Angular has `graphspotlight-popover`
   and `-loading`.
+- For buttons at the selected nodes or edges, put
+  `GraphToolbar items={(items) => [{ label, icon, onSelect }]}` inside `Graph`. It takes
+  the same entries as `GraphContextMenu`. Do not position buttons yourself. Angular has
+  `graphspotlight-toolbar`.
 - For a button, badge or field on the lines, put `GraphEdgeContent` inside `Graph`,
   with a function `(edge) => …` as child. `when={(edge) => edge.hovered || edge.selected}`
   shows it only on the line that people look at. Do not place elements over the graph

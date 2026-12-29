@@ -1032,7 +1032,7 @@ interface GraphPopoverProps<NodeData = unknown, EdgeData = unknown> extends Omit
 }
 
 // GraphPopoverSide
-type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
+type GraphPopoverSide = GraphSide;
 
 // GraphProps
 interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStructureProps {
@@ -1370,6 +1370,17 @@ interface GraphTimelineRef {
     ]): void;
 }
 
+// GraphToolbar
+function GraphToolbar<NodeData = unknown, EdgeData = unknown>({ items, children, view, className, ...options }: GraphToolbarProps<NodeData, EdgeData>): React.ReactElement;
+
+// GraphToolbarProps
+interface GraphToolbarProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphToolbarOptions<NodeData, EdgeData>, 'items' | 'onError'> {
+    readonly items?: (items: readonly GraphItem<NodeData, EdgeData>[], engine: GraphEngine<NodeData, EdgeData>) => readonly GraphMenuEntry[];
+    readonly children?: (items: readonly GraphItem<NodeData, EdgeData>[]) => React.ReactNode;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+}
+
 // GraphTooltipItem
 type GraphTooltipItem<N = unknown, E = unknown> = EdgeTooltipEvent<E> | NodeTooltipEvent<N>;
 
@@ -1537,6 +1548,9 @@ type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: 
 
 // GraphPatternFinderComponent
 type GraphPatternFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPatternFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPatternFinderRef>) => React.ReactElement | null;
+
+// GraphSide
+type GraphSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphTableColumnBase
 interface GraphTableColumnBase {

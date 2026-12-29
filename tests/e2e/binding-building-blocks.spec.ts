@@ -315,6 +315,37 @@ for (const framework of ['vue', 'svelte', 'angular'])
   })
 
 for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} toolbar`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Services with a toolbar"]')
+    const says = page.getByLabel('Toolbar says')
+    const list = graph.getByRole('listbox')
+    await list.focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Enter')
+    const toolbar = graph.getByRole('toolbar')
+    await expect(toolbar).toBeVisible()
+    await expect(toolbar).not.toContainText('services')
+    await page.keyboard.press('Alt+F10')
+    const restart = toolbar.getByRole('button', { name: 'Restart' })
+    await expect(restart).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(says).toContainText('Restarted ')
+
+    await page.getByRole('button', { name: 'Mark two services' }).click()
+    await expect(toolbar).toHaveAttribute('aria-label', /^Change .*Ledger/)
+    // Two services and the call between orders and payments.
+    await expect(toolbar).toHaveText(/^\s*3 services/)
+    await toolbar.getByRole('button', { name: 'More' }).click()
+    await graph.getByRole('menuitem', { name: 'Leave' }).click()
+    await expect(toolbar).toHaveCount(0)
+    await expect(says).toHaveText('Closed')
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} own edges with buttons`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))

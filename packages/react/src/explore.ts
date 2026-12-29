@@ -20,6 +20,7 @@ import {
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  attachGraphToolbar,
   type GraphContextMenuHandle,
   type GraphChangesHandle,
   type GraphChangesOptions,
@@ -42,6 +43,7 @@ import {
   type GraphItem,
   type GraphItemControlOptions,
   type GraphLoadingOptions,
+  type GraphMenuEntry as EngineMenuEntry,
   type GraphMenuItem as EngineMenuItem,
   type GraphMenuTarget,
   type GraphNeighborhoodOptions,
@@ -56,7 +58,8 @@ import {
   type GraphSearchControlOptions,
   type GraphStylePickerOptions,
   type GraphSubmenu as EngineSubmenu,
-  type GraphTableOptions
+  type GraphTableOptions,
+  type GraphToolbarOptions
 } from '@graphspotlight/engine'
 import { fitIcon, mapMenuEntries } from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
@@ -1151,6 +1154,117 @@ export function GraphPopover<NodeData = unknown, EdgeData = unknown>({
       'div',
       { ref: element, style: { display: 'none' } },
       children && item && React.createElement('div', null, children(item))
+    )
+  )
+}
+
+/** Whether two icons look the same. An app makes new elements each time. */
+function isSameIcon(a: React.ReactElement, b: React.ReactElement): boolean {
+  const plain = ({ props }: React.ReactElement) =>
+    JSON.stringify(
+      Object.entries(props as object).filter(
+        ([, value]) => typeof value !== 'object' && typeof value !== 'function'
+      )
+    )
+  return a.type === b.type && a.key === b.key && plain(a) === plain(b)
+}
+
+export interface GraphToolbarProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphToolbarOptions<NodeData, EdgeData>, 'items' | 'onError'> {
+  /**
+   * The buttons for these items, with the same entries as in a context menu. An
+   * entry with an icon shows only the icon and tells its label on hover and
+   * focus. An entry with `items` opens a menu. Without buttons and without
+   * content of its own, the toolbar stays away.
+   */
+  readonly items?: (
+    items: readonly GraphItem<NodeData, EdgeData>[],
+    engine: GraphEngine<NodeData, EdgeData>
+  ) => readonly GraphMenuEntry[]
+  /** Your own content before the buttons. */
+  readonly children?: (
+    items: readonly GraphItem<NodeData, EdgeData>[]
+  ) => React.ReactNode
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  /** For the element around the toolbar. */
+  readonly className?: string
+}
+
+/**
+ * A toolbar at everything that is selected, or at the items that `nodeIds` and
+ * `edgeIds` name. It takes the same entries as `GraphContextMenu`, follows its
+ * items, and stays inside the graph. Alt+F10 leads from the graph to it. Put it
+ * inside `Graph`. Works with every renderer.
+ */
+export function GraphToolbar<NodeData = unknown, EdgeData = unknown>({
+  items,
+  children,
+  view,
+  className,
+  ...options
+}: GraphToolbarProps<NodeData, EdgeData>): React.ReactElement {
+  type Items = readonly GraphItem<NodeData, EdgeData>[]
+  const element = React.useRef<HTMLDivElement>(null)
+  const [shown, setShown] = React.useState<Items>([])
+  const [icons, setIcons] = React.useState<readonly MenuIcon[]>([])
+  /** One function per label. A new one would draw the button again. */
+  const drawn = React.useRef(
+    new Map<
+      string,
+      { icon: React.ReactElement; draw(place: HTMLElement): () => void }
+    >()
+  )
+  const drawIcon = (label: string, icon: React.ReactElement) => {
+    const known = drawn.current.get(label)
+    if (known && isSameIcon(known.icon, icon)) return known.draw
+    const draw = (place: HTMLElement) => {
+      const id = ++menuIcons
+      setIcons((all) => [...all, { id, icon, place }])
+      return () => setIcons((all) => all.filter((other) => other.id !== id))
+    }
+    drawn.current.set(label, { icon, draw })
+    return draw
+  }
+  useControl<NodeData, EdgeData, GraphToolbarOptions<NodeData, EdgeData>>(
+    view,
+    {
+      ...options,
+      items:
+        items &&
+        ((selected, engine) =>
+          mapMenuEntries(items(selected, engine), (item) =>
+            React.isValidElement(item.icon)
+              ? { ...item, icon: drawIcon(item.label, item.icon) }
+              : item
+          ) as readonly EngineMenuEntry[]),
+      onItemsChange(next) {
+        setShown(next)
+        options.onItemsChange?.(next)
+      }
+    },
+    (engine, connected) =>
+      attachGraphToolbar(element.current!, engine, connected)
+  )
+  return React.createElement(
+    'div',
+    { className },
+    React.createElement(
+      'div',
+      { key: 'toolbar', ref: element, style: { display: 'none' } },
+      // There from the start, so that it comes before the buttons.
+      React.createElement(
+        'div',
+        { style: { display: 'contents' } },
+        shown.length > 0 && children?.(shown)
+      )
+    ),
+    React.createElement(
+      'div',
+      { key: 'icons', hidden: true },
+      drawMenuIcons(icons)
     )
   )
 }

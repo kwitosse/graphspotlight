@@ -38,6 +38,7 @@ import {
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  attachGraphToolbar,
   type GraphContextMenuHandle,
   type GraphChangeSet,
   type GraphChangesHandle,
@@ -82,6 +83,7 @@ import {
   type GraphLoadingHandle,
   type GraphLoadingOptions,
   type GraphLoadingTexts,
+  type GraphMenuEntry,
   type GraphMenuTarget,
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodFocus,
@@ -111,7 +113,9 @@ import {
   type GraphSummary,
   type GraphTableOptions,
   type GraphTableSort,
-  type GraphTableTexts
+  type GraphTableTexts,
+  type GraphToolbarOptions,
+  type GraphToolbarTexts
 } from '@graphspotlight/engine'
 import {
   isEmptyElement,
@@ -144,6 +148,7 @@ type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type PatternOptions = GraphPatternFinderOptions<any, any>
 type TableOptions = GraphTableOptions<any, any>
+type ToolbarOptions = GraphToolbarOptions<any, any>
 type AnalysisOptions = GraphAnalysisOptions<any, any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
@@ -1368,6 +1373,74 @@ export class GraphPopoverComponent {
       }),
       (engine, options) =>
         attachGraphPopover(this.element().nativeElement, engine, options)
+    )
+  }
+}
+
+/**
+ * A toolbar at everything that is selected, or at the items that `nodeIds` and
+ * `edgeIds` name. It takes the same entries as the context menu, follows its
+ * items, and stays inside the graph. Alt+F10 leads from the graph to it. Its
+ * content comes before the buttons. Put it inside `graphspotlight-graph`. Works
+ * with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-toolbar',
+  standalone: true,
+  // Hidden until there are items.
+  template: '<div #element style="display: none"><ng-content /></div>',
+  styles: [':host { display: block; }']
+})
+export class GraphToolbarComponent {
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * The buttons for these items, with the same entries as in a context menu. An
+   * entry with an icon shows only the icon and tells its label on hover and
+   * focus. An entry with `items` opens a menu.
+   */
+  readonly items = input<ToolbarOptions['items']>()
+  /** An empty list closes the toolbar. Defaults to what is selected. */
+  readonly nodeIds = input<readonly GraphId[]>()
+  /** The edges that the toolbar belongs to. */
+  readonly edgeIds = input<readonly GraphId[]>()
+  /** The preferred side. Without enough room there, it takes another one. */
+  readonly side = input<GraphPopoverSide>('top')
+  /** Translate the texts. */
+  readonly labels = input<GraphToolbarTexts>()
+  /** The items for your own content. Empty when the toolbar closes. */
+  readonly itemsChange = output<readonly Item[]>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+
+  constructor() {
+    useControl<ToolbarOptions, Handle<ToolbarOptions>>(
+      this.engine,
+      () => {
+        const items = this.items()
+        return {
+          items:
+            items &&
+            ((selected, engine) =>
+              mapMenuEntries(items(selected, engine), (item) => {
+                const onSelect = 'onSelect' in item && item.onSelect
+                return onSelect
+                  ? { ...item, onSelect: () => this.run(onSelect) }
+                  : item
+              }) as readonly GraphMenuEntry[]),
+          nodeIds: this.nodeIds(),
+          edgeIds: this.edgeIds(),
+          side: this.side(),
+          labels: this.labels(),
+          onItemsChange: (next) => this.run(() => this.itemsChange.emit(next))
+        }
+      },
+      (engine, options) =>
+        attachGraphToolbar(this.element().nativeElement, engine, options)
     )
   }
 }

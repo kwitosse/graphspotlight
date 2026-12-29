@@ -33,6 +33,7 @@ export { default as GraphRow } from './GraphRow.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
 export { default as GraphStylePicker } from './GraphStylePicker.svelte'
 export { default as GraphTable } from './GraphTable.svelte'
+export { default as GraphToolbar } from './GraphToolbar.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
 export type {
@@ -87,7 +88,8 @@ export type {
   GraphStylePickerProps,
   GraphTableProps,
   GraphTimelineExports,
-  GraphTimelineProps
+  GraphTimelineProps,
+  GraphToolbarProps
 } from './props.js'
 export type {
   GraphEdgeContentItem,
