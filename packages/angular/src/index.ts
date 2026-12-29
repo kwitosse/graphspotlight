@@ -9,7 +9,7 @@ import {
   computed,
   contentChild,
   Component,
-  DestroyRef,
+  type OnDestroy,
   effect,
   ElementRef,
   inject,
@@ -317,7 +317,7 @@ function countListeners<T>(target: OutputEmitterRef<T>): () => number {
     }
   ]
 })
-export class GraphComponent {
+export class GraphComponent implements OnDestroy {
   // The component is not generic. `any` lets an app pass values that are typed
   // with its own records, such as `GraphStyleRules<Service>`.
   /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -697,10 +697,6 @@ export class GraphComponent {
       this.error
     ])
       listenInZone(target as OutputEmitterRef<unknown>, this.zone)
-    inject(DestroyRef).onDestroy(() => {
-      this.state = 'destroyed'
-      this.stop?.()
-    })
     afterNextRender(() => this.start())
 
     effect(() => {
@@ -990,6 +986,12 @@ export class GraphComponent {
         this.viewportChange.emit(viewport)
       )
     )
+  }
+
+  /** @internal Outputs still work here, but not in a callback of `DestroyRef`. */
+  ngOnDestroy(): void {
+    this.state = 'destroyed'
+    this.stop?.()
   }
 
   /** Exports the graph as an image. Null while the graph is not mounted. */

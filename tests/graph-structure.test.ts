@@ -397,6 +397,15 @@ describe('graph controls', () => {
       expect(place('root')).toEqual({ x: 10, y: -10 })
     })
 
+    it('stops without an error when the graph is destroyed', () => {
+      const { engine, button, controls } = moving(['root'])
+      const errors = vi.spyOn(globalThis, 'queueMicrotask')
+      button.click()
+      expect(() => engine.destroy()).not.toThrow()
+      expect(errors).not.toHaveBeenCalled()
+      controls()
+    })
+
     it('needs a movable node and leaves nothing behind', () => {
       const { engine, button, panel, controls, isPressed } = moving([])
       expect(button.getAttribute('aria-disabled')).toBe('true')
