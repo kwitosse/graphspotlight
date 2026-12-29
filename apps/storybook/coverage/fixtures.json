@@ -136,6 +136,7 @@
   "server-pictures": "integration",
   "svg-export": "integration",
   "theme-presets": "visuals",
+  "auto-layout": "layout",
   "compactness": "layout",
   "sibling-order": "layout",
   "tidy-layout": "layout",

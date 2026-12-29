@@ -266,6 +266,12 @@ route/label updates are rejected. No minimum-area packing guarantee is made.
 The measured-layout example includes **Overlap separate groups** and **Pack separate groups**.
 Run `pnpm component-packing:diagnostic -- --nodes 2000` for a deterministic fixture.
 
+`createAutoLayout()` chooses between the hierarchical layout and
+`createInitialLayout()`. It arranges a graph of up to 100 nodes both ways and takes
+the layers when the edges have a clear direction and no names get lost. `report` says
+what it chose and why. See
+[the guide](../../docs/guides/layouts.md#let-the-graph-choose-between-layers-and-the-usual-picture).
+
 The hierarchical layout places directed dependency graphs and DAGs in layers,
 with the method of Dagre. Nodes move closer together where that makes the edges
 much shorter. Every open group gets a box of its own. A group ends before
