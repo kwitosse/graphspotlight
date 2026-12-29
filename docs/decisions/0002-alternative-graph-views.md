@@ -6,7 +6,8 @@ search: false
 
 > Decision record. For current behavior, check the linked guides and public API.
 
-**Status** — Deferred for hyperedges, adjacency matrices and Sankey views.
+**Status** — Deferred for hyperedges and adjacency matrices. Sankey and chord views are
+available, see [draw amounts as bands](../concepts/diagram-layouts.md#draw-amounts-as-bands).
 
 ## Hyperedges
 
@@ -63,6 +64,9 @@ with the existing Canvas view. The recipe can consume a bounded public view
 snapshot without a matrix package or renderer dependency in the core.
 
 ## Sankey
+
+> Built since then as `createSankeyLayout` and `createFlowVisuals`. Amounts that form a
+> cycle run back below the picture. The text below is the earlier reasoning.
 
 A topology operator could compare measured traffic between stages over a fixed
 observation interval. The repository's Waterpipe example uses utilization

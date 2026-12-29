@@ -50,6 +50,12 @@
       ],
       "@graphspotlight/layout-webgl": ["packages/layout-webgl/src/index.ts"],
       "@graphspotlight/layer-density": ["packages/layer-density/src/index.ts"],
+      "@graphspotlight/adapter-maplibre/map": [
+        "packages/adapter-maplibre/src/map.ts"
+      ],
+      "@graphspotlight/adapter-maplibre/leaflet": [
+        "packages/adapter-maplibre/src/leaflet.ts"
+      ],
       "@graphspotlight/adapter-maplibre/maplibre": [
         "packages/adapter-maplibre/src/maplibre.ts"
       ],

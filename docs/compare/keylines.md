@@ -18,7 +18,7 @@ GraphSpotlight covers many of the same tasks as open source, but is much younger
 | Layouts                 | [Included](../guides/layouts.md)                                                                   | Organic, sequential, radial, structural, lens                   |
 | Groups                  | [Nested groups that open and close](../concepts/nested-groups.md)                                  | Combos that open and close                                      |
 | Time                    | [Timeline](../guides/timeline.md)                                                                  | Time bar. KronoGraph, a separate product, draws whole timelines |
-| Maps                    | [MapLibre](../guides/maplibre-overlay.md)                                                          | Leaflet. MapWeave is a separate product                         |
+| Maps                    | [MapLibre](../guides/maplibre-overlay.md), [Leaflet and others](../guides/other-maps.md)           | Leaflet. MapWeave is a separate product                         |
 | Analysis                | [Paths, communities, centrality](../guides/analytics.md)                                           | Paths, clusters, centrality                                     |
 | Notes on the graph      | [Annotations](../concepts/annotations.md)                                                          | Annotations                                                     |
 | Search, filter, details | [Ready-made](../guides/explore.md)                                                                 | Functions to filter. You build the controls                     |

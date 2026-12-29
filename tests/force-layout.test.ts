@@ -215,6 +215,97 @@ describe('force layout', () => {
     expect(Object.isFrozen(result.bounds)).toBe(true)
   })
 
+  describe('with thousands of nodes', () => {
+    const side = 75
+    const at = (row: number, column: number) => row * side + column
+    const mesh = createGraphStore({
+      nodes: Array.from({ length: side * side }, (_, id) => ({ id })),
+      edges: Array.from({ length: side * side }, (_, id) => id).flatMap(
+        (id) => {
+          const [row, column] = [Math.floor(id / side), id % side]
+          return [
+            ...(column + 1 < side
+              ? [{ source: id, target: at(row, column + 1) }]
+              : []),
+            ...(row + 1 < side
+              ? [{ source: id, target: at(row + 1, column) }]
+              : [])
+          ]
+        }
+      )
+    }).snapshot()
+
+    it('unfolds a mesh around the middle that was asked for', () => {
+      const layout = createForceLayout({
+        center: { x: 5_000, y: -300 },
+        collisionRadius: 6
+      })
+      const result = layout.run(mesh)
+      expectAllPositionsFinite(result)
+      expect(layout.run(mesh)).toEqual(result)
+      const place = (row: number, column: number) =>
+        result.positions[at(row, column)]!.position
+      const middle = place(37, 37)
+      expect(distance(middle, { x: 5_000, y: -300 })).toBeLessThan(100)
+      // Opposite corners stay far apart, so nothing is folded.
+      const steps = distance(place(0, 0), place(0, 1))
+      for (const [a, b] of [
+        [place(0, 0), place(74, 74)],
+        [place(0, 74), place(74, 0)]
+      ] as const)
+        expect(distance(a, b)).toBeGreaterThan(20 * steps)
+      const { width, height } = result.bounds!
+      expect(width * height).toBeGreaterThan(5625 * 12 * 12)
+    })
+
+    it('leaves room for nodes with a size', () => {
+      const size = { width: 90, height: 30 }
+      const padding = { top: 0, right: 20, bottom: 0, left: 0 }
+      const geometry = {
+        units: 'world' as const,
+        provenance: {
+          graphVersion: mesh.version,
+          styleRevision: 1,
+          metricsRevision: 1
+        },
+        nodes: mesh.nodes.map(({ id, key }) => ({ id, key, size, padding })),
+        labels: []
+      }
+      const { positions } = createForceLayout().run(mesh, {
+        geometry,
+        fixedNodes: []
+      })
+      const byColumn = positions
+        .map(({ position }) => position)
+        .sort((a, b) => a.x - b.x)
+      const overlaps = byColumn.filter((a, index) => {
+        for (let at = index + 1; at < byColumn.length; at++) {
+          const b = byColumn[at]!
+          if (b.x - a.x > 109.99) return false
+          if (Math.abs(b.y - a.y) < 29.99) return true
+        }
+        return false
+      })
+      expect(overlaps).toEqual([])
+    })
+
+    it('starts from the places that nodes already have', () => {
+      const first = createForceLayout().run(mesh)
+      const placed = createGraphStore({
+        nodes: first.positions.map(({ id, position }) => ({ id, position })),
+        edges: mesh.edges.map(({ source, target }) => ({ source, target }))
+      }).snapshot()
+      const again = createForceLayout({ iterations: 5 }).run(placed)
+      const moves = again.positions
+        .map(({ position }, id) =>
+          distance(position, first.positions[id]!.position)
+        )
+        .sort((a, b) => a - b)
+      expect(moves[2800]).toBeLessThan(first.bounds!.width / 10)
+      expect(moves[2800]).toBeGreaterThan(0)
+    })
+  })
+
   it('rejects invalid force layout options', () => {
     expect(() =>
       createForceLayout({ iterations: Number.POSITIVE_INFINITY })

@@ -257,7 +257,7 @@ function withOutward<NodeData, EdgeData>(
 ): RenderLabel {
   if (label.style.placement !== 'outside' || label.ownerType !== 'node')
     return label
-  const outward = runtime.outward.get(label.ownerKey)
+  const outward = runtime.arranged.get(label.ownerKey)?.outward
   return outward === undefined ? label : { ...label, outward }
 }
 
@@ -323,7 +323,9 @@ function createNodeRecord<NodeData, EdgeData>(
           pinned && theme.pin ? theme.pin : undefined
         )
 
-  const measurement = ownNodeSize(runtime, node, styles)
+  const measurement =
+    runtime.arranged.get(node.key)?.nodeSize ??
+    ownNodeSize(runtime, node, styles)
   if (
     cached &&
     cached.record.position === position &&

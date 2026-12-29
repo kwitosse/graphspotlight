@@ -331,6 +331,17 @@ export const layouts = {
     create: 'createOrthogonalLayout',
     options: ({ below, beside }) => ({ nodeGap: Math.max(below, beside, 32) })
   },
+  organic: {
+    group: 'Networks and groups',
+    label: 'Teams together',
+    create: 'createOrganicLayout',
+    options: ({ below, width }) => ({
+      together: 'team',
+      nodeGap: below,
+      linkDistance: width + 40
+    }),
+    fields: ['team']
+  },
   clusters: {
     group: 'Networks and groups',
     label: 'Clusters',

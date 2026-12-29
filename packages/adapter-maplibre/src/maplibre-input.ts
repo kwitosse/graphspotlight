@@ -30,6 +30,7 @@ import {
 import { GeoScope } from './maplibre-scope.js'
 import { createGeoInputResults } from './maplibre-input-results.js'
 import { ownRecord } from './maplibre-validation.js'
+import { isBridged } from './maplibre-presentation.js'
 import {
   GeoAdapterError,
   type MapLibreAdapter,
@@ -81,7 +82,8 @@ export function attachGeoInput<N, E>(
     surface.nodeType !== 1 ||
     surface === map.getContainer() ||
     surface.contains(map.getCanvas()) ||
-    map.getCanvas().contains(surface)
+    // Other maps are one element, and the overlay may be inside it.
+    (!isBridged(map) && map.getCanvas().contains(surface))
   )
     throw new GeoAdapterError(
       'options',

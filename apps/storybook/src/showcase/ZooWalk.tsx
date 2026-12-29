@@ -45,6 +45,7 @@ const tools: readonly [GraphDrawingTool | 'move', string][] = [
   ['ellipse', 'Ellipse'],
   ['arrow', 'Arrow'],
   ['distance', 'Distance'],
+  ['edit', 'Change'],
   ['move', 'Move the graph']
 ]
 const help: Record<string, string> = {
@@ -53,6 +54,7 @@ const help: Record<string, string> = {
   ellipse: 'Drag from corner to corner. Shift makes a circle.',
   arrow: 'Drag from one place to another. Arrows hold on to animals.',
   distance: 'Drag from one animal to another. Then use Move to drag one away.',
+  edit: 'Click a drawing. Drag it or its handles, or use the arrow keys.',
   move: 'Drag an animal or the background.'
 }
 
@@ -61,6 +63,7 @@ export function ZooWalk() {
   const [view, setView] = useState<GraphRef | null>(null)
   const [tool, setTool] = useState<GraphDrawingTool | 'move'>('freehand')
   const [steps, setSteps] = useState({ canUndo: false, canRedo: false })
+  const [hasSelection, setHasSelection] = useState(false)
   const [drawing, setDrawing] = useState<GraphDrawing | null>(null)
   const annotations = useMemo(() => createGraphAnnotations(), [])
   const engine = view?.getEngine() ?? null
@@ -72,32 +75,38 @@ export function ZooWalk() {
   useEffect(() => {
     const container = view?.getElement()
     if (!engine || !history || !container) return
-    const layer = view!.getRenderer()!.addLayer(
-      createGraphAnnotationLayer({
-        id: 'drawings',
-        registry: annotations,
-        sourceContext: () => ({
-          source: engine.snapshot(),
-          view: engine.viewSnapshot()
-        }),
-        // One graph unit is half a meter.
-        formatDistance: ({ length }) => `${Math.round(length / 2)} m`
-      })
-    )
+    const renderer = view!.getRenderer()!
+    const layer = createGraphAnnotationLayer({
+      id: 'drawings',
+      registry: annotations,
+      sourceContext: () => ({
+        source: engine.snapshot(),
+        view: engine.viewSnapshot()
+      }),
+      // One graph unit is half a meter.
+      formatDistance: ({ length }) => `${Math.round(length / 2)} m`
+    })
+    const shown = renderer.addLayer(layer)
     const next = attachGraphDrawing(container, {
       engine,
+      renderer,
+      layer,
       annotations,
       history,
       color: '#c2410c'
     })
     setDrawing(next)
     const stopKeys = bindHistoryKeys(document.body, history)
+    const stopSelection = next.onChange((state) =>
+      setHasSelection(state.selectedId !== null)
+    )
     const stopSteps = history.onChange(setSteps)
     return () => {
       stopSteps()
+      stopSelection()
       stopKeys()
       next.dispose()
-      layer.dispose()
+      shown.dispose()
     }
   }, [view, engine, history, annotations])
 
@@ -120,6 +129,13 @@ export function ZooWalk() {
             {name}
           </label>
         ))}
+        <button
+          type="button"
+          disabled={!hasSelection}
+          onClick={() => drawing?.removeSelected()}
+        >
+          Delete
+        </button>
         <button
           type="button"
           disabled={!steps.canUndo}

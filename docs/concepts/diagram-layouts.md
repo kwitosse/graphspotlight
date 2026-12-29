@@ -1,6 +1,6 @@
 ---
-title: 'Diagram Layouts: Swimlanes, Timeline, Mind Map'
-description: Ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, fishbone, treemap, clusters, arc diagram and stress.
+title: 'Diagram Layouts: Swimlanes, Timeline, Sankey'
+description: 24 ready-made graph layouts in TypeScript, such as swimlanes, timeline, mind map, Sankey, chord, fishbone, treemap, clusters and arc diagram.
 ---
 
 # Diagram layouts
@@ -58,15 +58,25 @@ to a node counts, and all other edges are still drawn.
 that you can draw axes in a [layer](custom-layers.md). In a scatter layout, nodes
 with similar numbers can overlap, because moving them would change their meaning.
 
+## Amounts
+
+| Layout               | Use it for                                     | Main options                  | Example                                                                                                     |
+| -------------------- | ---------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `createSankeyLayout` | Where money, energy or people go, step by step | `value`, `direction`, `align` | <a href="/storybook/?path=/story/sankey-diagram--follow-the-money" target="_self">Draw a Sankey diagram</a> |
+| `createChordLayout`  | Amounts in both directions between a few nodes | `value`, `order`              | <a href="/storybook/?path=/story/chord-diagram--who-moves-where" target="_self">Draw a chord diagram</a>    |
+
+`value` is the amount of an edge. See [draw amounts as bands](#draw-amounts-as-bands).
+
 ## Groups and networks
 
-| Layout                   | Use it for                                                    | Main options                  | Example                                                                                                              |
-| ------------------------ | ------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `createForceAtlasLayout` | Groups and hubs in a large network                            | `weight`, `linLog`, `gravity` | <a href="/storybook/?path=/story/force-atlas-layout--forum-topics" target="_self">Find topics in a large network</a> |
+| Layout                   | Use it for                                                                   | Main options                      | Example                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `createForceAtlasLayout` | Groups and hubs in a large network                                           | `weight`, `linLog`, `gravity`     | <a href="/storybook/?path=/story/force-atlas-layout--forum-topics" target="_self">Find topics in a large network</a> |
+| `createOrganicLayout`    | A network with rules: nodes on one line, some left of others, types together | `rows`, `leftToRight`, `together` | <a href="/storybook/?path=/story/organic-rules--line-up-in-a-network" target="_self">Set rules for a network</a>     |
 | `createOrthogonalLayout` | Schemas and plans with right angles, without a main direction | `nodeGap`, `edgeGap`          | <a href="/storybook/?path=/story/orthogonal-layout--shop-tables" target="_self">Draw a schema with right angles</a>  |
-| `createClusterLayout`    | One circle per group, related groups close together           | `group`, `groupGap`           | <a href="/storybook/?path=/story/cluster-layout--teams-and-mails" target="_self">Keep groups in separate circles</a> |
-| `createTreemapLayout`    | Rectangles as large as their values                           | `value`, `parentId`           | <a href="/storybook/?path=/story/treemap-layout--phone-storage" target="_self">See what takes up the most space</a>  |
-| `createHiveLayout`       | One axis per group                                            | `axis`, `order`               | <a href="/storybook/?path=/story/hive-layout--who-eats-whom" target="_self">Compare groups on axes</a>               |
+| `createClusterLayout`    | One circle per group, related groups close together                          | `group`, `groupGap`               | <a href="/storybook/?path=/story/cluster-layout--teams-and-mails" target="_self">Keep groups in separate circles</a> |
+| `createTreemapLayout`    | Rectangles as large as their values                                          | `value`, `parentId`               | <a href="/storybook/?path=/story/treemap-layout--phone-storage" target="_self">See what takes up the most space</a>  |
+| `createHiveLayout`       | One axis per group                                                           | `axis`, `order`                   | <a href="/storybook/?path=/story/hive-layout--who-eats-whom" target="_self">Compare groups on axes</a>               |
 
 ## Lines and grids
 
@@ -119,12 +129,71 @@ draw something else, read `layout.getRegions()`. The areas belong to the last ru
 of the layout. They do not follow a dragged node, so turn dragging off or run the
 layout again.
 
+## Draw amounts as bands
+
+`createSankeyLayout` and `createChordLayout` place the nodes and calculate the
+bands. `createFlowVisuals` draws them. Create both once, outside your component, and
+pass them together:
+
+```tsx
+import { createFlowVisuals } from '@graphspotlight/engine'
+import { createSankeyLayout } from '@graphspotlight/layouts'
+import { Graph } from '@graphspotlight/react'
+
+const graph = {
+  nodes: [{ id: 'Income' }, { id: 'Home' }, { id: 'Savings' }],
+  edges: [
+    { source: 'Income', target: 'Home', data: { euros: 1450 } },
+    { source: 'Income', target: 'Savings', data: { euros: 1000 } }
+  ]
+}
+const layout = createSankeyLayout({ value: 'euros' })
+const visuals = createFlowVisuals({ layout })
+const theme = { label: { placement: 'outside' as const } }
+
+export const Budget = () => (
+  <Graph
+    graph={graph}
+    layout={layout}
+    visuals={visuals}
+    theme={theme}
+    fitToViewOnLayout
+  />
+)
+```
+
+- **Sankey:** columns follow the direction of the edges. The height of a node and
+  the width of its bands show the amounts on one scale. `breadth` sets the height of
+  the largest column. Use `scale` instead if several diagrams must be comparable.
+  `column` takes the column from your data, and `align` decides where nodes go that
+  fit into several columns.
+- **Cycles:** the bands with the smallest amounts run back below the picture. See
+  <a href="/storybook/?path=/story/sankey-loop--where-bottles-go" target="_self">a loop with refill and recycling</a>.
+- **Chord:** the part of the ring shows everything a node sends and receives. Each
+  ribbon has the amount of its edge at both ends, and an arrow at its target.
+- **Colors:** a band takes the color of the node it comes from. Set `color` to
+  `'target'`, `'edge'` or a function, and `opacity` to let crossings show.
+- **Amounts:** they must be numbers of 0 or more. An amount of 0 stays in the graph
+  but gets no band. An edge from a node to itself counts in a chord diagram and is
+  left out of a Sankey diagram.
+
+Hover, selection, search, the keyboard, and PNG, SVG and PDF export work as in every
+other view. When someone drags a node, its bands stay attached. The Canvas renderer
+draws the bands. The WebGL renderer draws a line along the middle of each band.
+
+To draw the bands yourself, read `layout.getFlows()` and `layout.getArcs()` after a
+run.
+
 ## Node sizes and labels
 
 Each layout keeps nodes apart, except scatter. Sizes come from measured HTML nodes
 or from `measureNodes`, as described in [make room for cards](../guides/layouts.md#make-room-for-cards).
 Without them, a node counts as 40 by 40. A name below a node is not part of
 its size, so raise `nodeGap` for long names.
+
+Sankey and chord set the drawn size of their nodes. A layout of your own can do that
+too: add `nodeSize` to a position. Your data stays unchanged, and the next layout
+starts from the usual sizes.
 
 In a treemap, a node whose value is very small compared with the others can be
 larger than its area.
@@ -138,6 +207,6 @@ the layout runs again.
 ## Large graphs
 
 Most of these layouts place 10,000 nodes in less than half a second. Stress,
-force atlas and orthogonal take longer. They work in short steps, so the page keeps responding,
-and stop when a newer layout starts. All three return the same picture for the same
+force atlas, organic and orthogonal take longer. They work in short steps, so the page keeps responding,
+and stop when a newer layout starts. All of them return the same picture for the same
 graph.

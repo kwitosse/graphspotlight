@@ -18,6 +18,7 @@
 
   const options = (): GraphLoadingOptions => ({
     delayMs: props.delayMs,
+    cancelAfterMs: props.cancelAfterMs,
     labels: props.labels
   })
 

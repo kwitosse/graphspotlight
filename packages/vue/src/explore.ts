@@ -894,6 +894,8 @@ export const GraphLoading = /* @__PURE__ */ defineComponent({
     ...viewProp,
     /** Milliseconds before it appears. Defaults to 300. */
     delayMs: { type: Number },
+    /** Milliseconds until a button offers the faster automatic layout. */
+    cancelAfterMs: { type: Number },
     /** Translate the text. */
     labels: { type: Object as PropType<GraphLoadingTexts> }
   },
@@ -903,7 +905,11 @@ export const GraphLoading = /* @__PURE__ */ defineComponent({
       Handle<GraphLoadingOptions>
     >(
       props,
-      () => ({ delayMs: props.delayMs, labels: props.labels }),
+      () => ({
+        delayMs: props.delayMs,
+        cancelAfterMs: props.cancelAfterMs,
+        labels: props.labels
+      }),
       (engine, options, element) => attachGraphLoading(element, engine, options)
     )
     return () =>

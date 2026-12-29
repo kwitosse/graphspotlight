@@ -28,8 +28,8 @@
     "file": "ZooWalk",
     "task": "edit",
     "title": "Draw and measure on a graph",
-    "description": "Draw lines, areas and arrows on a graph with a mouse, pen or finger, and measure distances.",
-    "search": "draw drawing freehand pen touch polygon ellipse arrow distance measure ruler undo whiteboard annotation attachGraphDrawing createEditHistory"
+    "description": "Draw lines, areas and arrows on a graph with a mouse, pen or finger, change them, and measure distances.",
+    "search": "draw drawing freehand pen touch polygon ellipse arrow distance measure ruler undo whiteboard annotation move resize delete drawing attachGraphDrawing createEditHistory"
   },
   {
     "id": "edit-with-keys--handles-by-keyboard",
