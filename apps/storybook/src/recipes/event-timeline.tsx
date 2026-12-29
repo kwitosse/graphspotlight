@@ -101,7 +101,11 @@ export function TransfersOverTime() {
         <GraphFilter facets={facets} />
         <GraphControls />
       </Graph>
-      <GraphEventTimeline view={view} className="transfers" />
+      <GraphEventTimeline
+        view={view}
+        className="transfers"
+        style={{ minWidth: 0 }}
+      />
     </div>
   )
 }
@@ -133,6 +137,7 @@ const german: GraphEventTimelineTexts = {
   end: 'Ende',
   empty: 'Keine Überweisungen'
 }
+const WEEK = 7 * 24 * 60 * 60 * 1000
 const mostFirst: GraphEventTimelineSort = 'events'
 
 /** Rows by bank, a pinned row, and a graph that fades what is out of sight. */
@@ -173,6 +178,15 @@ export function TransfersByBank() {
         }
       >
         14. März
+      </button>{' '}
+      <button
+        type="button"
+        onClick={() => {
+          const [start, end] = timeline.current?.getRange() ?? [0, 0]
+          timeline.current?.setRange([start + WEEK, end + WEEK])
+        }}
+      >
+        Eine Woche weiter
       </button>{' '}
       <button type="button" onClick={() => timeline.current?.showAll()}>
         Ganze Zeit

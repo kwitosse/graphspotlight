@@ -65,7 +65,11 @@ export function mountWorkshop(
   const timeline: GraphEventTimelineHandle<unknown, readonly Shift[]> =
     attachGraphEventTimeline(element, engine, options)
   return {
-    firstTwoHours: () => timeline.setRange([0, 120]),
+    firstTwoHours() {
+      const [, end] = timeline.getRange() ?? [0, 0]
+      if (end > 120) timeline.setRange([0, 120])
+      else timeline.showAll()
+    },
     byKind: () => timeline.update({ ...options, groupBy: kindOf }),
     destroy() {
       timeline()

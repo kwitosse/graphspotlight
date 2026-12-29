@@ -497,7 +497,7 @@ export const EventTimelineWithoutReact = {
           <div ref={timeline} />
         </div>
         <button type="button" onClick={() => workshop.current?.firstTwoHours()}>
-          First two hours
+          First two hours, or the whole day
         </button>{' '}
         <button type="button" onClick={() => workshop.current?.byKind()}>
           People and machines

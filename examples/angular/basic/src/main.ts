@@ -20,6 +20,7 @@ import {
   GraphLegendComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
+  GraphEventTimelineComponent,
   GraphFilterComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
@@ -599,8 +600,23 @@ class Example {
     table.setInput('fileName', 'services.csv')
     table.setInput('labels', { nodes: 'All services' })
 
+    const events = outlet.createComponent(GraphEventTimelineComponent)
+    events.setInput('engine', engine)
+    events.setInput('edgeTime', () => [2020, { from: 2022, to: 2023 }])
+    events.setInput('groupBy', () => 'Services')
+    events.setInput('defaultSort', 'events')
+    events.setInput('defaultPinned', [])
+    events.setInput('defaultRange', [2020, 2021])
+    events.setInput('fadeOutside', false)
+    events.setInput('formatTime', (year: number) => `Year ${year}`)
+    events.setInput('labels', { timeline: 'Calls by year' })
+    const heard: string[] = []
+    events.instance.rangeChange.subscribe(([from]) => heard.push(`${from}`))
+    events.instance.pinnedChange.subscribe((ids) => heard.push(`${ids.length}`))
+
     const { instance: way } = finder
     const { instance: rows } = table
+    const { instance: dates } = events
     const { instance: past } = history
     const { instance: text } = words
     const { instance: wait } = loading
@@ -663,6 +679,7 @@ class Example {
           text.engine() === engine &&
           paper.engine() === engine &&
           rows.engine() === engine &&
+          dates.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -714,7 +731,14 @@ class Example {
         rows.nodeColumns() &&
           rows.edgeColumns() === false &&
           !rows.openGroups() &&
-          `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`
+          `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`,
+        dates.edgeTime() &&
+          dates.groupBy() &&
+          dates.defaultPinned()?.length === 0 &&
+          !dates.fadeOutside() &&
+          dates.getRange() === null &&
+          heard.length === 0 &&
+          `${dates.labels()?.timeline} by ${dates.defaultSort()} from ${dates.formatTime()?.(Number(dates.defaultRange()?.[0]))}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -766,6 +790,7 @@ class Example {
       () => new GraphHistoryComponent(),
       () => new GraphDescriptionComponent(),
       () => new GraphTableComponent(),
+      () => new GraphEventTimelineComponent(),
       () => new GraphNodeDirective(),
       () => new GraphRowDirective()
     ])
@@ -815,6 +840,8 @@ class Example {
       'ɵfac' in GraphDescriptionComponent && GraphDescriptionComponent.ɵfac,
       'ɵcmp' in GraphTableComponent && GraphTableComponent.ɵcmp,
       'ɵfac' in GraphTableComponent && GraphTableComponent.ɵfac,
+      'ɵcmp' in GraphEventTimelineComponent && GraphEventTimelineComponent.ɵcmp,
+      'ɵfac' in GraphEventTimelineComponent && GraphEventTimelineComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
       'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
       'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,

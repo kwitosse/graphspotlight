@@ -142,6 +142,10 @@ when, and in which order: payments, calls, messages or logins. It stands next to
 import { useState } from 'react'
 import { Graph, GraphEventTimeline, type GraphRef } from '@graphspotlight/react'
 
+interface Transfer {
+  sentAt: string
+}
+
 const transfers = {
   nodes: [
     { id: 'mila', label: 'Mila' },
@@ -167,7 +171,7 @@ const transfers = {
 }
 
 export function Transfers() {
-  const [view, setView] = useState<GraphRef | null>(null)
+  const [view, setView] = useState<GraphRef<unknown, Transfer> | null>(null)
   return (
     <div
       style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', height: 480 }}
@@ -226,7 +230,7 @@ a framework, install it and attach it to an empty element:
 ```ts
 import { attachGraphEventTimeline } from '@graphspotlight/event-timeline'
 
-const events = attachGraphEventTimeline(eventsElement, engine, {
+const events = attachGraphEventTimeline(element, engine, {
   edgeTime: (edge) => edge.data?.since
 })
 

@@ -554,8 +554,8 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
         (pinnedChange)="onTop.set($event)"
       />
     </div>
-    <button type="button" (click)="events.setRange(firstMorning)">
-      The first morning
+    <button type="button" (click)="switchView(events)">
+      Whole time or first morning
     </button>
     <output aria-label="Time in sight">{{ inSight() }}</output>
     <button
@@ -653,9 +653,14 @@ class Example {
       'orders-data': Date.UTC(2026, 2, 3, 9)
     })[String(id)]
   readonly firstMorning = [
-    Date.UTC(2026, 2, 2, 8),
-    Date.UTC(2026, 2, 2, 10)
+    Date.UTC(2026, 2, 2, 8, 45),
+    Date.UTC(2026, 2, 2, 9, 30)
   ] as const
+  switchView(events: GraphEventTimelineComponent): void {
+    const [, end] = events.getRange() ?? [0, 0]
+    if (end > this.firstMorning[1]) events.setRange(this.firstMorning)
+    else events.showAll()
+  }
   readonly seen = signal<readonly number[]>([])
   readonly onTop = signal<readonly GraphId[]>([])
   readonly inSight = computed(

@@ -118,7 +118,7 @@ test('works without React', async ({ page }) => {
   const errors = await open(page, 'event-timeline-without-react')
   const events = timeline(page, 'Event timeline')
   await expect(events.getByRole('rowheader')).toHaveCount(6)
-  await page.getByRole('button', { name: 'First two hours' }).click()
+  await page.getByRole('button', { name: /^First two hours/ }).click()
   await expect(page.getByLabel('Last change')).toHaveText('8:00 to 10:00')
   await page.getByRole('button', { name: 'People and machines' }).click()
   await expect(events.getByRole('button', { name: /^People/ })).toBeVisible()

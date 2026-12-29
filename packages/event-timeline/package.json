@@ -38,7 +38,7 @@
     "node-link-diagram",
     "canvas",
     "typescript",
-    "timeline",
-    "events"
+    "event",
+    "timeline"
   ]
 }

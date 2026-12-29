@@ -343,7 +343,7 @@ test('real workspace showcase follows declared manifests through layout and rese
   await openExplorer(page)
   await page.getByRole('link', { name: 'Real workspace showcase' }).click()
   await expect(page.getByLabel('Dataset provenance')).toContainText(
-    '25 actual packages · 61 declared dependencies · MIT'
+    '26 actual packages · 68 declared dependencies · MIT'
   )
   await expect(page.getByLabel('Dataset provenance')).toContainText(
     /sha256:[a-f0-9]{64}/
@@ -395,7 +395,7 @@ test('real workspace showcase follows declared manifests through layout and rese
   ).toHaveValue('')
   await expect(page.getByLabel('Layout', { exact: true })).toHaveValue('force')
   await expect(page.locator('.canvas-footer')).toContainText(
-    '25 components · 61 connections'
+    '26 components · 68 connections'
   )
   await expect(
     page.getByRole('heading', { name: 'Follow a dependency' })

@@ -665,6 +665,12 @@ const PathGraph = defineComponent(() => {
   const events = shallowRef<GraphEventTimelineExpose | null>(null)
   const seen = shallowRef<readonly number[]>([])
   const pinned = shallowRef<readonly GraphId[]>([])
+  const switchView = () => {
+    const [, end] = events.value?.getRange() ?? [0, 0]
+    const last = Date.UTC(2026, 2, 2, 9, 30)
+    if (end > last) events.value?.setRange([Date.UTC(2026, 2, 2, 8, 45), last])
+    else events.value?.showAll()
+  }
   return () => [
     h('h2', 'Find the way and go back'),
     h(
@@ -730,13 +736,9 @@ const PathGraph = defineComponent(() => {
       'button',
       {
         type: 'button',
-        onClick: () =>
-          events.value?.setRange([
-            Date.UTC(2026, 2, 2, 8),
-            Date.UTC(2026, 2, 2, 10)
-          ])
+        onClick: switchView
       },
-      'The first morning'
+      'Whole time or first morning'
     ),
     h(
       'output',

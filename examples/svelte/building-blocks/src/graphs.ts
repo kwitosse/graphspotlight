@@ -650,9 +650,13 @@ const calls: Record<string, number> = {
   'orders-data': Date.UTC(2026, 2, 3, 9)
 }
 export const callEvents = (
-  engine: GraphEngine | null
+  engine: GraphEngine | null,
+  onrangeChange: GraphEventTimelineProps['onrangeChange'],
+  onpinnedChange: GraphEventTimelineProps['onpinnedChange']
 ): GraphEventTimelineProps => ({
   engine,
+  onrangeChange,
+  onpinnedChange,
   edgeTime: ({ id }) => calls[String(id)],
   groupBy: false,
   defaultSort: 'name',
@@ -665,8 +669,12 @@ export const callEvents = (
     showAll: 'Every call'
   }
 })
-export const firstMorning = (events: GraphEventTimelineExports) =>
-  events.setRange([Date.UTC(2026, 2, 2, 8), Date.UTC(2026, 2, 2, 10)])
+export const switchView = (events: GraphEventTimelineExports) => {
+  const [, end] = events.getRange() ?? [0, 0]
+  const last = Date.UTC(2026, 2, 2, 9, 30)
+  if (end > last) events.setRange([Date.UTC(2026, 2, 2, 8, 45), last])
+  else events.showAll()
+}
 export const inSight = (
   range: readonly [number, number] | undefined,
   pinned: readonly GraphId[]
