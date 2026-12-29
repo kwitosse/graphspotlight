@@ -15,7 +15,12 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  */
 const ACCEPTED = {
   // Eight questions for people who analyze a graph without code (#755).
-  'size · download · graphspotlight · package analytics': 71
+  'size · download · graphspotlight · package analytics': 71,
+  // Four controls: open neighbors, group nodes, ask questions and compare two
+  // versions (#753 to #756). Most of their code loads when they are used.
+  'size · download · graphspotlight · package engine': 440,
+  'size · download · graphspotlight · package angular': 40,
+  'size · download · graphspotlight · package vue': 32
 }
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {
