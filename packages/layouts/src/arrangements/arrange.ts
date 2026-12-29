@@ -102,10 +102,10 @@ export interface Draft<N, E> {
   readonly nodes: readonly GraphNode<N>[]
   /** All edges between two different nodes. */
   readonly links: readonly Link<E>[]
-  /** All edges that lead from a node back to itself. */
-  readonly loops: readonly Link<E>[]
   /** Sizes and paddings, for layouts that line up the nodes without padding. */
   readonly boxes: readonly LayoutNodeGeometry[]
+  /** All edges that lead from a node back to itself. */
+  readonly loops: readonly Link<E>[]
   /** Sizes with padding. */
   readonly width: Float64Array
   readonly height: Float64Array
@@ -187,8 +187,8 @@ function prepare<N, E>(
   const draft: Draft<N, E> = {
     nodes,
     links,
-    loops,
     boxes,
+    loops,
     width: Float64Array.from(
       boxes,
       ({ size, padding }) => size.width + padding.left + padding.right

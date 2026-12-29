@@ -20,6 +20,11 @@
       "types": "./dist/map.d.ts",
       "import": "./dist/map.js",
       "default": "./dist/map.js"
+    },
+    "./leaflet": {
+      "types": "./dist/leaflet.d.ts",
+      "import": "./dist/leaflet.js",
+      "default": "./dist/leaflet.js"
     }
   },
   "files": [
@@ -57,7 +62,8 @@
     "entryPoints": [
       "src/index.ts",
       "src/maplibre.ts",
-      "src/map.ts"
+      "src/map.ts",
+      "src/leaflet.ts"
     ]
   },
   "peerDependencies": {

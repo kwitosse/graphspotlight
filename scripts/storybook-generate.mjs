@@ -2366,6 +2366,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/leaflet-graph.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'leaflet-map--draw-on-leaflet',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Draw a graph on Leaflet',
+    description:
+      'Put nodes and lines on a Leaflet map that your app already has.',
+    search:
+      'createLeafletAdapter Leaflet OpenStreetMap tiles map geographic overlay react-leaflet Karte',
+    test: 'leaflet-map.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/incident-investigation.ts',
   story: claim({
     id: 'incident-investigation--harbor-handover',
