@@ -613,6 +613,13 @@ export function attachGraphTimeline<NodeData, EdgeData>(
         grows = next === null
         commit()
       } else moveTo(typeof next === 'number' ? next : end)
+    },
+    run() {
+      if (!active || shown === null) return null
+      const all = from <= start && position >= end
+      if (spans) moveSpan(start, start + (all ? 0 : position - from))
+      else moveTo(start)
+      return { play, isPlaying: () => frame !== null }
     }
   })
 

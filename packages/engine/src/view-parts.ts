@@ -7,6 +7,8 @@ import type { GraphEngine } from './graph-engine.js'
 export interface ViewPart<Value = unknown> {
   read(): Value
   write(value: Value): void
+  /** Goes back to the beginning, for a recording. Null without anything to play. */
+  run?(): { play(): void; isPlaying(): boolean } | null
 }
 
 export interface KnownPart extends ViewPart {

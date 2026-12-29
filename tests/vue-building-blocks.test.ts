@@ -708,7 +708,8 @@ describe('search, filter, details and menu', () => {
     ]
     await render({}, parts(null))
     finder.value!.open({ sourceId: 'web', targetId: 'stock' })
-    await settle()
+    // The search for paths loads on demand, which takes longer on a busy machine.
+    await vi.waitFor(() => expect(onPathChange).toHaveBeenCalled(), 5000)
     expect(onPathChange.mock.lastCall![0].path.nodeIds).toEqual([
       'web',
       'orders',

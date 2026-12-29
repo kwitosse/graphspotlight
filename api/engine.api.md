@@ -1455,6 +1455,21 @@ interface GraphPositionMemoryOptions {
     readonly newNodeDistance?: number;
 }
 
+// GraphRecording
+interface GraphRecording {
+    readonly finished: Promise<GraphVideo>;
+    stop(): Promise<GraphVideo>;
+}
+
+// GraphRecordingOptions
+interface GraphRecordingOptions {
+    readonly durationMs?: number;
+    readonly timeline?: boolean;
+    readonly frameRate?: number;
+    readonly backgroundColor?: string;
+    readonly bitsPerSecond?: number;
+}
+
 // GraphRendererDiagnostics
 type GraphRendererDiagnostics = {
     readonly crossings: GraphDiagnosticReport;
@@ -1823,6 +1838,17 @@ interface GraphTreeBranch {
 
 // GraphTreeTraversal
 type GraphTreeTraversal = 'incoming' | 'outgoing';
+
+// GraphVideo
+interface GraphVideo {
+    readonly blob: Blob;
+    readonly type: string;
+    readonly extension: 'mp4' | 'webm';
+    readonly width: number;
+    readonly height: number;
+    readonly durationMs: number;
+    save(name?: string): void;
+}
 
 // GraphViewAdjacency
 interface GraphViewAdjacency {
@@ -2569,6 +2595,9 @@ function attachGraphTimeline<NodeData, EdgeData>(element: HTMLElement, engine: G
 // bridgeHiddenNodes
 const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewProjection;
 
+// canRecordGraph
+const canRecordGraph: () => boolean;
+
 // captureSavedView
 function captureSavedView<N, E>(engine: GraphEngine<N, E>, options?: SavedViewOptions<N, E> & {
     readonly layoutId?: string | null;
@@ -2701,6 +2730,9 @@ function projectGroupedInteraction<N, E>(interaction: InteractionRenderState, sn
 
 // projectionViewEdgeId
 const projectionViewEdgeId: (projectionId: string, sourceKey: string, targetKey: string) => string;
+
+// recordGraph
+function recordGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options?: GraphRecordingOptions): GraphRecording;
 
 // restoreSavedView
 function restoreSavedView<N, E>(engine: GraphEngine<N, E>, input: unknown, options?: SavedViewOptions<N, E>): SavedViewRestoreResult;

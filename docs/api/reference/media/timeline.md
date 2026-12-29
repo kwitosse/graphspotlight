@@ -145,6 +145,21 @@ timeline()
 
 The timeline sets the inline style of `element`. Put margins on a wrapper.
 
+## Save it as a video
+
+`recordGraph` plays the timeline once and saves it as a video:
+
+```ts
+import { recordGraph, type GraphEngine } from '@graphspotlight/engine'
+
+export async function saveHistory(engine: GraphEngine) {
+  const video = await recordGraph(engine, { timeline: true }).finished
+  video.save('history')
+}
+```
+
+See [video export](../concepts/video-export.md) for formats and limits.
+
 ## Good to know
 
 - The layout arranges the items of all times once, so nothing jumps later. A graph
