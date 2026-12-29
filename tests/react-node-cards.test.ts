@@ -312,6 +312,43 @@ describe('renderNode', () => {
     ).toBeGreaterThan(0)
   })
 
+  it('leaves the canvas alone when only the look of a card changes', async () => {
+    await loadLargeGraphTools()
+    let fills = 0
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(
+      () =>
+        new Proxy(
+          {},
+          {
+            get: (_, key) =>
+              key === 'measureText'
+                ? (text: string) => ({ width: text.length * 6 })
+                : key === 'fillRect'
+                  ? () => fills++
+                  : () => undefined,
+            set: () => true
+          }
+        ) as never
+    )
+    await render({
+      renderNode: ({ label, selected }) => `${label}${selected ? ' *' : ''}`
+    })
+    const select = (nodes: string[], edges: string[] = []) =>
+      act(async () => {
+        fills = 0
+        ref.current!.setSelection({
+          selectedNodeIds: nodes,
+          selectedEdgeIds: edges
+        })
+        ref.current!.render()
+      })
+    await select(['orders'])
+    expect(card('Orders').textContent).toBe('Orders *')
+    expect(fills).toBe(0)
+    await select([], ['go'])
+    expect(fills).toBeGreaterThan(0)
+  })
+
   it('updates content from the state of the app without a layout', async () => {
     const show = (text: string) =>
       render({ renderNode: ({ label }) => `${label} ${text}` })
