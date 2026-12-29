@@ -555,3 +555,61 @@ test('everyday words find examples in any order', async ({ page }) => {
     page.locator('.empty-state').getByRole('link', { name: 'Storybook' })
   ).toBeVisible()
 })
+
+test('the search also finds examples that are only in the Storybook', async ({
+  page
+}) => {
+  await page.goto('/gallery/')
+  const stories = page.locator('#stories')
+  await expect(stories).toBeHidden()
+  const search = page.locator('#example-search')
+  await search.fill('sankey')
+  const link = stories.getByRole('link', { name: 'Draw a Sankey diagram' })
+  await expect(link).toBeVisible()
+  await expect(page.locator('.empty-state')).toBeHidden()
+  await search.fill('')
+  await expect(stories).toBeHidden()
+  await search.fill('changed last time')
+  await expect(
+    stories.getByRole('link', { name: 'What changed since last time' })
+  ).toBeVisible()
+  await search.fill('sankey')
+  await link.click()
+  await expect(
+    page.frameLocator('#storybook-preview-iframe').locator('canvas').first()
+  ).toBeVisible()
+})
+
+test('pictures of diagrams and tools fit their mode and step aside for a search', async ({
+  page
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/gallery/')
+  for (const [id, pictures] of [
+    ['diagrams', 6],
+    ['tools', 9]
+  ] as const) {
+    const section = page.locator('#' + id)
+    await expect(section.getByRole('article')).toHaveCount(pictures)
+    const picture = section.locator('.shot img:visible').first()
+    await picture.scrollIntoViewIfNeeded()
+    await expect(picture).toHaveAttribute('src', /-dark/)
+    await expect
+      .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBe(800)
+  }
+  // Every link to the Storybook names an example that exists there.
+  const index = await page.request.get('/storybook/index.json')
+  const { entries } = (await index.json()) as { entries: object }
+  const known = new Set(Object.keys(entries))
+  const linked = await page
+    .locator('#diagrams a, #tools a, #stories a')
+    .evaluateAll((links) =>
+      links.map((link) => link.getAttribute('href')!.split('/story/')[1]!)
+    )
+  expect(linked.length).toBeGreaterThan(100)
+  expect(linked.filter((id) => !known.has(id))).toEqual([])
+  await page.locator('#example-search').fill('sankey')
+  await expect(page.locator('#diagrams')).toBeHidden()
+  await expect(page.locator('#tools')).toBeHidden()
+})

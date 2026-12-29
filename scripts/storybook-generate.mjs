@@ -757,6 +757,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'group-picker.tsx',
+    'group-picker',
+    'Group by data or selection',
+    'Let people group nodes by a field or by what they selected, name groups and take them apart.',
+    'GraphGroupPicker getGroupMenuItems React group by field property attribute nested groups group selection ungroup rename combo cluster open all close all undo'
+  ],
+  [
+    'engine-group-picker.ts',
+    'group-picker-without-react',
+    'Group by data without React',
+    'Attach the group menu to an engine.',
+    'attachGraphGroupPicker getGroupMenuItems vanilla JavaScript without framework group by field selection ungroup saved view'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'group-picker.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'graph-table.tsx',
     'table',
     'Show a table next to the graph',
@@ -782,6 +811,122 @@ for (const [file, id, title, description, search] of [
       description,
       search,
       test: 'graph-table.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
+    'graph-expand.tsx',
+    'open-neighbors',
+    'Open the neighbors of a node',
+    'Load the neighbors of a node with a button or a double click, in parts, and close them again.',
+    'GraphExpand React expand collapse neighbors load on demand lazy fetch drill down grow graph database Neo4j double click plus button paging load more retry getExpandMenuItems'
+  ],
+  [
+    'engine-expand.ts',
+    'open-neighbors-without-react',
+    'Open neighbors without React',
+    'Attach buttons and a double click that load neighbors to an engine.',
+    'attachGraphExpand getExpandMenuItems vanilla JavaScript without framework expand collapse neighbors load on demand'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-expand.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
+    'graph-notes.tsx',
+    'notes',
+    'Keep track of many notes',
+    'Give notes a type and a state, shrink them to numbers, and filter, sort and find them in a list.',
+    'GraphNotes React notes annotations comments type state open done resolved author filter sort badge number list review todo sticky note'
+  ],
+  [
+    'engine-notes.ts',
+    'notes-without-react',
+    'Notes without React',
+    'Attach the list of notes to an engine, together with the drawing tools.',
+    'attachGraphNotes vanilla JavaScript without framework notes annotations comments drawing list'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-notes.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
+    'graph-changes.tsx',
+    'changes',
+    'Show what changed between two versions',
+    'See new, removed and changed nodes and edges, go through them and switch between before and after.',
+    'GraphChanges React compare two versions diff difference before after added removed changed revision history release old new values'
+  ],
+  [
+    'engine-changes.ts',
+    'changes-without-react',
+    'Changes without React',
+    'Attach the comparison of two versions to an engine.',
+    'attachGraphChanges vanilla JavaScript without framework compare versions diff before after'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-changes.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
+    'graph-analysis.tsx',
+    'analysis',
+    'Ask questions about the graph',
+    'Let people choose a question in plain words, such as who connects the others, and show the answer in the graph.',
+    'GraphAnalysis React graph analysis panel centrality betweenness PageRank communities clusters components bridges k-core influencers bottleneck single point of failure top 10 explain estimate'
+  ],
+  [
+    'engine-analysis.ts',
+    'analysis-without-react',
+    'Questions without React',
+    'Attach the menu of questions to an engine, with your own questions and a way to stop a slow one.',
+    'attachGraphAnalysis vanilla JavaScript without framework analysis panel centrality cancel long running worker'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'graph-analysis.spec.ts'
     })
   })
 for (const [file, id, title, description, search] of [

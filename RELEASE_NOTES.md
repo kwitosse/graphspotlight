@@ -23,12 +23,31 @@ workspace builds. See [project status](docs/project-status.md) and
 - When you close the groups that you opened, the automatic layout brings the overview
   back as it was. Until now, the other nodes stayed at the side. After you move a node
   yourself, nothing returns on its own.
+- In a very wide tree, the tree layout places the childless nodes of a parent below
+  each other, so that nodes and names are large enough to read. Pass
+  `leafPlacement: 'row'` to keep them next to each other.
 - Dense graphs with long names are larger in a small view. The fit no longer leaves
   room for names beside the outer nodes when that would shrink the graph by more
   than a quarter.
 
 **New**
 
+- `GraphNotes` lists all notes on a graph. Notes can have a type with a name and a color,
+  an author, a time and a state, open or done. People filter and sort them, write new
+  ones, go to their place and shrink them to a badge with their number. It is available
+  for React, Vue, Svelte and Angular, and as `attachGraphNotes`. Stored notes keep
+  working. See [the guide](docs/guides/explore.md#notes).
+- `GraphChanges` shows what changed between two versions of a graph. New, removed and
+  changed nodes and edges get a color and a sign, and removed ones appear pale at their
+  old place. A list names the old and the new values, and a switch shows either version.
+  It is available for React, Vue, Svelte and Angular, and as `attachGraphChanges`. See
+  [the guide](docs/guides/explore.md#changes-between-two-versions).
+- `GraphAnalysis` lets people ask which nodes connect the others, which must not fail or
+  which belong together. The answer colors and sizes the graph, with one sentence that
+  explains it and a list of the first ten. It counts only what filters leave visible.
+  You choose from eight questions in `@graphspotlight/analytics` or add your own. It is
+  available for React, Vue, Svelte and Angular, and as `attachGraphAnalysis`. See
+  [the guide](docs/guides/explore.md#ask-questions-about-the-graph).
 - `GraphTable` shows nodes and edges in a table next to the graph. Both share filters
   and the selection. People sort by a column, move the camera with a double click and
   save the rows as CSV. It is available for React, Vue, Svelte and Angular, and as
@@ -39,7 +58,15 @@ workspace builds. See [project status](docs/project-status.md) and
 - `createFamilyTreeLayout` draws family trees. Partners stand side by side with their
   children below, and siblings in order of birth. Several partners and related partners
   work, too. See [the guide](docs/concepts/structural-layouts.md#family-trees).
+- `prepareGraph(graph)` reads a very large graph in short steps before you show it, so
+  that the page stays responsive. See
+  [the guide](docs/concepts/graph-data.md#load-a-very-large-graph-without-a-pause).
 - `createInitialLayout()` has the option `viewSize` for the same result in your own code.
+
+**Faster**
+
+- The first picture of a graph on Canvas appears sooner, by about a fifth with 10,000
+  nodes and 20,000 edges.
 
 ## 0.1.0-alpha.8
 

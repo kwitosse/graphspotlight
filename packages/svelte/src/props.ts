@@ -16,12 +16,15 @@ import type {
   GraphEngine,
   GraphEngineFitOptions,
   GraphEngineLayoutOptions,
+  GraphExpandOptions,
   GraphFilterHidden,
   GraphFilterOptions,
   GraphFilterRanges,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
   GraphGridOptions,
+  GraphAnalysisChange,
+  GraphAnalysisOptions,
   GraphHiddenItems,
   GraphHiddenNoteOptions,
   GraphHistoryOptions,
@@ -33,12 +36,18 @@ import type {
   GraphNeighborhoodFocus,
   GraphNeighborhoodOptions,
   GraphNodeContent,
+  GraphChangeSet,
+  GraphChangesOptions,
+  GraphChangesVersion,
   GraphPathFinderChange,
+  GraphNotesOptions,
   GraphPathFinderOptions,
   GraphPopoverOptions,
   GraphRowPath,
   GraphRowTarget,
   GraphSearchControlOptions,
+  GraphGroupingChoice,
+  GraphGroupPickerOptions,
   GraphStyleChoice,
   GraphStylePickerOptions,
   GraphStyleRules,
@@ -75,6 +84,7 @@ import type {
 } from '@graphspotlight/layouts'
 import type {
   AutomaticLabelOptions,
+  GraphAnnotationAnchor,
   CanvasVisualsOptions,
   GraphImageExport,
   GraphImageExportOptions,
@@ -562,6 +572,32 @@ export interface GraphStylePickerExports {
 }
 
 /** @experimental */
+export interface GraphGroupPickerProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphGroupPickerOptions<any>, 'onGroupingChange' | 'onError'> {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** The groups changed, for example to store them. */
+  readonly ongroupingChange?: (grouping: GraphGroupingChoice) => void
+}
+
+/**
+ * What `bind:this` on a `GraphGroupPicker` gives.
+ *
+ * @experimental
+ */
+export interface GraphGroupPickerExports {
+  getGrouping(): GraphGroupingChoice
+  setGrouping(grouping: Partial<GraphGroupingChoice>): void
+}
+
+/** @experimental */
 export interface GraphHiddenNoteProps
   extends
     Omit<GraphPanelProps, 'position' | 'children'>,
@@ -602,6 +638,30 @@ export interface GraphContextMenuProps extends GraphContextMenuOptions<
 > {
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null
+}
+
+/** @experimental */
+export interface GraphExpandProps extends Omit<
+  GraphExpandOptions<any, any>,
+  'onViewportChange' | 'onOpenedChange' | 'onError'
+> {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** The opened nodes after each change. */
+  readonly onopenedChange?: (nodeIds: readonly GraphId[]) => void
+}
+
+/**
+ * What `bind:this` on a `GraphExpand` gives.
+ *
+ * @experimental
+ */
+export interface GraphExpandExports {
+  /** Shows neighbors of a node, or the next part of them. */
+  open(nodeId: GraphId): void
+  /** Hides the neighbors that no other opened node needs. */
+  close(nodeId: GraphId): void
+  getOpened(): readonly GraphId[]
 }
 
 /** @experimental */
@@ -656,6 +716,66 @@ export interface GraphPathFinderExports {
     readonly moreIds?: readonly GraphId[]
   }): void
   close(): void
+}
+
+/** @experimental */
+export interface GraphNotesProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphNotesOptions, keyof GraphItemControlOptions | 'onError'> {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+}
+
+/**
+ * What `bind:this` on a `GraphNotes` gives.
+ *
+ * @experimental
+ */
+export interface GraphNotesExports {
+  /** Selects a note and moves the camera to its place. */
+  goTo(id: string): void
+  /**
+   * Opens the form for a new note. Without an anchor, the note goes to the
+   * selected node or edge.
+   */
+  add(anchor?: GraphAnnotationAnchor): void
+}
+
+/** @experimental */
+export interface GraphChangesProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<
+      GraphChangesOptions<any, any>,
+      keyof GraphItemControlOptions | 'onChangesChange' | 'onError'
+    > {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** What differs, and null while there is nothing to compare. */
+  readonly onchangesChange?: (changes: GraphChangeSet | null) => void
+}
+
+/**
+ * What `bind:this` on a `GraphChanges` gives.
+ *
+ * @experimental
+ */
+export interface GraphChangesExports {
+  /** Goes to the next change, and from the last one to the first. */
+  next(): void
+  previous(): void
+  setVersion(version: GraphChangesVersion): void
 }
 
 /** @experimental */
@@ -751,5 +871,36 @@ export interface GraphLoadingProps extends GraphLoadingOptions {
   readonly class?: string
   /** Your own content instead of the sign and the text. */
   readonly children?: Snippet
+}
+
+/** @experimental */
+export interface GraphAnalysisProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<
+      GraphAnalysisOptions<any, any>,
+      keyof GraphItemControlOptions | 'onAnswerChange' | 'onError'
+    > {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in
+   * a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** Each new answer, also when the graph has changed. */
+  readonly onanswerChange?: (change: GraphAnalysisChange) => void
+}
+
+/**
+ * What `bind:this` on a `GraphAnalysis` gives.
+ *
+ * @experimental
+ */
+export interface GraphAnalysisExports {
+  /** Asks the question with this ID. Null takes the answer away. */
+  ask(questionId: string | null): void
+  /** The question that has an answer or is being answered. */
+  getQuestion(): string | null
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

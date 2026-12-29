@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:d895d0ffde3691ac5c2d505891b69ddc966a72da56a0f8d91073463f206ea48d",
+    "revision": "sha256:6c3ab9d8b9e7abc9a8941312f705ae6938de49aa1503cd24b0555da5c81478fc",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -20,8 +20,8 @@
       "id": "graph-library/docs/concepts/README.md",
       "title": "Concepts Docs",
       "category": "concepts",
-      "bytes": 4606,
-      "sha256": "55434c4820713ac601fec5a27236829182a51a1a0611e44f6c2e4c43ae94c29b",
+      "bytes": 4629,
+      "sha256": "9fc99cb97a23d8fc2bba9e6243efd0f7c90745a7f62dbefa6045d1c0acab2412",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -56,8 +56,8 @@
       "id": "graph-library/docs/concepts/graph-data.md",
       "title": "Graph data",
       "category": "concepts",
-      "bytes": 8498,
-      "sha256": "4d1cad7ac50f3451d946c33e3656dabf4a60a73c915bc2123983059e005875b0",
+      "bytes": 9385,
+      "sha256": "f0f561badf530b8994f6502d93c4a61d665a7acc78345a3cb200fc56a989490c",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -165,7 +165,7 @@
       "title": "Explore a dependency graph",
       "category": "guides",
       "bytes": 6379,
-      "sha256": "16909861bbddcb4c1024409b913dd71c7052ced17788b02a54432658cc0f37f0",
+      "sha256": "ba41ea921f793a86a7fc076bcf9176be8333e827a1d47abac20075b027df7cf7",
       "exclusions": {
         "external": 0,
         "unsupported": 2,

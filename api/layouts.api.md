@@ -1957,7 +1957,7 @@ interface TreeLayoutOptions extends StructuralLayoutOptions {
     readonly levelGap?: number;
     readonly siblingOrder?: SiblingOrder;
     readonly subtreePacking?: 'compact' | 'interval';
-    readonly leafPlacement?: 'row' | 'stacked';
+    readonly leafPlacement?: 'auto' | 'row' | 'stacked';
     readonly maxLeavesPerColumn?: number;
 }
 

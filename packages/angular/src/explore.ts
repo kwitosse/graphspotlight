@@ -13,26 +13,43 @@ import {
   type Signal
 } from '@angular/core'
 import {
+  attachGraphChanges,
+  attachGraphAnalysis,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
+  attachGraphExpand,
   attachGraphFilter,
   attachGraphGrid,
+  attachGraphGroupPicker,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
   attachGraphNeighborhood,
+  attachGraphNotes,
   attachGraphPathFinder,
   attachGraphPopover,
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
+  type GraphChangeSet,
+  type GraphChangesHandle,
+  type GraphChangesOptions,
+  type GraphChangesTexts,
+  type GraphChangesVersion,
+  type GraphAnalysisChange,
+  type GraphAnalysisHandle,
+  type GraphAnalysisOptions,
+  type GraphAnalysisTexts,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDescriptionOptions,
   type GraphDetailsOptions,
   type GraphDetailsPosition,
   type GraphDetailsTexts,
+  type GraphExpandHandle,
+  type GraphExpandOptions,
+  type GraphExpandTexts,
   type GraphEngine,
   type GraphFilterHandle,
   type GraphFilterHidden,
@@ -41,6 +58,10 @@ import {
   type GraphFilterTexts,
   type GraphGridHandle,
   type GraphGridOptions,
+  type GraphGroupingChoice,
+  type GraphGroupPickerHandle,
+  type GraphGroupPickerOptions,
+  type GraphGroupPickerTexts,
   type GraphHiddenItems,
   type GraphHiddenNoteOptions,
   type GraphHiddenNoteTexts,
@@ -60,6 +81,8 @@ import {
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
+  type GraphNotesHandle,
+  type GraphNotesOptions,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
   type GraphPopoverOptions,
@@ -77,6 +100,11 @@ import {
   type GraphTableSort,
   type GraphTableTexts
 } from '@graphspotlight/engine'
+import type {
+  GraphAnnotationAnchor,
+  GraphAnnotations
+} from '@graphspotlight/renderer'
+import { NO_GROUPING } from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
 
 import { graphHosts, injectGraphEngine } from './host.js'
@@ -88,11 +116,15 @@ type Engine = GraphEngine<any, any>
 type SearchOptions = GraphSearchControlOptions<any, any>
 type FilterOptions = GraphFilterOptions<any, any>
 type PickerOptions = GraphStylePickerOptions<any, any>
+type GroupOptions = GraphGroupPickerOptions<any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
+type ExpandOptions = GraphExpandOptions<any, any>
 type PopoverOptions = GraphPopoverOptions<any, any>
+type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type TableOptions = GraphTableOptions<any, any>
+type AnalysisOptions = GraphAnalysisOptions<any, any>
 type Item = GraphItem<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -153,7 +185,7 @@ function useControl<Options, Attached extends Handle<Options>>(
 }
 
 /** Runs a listener where Angular notices what it changes. */
-function inZone(): (run: () => void) => void {
+function inZone(): <Result>(run: () => Result) => Result {
   const zone = inject(NgZone)
   return (run) => zone.run(run)
 }
@@ -395,6 +427,72 @@ export class GraphStylePickerComponent {
 }
 
 /**
+ * A menu with which people group the nodes by a field of your data, and by a
+ * second one inside of the first. `None` brings the graph back as it was. Add
+ * `getGroupMenuItems` to the entries of a context menu for groups from a
+ * selection. Put it inside `graphspotlight-graph`. Needs the Canvas renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-group-picker',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [
+    PANEL_STYLES,
+    `
+      :host {
+        display: block;
+      }
+      :host([data-position='static']) {
+        position: static;
+      }
+    `
+  ],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphGroupPickerComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** What people can group by. Keep the list in a field of your class. */
+  readonly fields = input.required<GroupOptions['fields']>()
+  /** What is grouped at first, or a choice that you stored. */
+  readonly defaultGrouping = input<Partial<GraphGroupingChoice>>()
+  /** Translate the texts. */
+  readonly labels = input<GraphGroupPickerTexts>()
+  /** The groups changed, for example to store them. */
+  readonly groupingChange = output<GraphGroupingChoice>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<GroupOptions, GraphGroupPickerHandle>(
+    this.engine,
+    () => ({
+      fields: this.fields(),
+      defaultGrouping: this.defaultGrouping(),
+      labels: this.labels(),
+      onGroupingChange: (grouping) =>
+        this.run(() => this.groupingChange.emit(grouping))
+    }),
+    (engine, options) =>
+      attachGraphGroupPicker(this.element().nativeElement, engine, options)
+  )
+
+  getGrouping(): GraphGroupingChoice {
+    return this.handle()?.getGrouping() ?? NO_GROUPING
+  }
+
+  setGrouping(grouping: Partial<GraphGroupingChoice>): void {
+    this.handle()?.setGrouping(grouping)
+  }
+}
+
+/**
  * Tells how many items `hideItems` and `showOnlyItems` have hidden, with buttons
  * to undo and to show all. Without hidden items, it is not visible. Put it
  * inside `graphspotlight-graph`. Works with every renderer.
@@ -567,6 +665,87 @@ export class GraphContextMenuComponent {
 }
 
 /**
+ * Lets people grow the graph: a button on a node, or a double click, loads its
+ * neighbors, shows them beside it and closes them again. Everything else keeps
+ * its place. Put it inside
+ * `graphspotlight-graph`. The buttons need the Canvas or WebGL renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-expand',
+  standalone: true,
+  template: '',
+  styles: [':host { display: none; }']
+})
+export class GraphExpandComponent {
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * Returns the neighbors of a node and the edges to them, for example from your
+   * server. All at once or in parts, with `next`.
+   */
+  readonly load = input.required<ExpandOptions['load']>()
+  /**
+   * How many neighbors a node has in all. The button then shows how many are
+   * missing.
+   */
+  readonly neighborCount = input<ExpandOptions['neighborCount']>()
+  /** Most nodes that appear in one step. Defaults to 25. */
+  readonly pageSize = input<number>()
+  /** `active` stands for the node under the pointer and the selected ones. */
+  readonly buttons = input<'active' | 'all' | 'none'>('active')
+  /** Opens and closes a node on a double click. */
+  readonly doubleClick = input(true)
+  /** Moves the camera to new nodes outside of the view, only as far as needed. */
+  readonly fitToView = input(true)
+  /** Moves other nodes aside where new ones find no place near their node. */
+  readonly makeRoom = input(false)
+  /** Nodes that are open at first. Read once. */
+  readonly defaultOpened = input<readonly GraphId[]>()
+  /** Translate the texts. */
+  readonly labels = input<GraphExpandTexts>()
+  /** The opened nodes after each change. */
+  readonly openedChange = output<readonly GraphId[]>()
+
+  private readonly run = inZone()
+  private readonly handle = useControl<ExpandOptions, GraphExpandHandle>(
+    this.engine,
+    () => {
+      const load = this.load()
+      return {
+        load: (request) => this.run(() => load(request)),
+        neighborCount: this.neighborCount(),
+        pageSize: this.pageSize(),
+        buttons: this.buttons(),
+        doubleClick: this.doubleClick(),
+        fitToView: this.fitToView(),
+        makeRoom: this.makeRoom(),
+        defaultOpened: this.defaultOpened(),
+        labels: this.labels(),
+        onOpenedChange: (nodeIds) =>
+          this.run(() => this.openedChange.emit(nodeIds))
+      }
+    },
+    attachGraphExpand
+  )
+
+  /** Shows neighbors of a node, or the next part of them. */
+  open(nodeId: GraphId): void {
+    this.handle()?.open(nodeId)
+  }
+
+  /** Hides the neighbors that no other opened node needs. */
+  close(nodeId: GraphId): void {
+    this.handle()?.close(nodeId)
+  }
+
+  getOpened(): readonly GraphId[] {
+    return this.handle()?.getOpened() ?? []
+  }
+}
+
+/**
  * Shows only what is within a number of steps of a node, and hides or fades the
  * rest. Nodes keep their places, and the camera returns when it ends.
  * Put it inside `graphspotlight-graph`. Works with every renderer.
@@ -720,6 +899,180 @@ export class GraphPathFinderComponent {
 
   close(): void {
     this.handle()?.close()
+  }
+}
+
+/**
+ * Shows what differs between an earlier version and the graph. New, removed and
+ * changed items get a color and a sign, and removed ones appear pale at their old
+ * place, without entering the data. A list names the old and the new values, and
+ * a switch goes back to either version. Put it inside `graphspotlight-graph`. Works with every
+ * renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-changes',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [LIST_STYLES],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphChangesComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * The earlier version, as data or from `engine.snapshot()`. The graph itself is
+   * the later one. Null compares nothing and hides the control. Keep the same
+   * object while it is the same version.
+   */
+  readonly before = input<ChangesOptions['before']>()
+  /** What shows first. Defaults to `both`. */
+  readonly defaultVersion = input<GraphChangesVersion>()
+  /**
+   * What happens to everything that is the same, while both versions show.
+   * People can choose another one. Defaults to `fade`.
+   */
+  readonly defaultUnchanged = input<ChangesOptions['defaultUnchanged']>()
+  /**
+   * Going to a node inside of a closed group opens the group. Otherwise it leads
+   * to the closed group.
+   */
+  readonly openGroups = input(false)
+  /** Shows the list of all changes from the start. */
+  readonly defaultOpen = input(false)
+  /**
+   * The values to compare and to show, by their name. Defaults to everything in
+   * `data` and `attributes`. Names, ends and directions always count, places
+   * never.
+   */
+  readonly fields = input<ChangesOptions['fields']>()
+  /** Text for a value of the data. Undefined uses the default. */
+  readonly formatValue = input<ChangesOptions['formatValue']>()
+  /** Translate the texts. */
+  readonly labels = input<GraphChangesTexts>()
+  /** What differs, and null while there is nothing to compare. */
+  readonly changesChange = output<GraphChangeSet | null>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<ChangesOptions, GraphChangesHandle>(
+    this.engine,
+    () => ({
+      before: this.before(),
+      defaultVersion: this.defaultVersion(),
+      defaultUnchanged: this.defaultUnchanged(),
+      openGroups: this.openGroups(),
+      defaultOpen: this.defaultOpen(),
+      fields: this.fields(),
+      formatValue: this.formatValue(),
+      labels: this.labels(),
+      onChangesChange: (changes) =>
+        this.run(() => this.changesChange.emit(changes))
+    }),
+    (engine, options) =>
+      attachGraphChanges(this.element().nativeElement, engine, options)
+  )
+
+  /** Goes to the next change, and from the last one to the first. */
+  next(): void {
+    this.handle()?.next()
+  }
+
+  previous(): void {
+    this.handle()?.previous()
+  }
+
+  setVersion(version: GraphChangesVersion): void {
+    this.handle()?.setVersion(version)
+  }
+}
+
+/**
+ * Notes on the graph, and a list of all of them. People filter the notes by type
+ * and state, sort them, go to their place, write new ones and mark them as done.
+ * A press on a note in the graph shrinks it to a badge with its number. Put it
+ * inside `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-notes',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [LIST_STYLES],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphNotesComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * The notes, from `createGraphAnnotations`. Your app keeps them: `subscribe`
+   * tells about changes, and `capture` gives them as JSON. Keep the same object.
+   */
+  readonly notes = input.required<GraphAnnotations>()
+  /** What kinds of notes there are. Without any, nobody has to choose one. */
+  readonly types = input<GraphNotesOptions['types']>()
+  /** Name of the person at the screen. New notes get it as their author. */
+  readonly author = input<GraphNotesOptions['author']>()
+  /** People can read and shrink notes, but not change them. */
+  readonly readOnly = input(false)
+  /** Shows the list from the start. */
+  readonly defaultOpen = input(false)
+  /** Which notes show first. Defaults to all of them. */
+  readonly defaultState = input<GraphNotesOptions['defaultState']>()
+  /** Defaults to `number`, the order of the registry. */
+  readonly defaultSort = input<GraphNotesOptions['defaultSort']>()
+  /** Going to a node inside of a closed group opens the group. */
+  readonly openGroups = input(false)
+  /** Text for the time of a note. Defaults to the date in the browser language. */
+  readonly formatTime = input<GraphNotesOptions['formatTime']>()
+  /** Only for an app that already shows the same notes with its own layer. */
+  readonly layer = input<GraphNotesOptions['layer']>()
+  /** Translate the texts. */
+  readonly labels = input<GraphNotesOptions['labels']>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly handle = useControl<GraphNotesOptions, GraphNotesHandle>(
+    this.engine,
+    () => ({
+      notes: this.notes(),
+      types: this.types(),
+      author: this.author(),
+      readOnly: this.readOnly(),
+      defaultOpen: this.defaultOpen(),
+      defaultState: this.defaultState(),
+      defaultSort: this.defaultSort(),
+      openGroups: this.openGroups(),
+      formatTime: this.formatTime(),
+      layer: this.layer(),
+      labels: this.labels()
+    }),
+    (engine, options) =>
+      attachGraphNotes(this.element().nativeElement, engine, options)
+  )
+
+  /** Selects a note and moves the camera to its place. */
+  goTo(id: string): void {
+    this.handle()?.goTo(id)
+  }
+
+  /**
+   * Opens the form for a new note. Without an anchor, the note goes to the
+   * selected node or edge.
+   */
+  add(anchor?: GraphAnnotationAnchor): void {
+    this.handle()?.add(anchor)
   }
 }
 
@@ -1076,5 +1429,93 @@ export class GraphTableComponent {
       (engine, options) =>
         attachGraphTable(this.element().nativeElement, engine, options)
     )
+  }
+}
+
+/**
+ * A menu of questions about the graph, such as which nodes connect the others.
+ * The answer colors or sizes the graph, with a legend, one sentence that explains
+ * it, and a list that leads to the first ten. It counts only what filters leave
+ * visible. Put it inside `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-analysis',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [
+    PANEL_STYLES,
+    // A long answer scrolls. The buttons in the other corners stay free.
+    `
+      :host {
+        display: block;
+      }
+      :host([data-position]) {
+        display: flex;
+        max-width: calc(100% - 108px);
+        max-height: max(50%, 100% - 160px);
+      }
+      :host([data-position='static']) {
+        display: block;
+        position: static;
+        max-width: none;
+        max-height: none;
+      }
+    `
+  ],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphAnalysisComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * What people can ask, for example `createConnectorsQuestion()` of
+   * `@graphspotlight/analytics`. Keep the list in a field of your class.
+   */
+  readonly questions = input.required<AnalysisOptions['questions']>()
+  /** ID of the question that is answered at first. */
+  readonly defaultQuestion = input<string | null>()
+  /** Zooms in to at least this value on the way to a single item. Defaults to 1. */
+  readonly zoom = input<number>()
+  /**
+   * A press on a node in a closed group opens the group. Otherwise it leads to
+   * the closed group.
+   */
+  readonly openGroups = input(false)
+  /** Translate the texts. The questions have their own. */
+  readonly labels = input<GraphAnalysisTexts>()
+  /** Each new answer, also when the graph has changed. */
+  readonly answerChange = output<GraphAnalysisChange>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<AnalysisOptions, GraphAnalysisHandle>(
+    this.engine,
+    () => ({
+      questions: this.questions(),
+      defaultQuestion: this.defaultQuestion(),
+      zoom: this.zoom(),
+      openGroups: this.openGroups(),
+      labels: this.labels(),
+      onAnswerChange: (change) => this.run(() => this.answerChange.emit(change))
+    }),
+    (engine, options) =>
+      attachGraphAnalysis(this.element().nativeElement, engine, options)
+  )
+
+  /** Asks the question with this ID. Null takes the answer away. */
+  ask(questionId: string | null): void {
+    this.handle()?.ask(questionId)
+  }
+
+  /** The question that has an answer or is being answered. */
+  getQuestion(): string | null {
+    return this.handle()?.getQuestion() ?? null
   }
 }

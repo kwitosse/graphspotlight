@@ -318,11 +318,15 @@ export function pick<NodeData, EdgeData>(
   }
 
   const snapshot = runtime.engine.viewSnapshot()
+  const { decoration } = runtime
+  const passes: GraphPickFilter | undefined = decoration
+    ? (type, key) => decoration.isExtra(type, key) || !!skip?.(type, key)
+    : skip
   try {
     const picked = runtime.renderer.pick(
       point,
       createPresentationSnapshot(runtime, snapshot),
-      skippedItems.get(runtime.engine)?.and(skip) ?? skip
+      skippedItems.get(runtime.engine)?.and(passes) ?? passes
     )
     return addPickProvenance(picked, snapshot)
   } catch (error) {

@@ -1,5 +1,16 @@
-import { connectNodes } from '@graphspotlight/analytics'
-import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
+import {
+  connectNodes,
+  createConnectionsQuestion,
+  createConnectorsQuestion
+} from '@graphspotlight/analytics'
+import {
+  computed,
+  createApp,
+  defineComponent,
+  h,
+  onUnmounted,
+  shallowRef
+} from 'vue'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
   GraphEngine,
@@ -12,21 +23,28 @@ import type {
 import { createTreeLayout } from '@graphspotlight/layouts'
 import { createDoubleEdgeVisual } from '@graphspotlight/renderer'
 import {
+  getExpandMenuItems,
+  getGroupMenuItems,
   getHideMenuItems,
   Graph,
+  GraphAnalysis,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
   GraphDescription,
   GraphDetails,
+  GraphExpand,
   GraphFilter,
   GraphHiddenNote,
   GraphHistory,
+  GraphGroupPicker,
   GraphLoading,
   GraphNeighborhood,
+  GraphNotes,
   GraphGrid,
   GraphMinimap,
   GraphPanel,
+  GraphChanges,
   GraphPathFinder,
   GraphPopover,
   GraphSearch,
@@ -34,17 +52,30 @@ import {
   GraphTable,
   GraphTimeline,
   useGraphView,
+  type GraphExpandExpose,
+  type GraphExpandTexts,
+  type GraphAnalysisChange,
+  createGraphAnnotations,
+  type GraphAnalysisExpose,
+  type GraphNotesExpose,
   type GraphExpose,
   type GraphFilterExpose,
   type GraphFilterRanges,
+  type GraphGroupField,
+  type GraphGroupingChoice,
+  type GraphGroupPickerExpose,
   type GraphHiddenItems,
   type GraphHistoryExpose,
   type GraphHistoryState,
   type GraphLegendItem,
   type GraphLegendScale,
   type GraphLegendSection,
+  type GraphNeighborRequest,
+  type GraphNeighbors,
   type GraphNeighborhoodFocus,
   type GraphPanelPosition,
+  type GraphChangeSet,
+  type GraphChangesExpose,
   type GraphPathFinderChange,
   type GraphPathFinderExpose,
   type GraphSearchExpose,
@@ -585,6 +616,61 @@ const MachineGraph = defineComponent(() => {
 const hideMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
   getHideMenuItems(engine, target)
 
+const hallFields: GraphGroupField<Machine>[] = [
+  { label: 'Hall', nodeValue: ({ data }) => data?.hall },
+  {
+    id: 'load',
+    label: 'Load',
+    nodeValue: ({ data }) => ((data?.load ?? 0) < 50 ? 'low' : 'high'),
+    formatValue: (value) => `Load ${value}`
+  }
+]
+const groupMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+  getGroupMenuItems(engine, target)
+
+const HallGraph = defineComponent(() => {
+  const grouped = shallowRef('None')
+  const picker = shallowRef<GraphGroupPickerExpose | null>(null)
+  return () => [
+    h('h2', 'Group by data'),
+    h(
+      Graph,
+      {
+        graph: machines,
+        ariaLabel: 'Halls',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphGroupPicker, {
+          ref: picker,
+          position: 'top-left',
+          fields: hallFields,
+          defaultGrouping: { groupBy: ['Hall'] },
+          labels: { group: 'Halls and load' },
+          onGroupingChange: ({ groupBy }: GraphGroupingChoice) =>
+            (grouped.value = groupBy.join(', ') || 'None')
+        }),
+        h(GraphContextMenu, { items: groupMenu })
+      ]
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => {
+          const [first] = picker.value?.getGrouping().groupBy ?? []
+          picker.value?.setGrouping({
+            groupBy: first === 'load' ? ['Hall'] : ['load']
+          })
+        }
+      },
+      'Group by hall or load'
+    ),
+    h('output', { 'aria-label': 'Grouped by' }, grouped.value)
+  ]
+})
+
 const PopoverGraph = defineComponent(() => {
   const shown = shallowRef('None')
   const tour = shallowRef<string | null>(null)
@@ -627,6 +713,145 @@ const PopoverGraph = defineComponent(() => {
       'Point at the ledger'
     ),
     h('output', { 'aria-label': 'Popover at' }, shown.value)
+  ]
+})
+
+/** How the services were, before Mail went and the payments got their data. */
+const earlier = {
+  nodes: [
+    { id: 'web', label: 'Web' },
+    { id: 'orders', label: 'Shop' },
+    { id: 'payments', label: 'Payments' },
+    { id: 'orders-db', label: 'Orders data' },
+    { id: 'mail', label: 'Mail' }
+  ],
+  edges: [
+    { id: 'web-orders', source: 'web', target: 'orders' },
+    { id: 'orders-payments', source: 'orders', target: 'payments' },
+    { id: 'orders-data', source: 'orders', target: 'orders-db' },
+    { id: 'orders-mail', source: 'orders', target: 'mail' }
+  ]
+}
+const countChanges = (changes: GraphChangeSet | null) =>
+  changes
+    ? `${changes.addedNodeIds.length} new, ${changes.removedNodeIds.length} removed, ${changes.changedNodeIds.length} changed`
+    : 'None'
+const noFields = () => null
+const changeTexts = { title: 'Since last year' }
+
+const registry = createGraphAnnotations({
+  version: 1,
+  annotations: [
+    {
+      id: 'slow',
+      text: 'Slow since Monday',
+      anchor: { type: 'node', id: 'orders' },
+      screenOffset: { x: 0, y: -60 },
+      type: 'risk',
+      author: 'Mira',
+      createdAt: 1800000000000
+    },
+    {
+      id: 'paid',
+      text: 'Paid twice',
+      anchor: { type: 'node', id: 'payments' },
+      state: 'done',
+      collapsed: true
+    }
+  ]
+})
+const noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
+const noteTexts = { title: 'Team notes' }
+const writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
+const NotesGraph = defineComponent(() => {
+  const control = shallowRef<GraphNotesExpose | null>(null)
+  const noted = shallowRef(2)
+  onUnmounted(
+    registry.subscribe(({ annotations }) => (noted.value = annotations.length))
+  )
+  return () => [
+    h('h2', 'Keep notes'),
+    h(
+      Graph,
+      {
+        graph: services,
+        ariaLabel: 'Services with notes',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphNotes, {
+          ref: control,
+          notes: registry,
+          types: noteTypes,
+          author: 'Ana',
+          defaultOpen: true,
+          defaultSort: 'type',
+          openGroups: true,
+          formatTime: writtenIn,
+          labels: noteTexts
+        })
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.goTo('slow') },
+      'Go to the first note'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () => control.value?.add({ type: 'node', id: 'web' })
+      },
+      'Write about the shop'
+    ),
+    h('output', { 'aria-label': 'Notes' }, String(noted.value))
+  ]
+})
+
+const ChangesGraph = defineComponent(() => {
+  const control = shallowRef<GraphChangesExpose | null>(null)
+  const found = shallowRef('None')
+  return () => [
+    h('h2', 'See what changed'),
+    h(
+      Graph,
+      {
+        graph: services,
+        ariaLabel: 'Services with changes',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphChanges, {
+          ref: control,
+          before: earlier,
+          openGroups: true,
+          defaultVersion: 'both',
+          defaultUnchanged: 'show',
+          defaultOpen: true,
+          fields: noFields,
+          labels: changeTexts,
+          onChangesChange: (changes: GraphChangeSet | null) =>
+            (found.value = countChanges(changes))
+        })
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.next() },
+      'Next of the changes'
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.previous() },
+      'One change back'
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.setVersion('before') },
+      'How it was last year'
+    ),
+    h('output', { 'aria-label': 'Changes found' }, found.value)
   ]
 })
 
@@ -751,6 +976,54 @@ const PathGraph = defineComponent(() => {
   ]
 })
 
+const questions = [
+  createConnectorsQuestion({ question: 'Who connects the teams?' }),
+  createConnectionsQuestion({ question: 'Who works with the most people?' })
+]
+const questionTexts = { group: 'Ask about the teams' }
+
+const QuestionGraph = defineComponent(() => {
+  const analysis = shallowRef<GraphAnalysisExpose | null>(null)
+  const answer = shallowRef('None')
+  return () => [
+    h('h2', 'Ask about the graph'),
+    h(
+      Graph,
+      {
+        graph: team,
+        ariaLabel: 'Teams with questions',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphAnalysis, {
+          ref: analysis,
+          questions,
+          defaultQuestion: 'connectors',
+          zoom: 1.2,
+          labels: questionTexts,
+          onAnswerChange: (change: GraphAnalysisChange) => {
+            answer.value = change.answer?.meaning ?? 'None'
+          }
+        })
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          analysis.value?.ask(
+            analysis.value.getQuestion() === 'connections'
+              ? null
+              : 'connections'
+          )
+      },
+      'Most people, or no question'
+    ),
+    h('output', { 'aria-label': 'Answer' }, answer.value)
+  ]
+})
+
 const kitchen = ['Oven', 'Sink', 'Fridge', 'Shelf'].map((id) => ({
   id,
   label: id
@@ -825,6 +1098,67 @@ const PinnedGraph = defineComponent(() => {
   ]
 })
 
+/** Every team has six people. Four of them come first, the others later. */
+const growingTeam = { nodes: [{ id: 'team', label: 'Team' }], edges: [] }
+const loadPeople = ({ node, next }: GraphNeighborRequest): GraphNeighbors => {
+  const ids = (next ? [5, 6] : [1, 2, 3, 4]).map(
+    (place) => `${node.id}-${place}`
+  )
+  return {
+    nodes: ids.map((id) => ({ id, label: `Person ${id.slice(5)}` })),
+    edges: ids.map((id) => ({ id: `to ${id}`, source: node.id, target: id })),
+    ...(!next && { next: 'more', remaining: 2 })
+  }
+}
+const expandTexts: GraphExpandTexts = { show: 'Show the people' }
+const openMenu = (target: GraphMenuTarget, engine: GraphEngine) =>
+  getExpandMenuItems(engine, target)
+
+const NeighborGraph = defineComponent(() => {
+  const expand = shallowRef<GraphExpandExpose | null>(null)
+  const opened = shallowRef('None')
+  return () => [
+    h('h2', 'Open the neighbors of a node'),
+    h(
+      Graph,
+      {
+        graph: growingTeam,
+        ariaLabel: 'Growing team',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphExpand, {
+          ref: expand,
+          load: loadPeople,
+          neighborCount: ({ id }: GraphNode) => (id === 'team' ? 6 : 0),
+          pageSize: 4,
+          buttons: 'all',
+          labels: expandTexts,
+          onOpenedChange: (ids: readonly GraphId[]) =>
+            (opened.value = ids.join(', ') || 'None')
+        }),
+        h(GraphContextMenu, { items: openMenu })
+      ]
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => expand.value?.open('team') },
+      'Show people'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          expand.value?.getOpened().forEach((id) => expand.value?.close(id))
+      },
+      'Hide people'
+    ),
+    h('output', { 'aria-label': 'Opened nodes' }, opened.value)
+  ]
+})
+
 createApp(() => [
   h('h1', 'Groups, controls and trees in Vue'),
   h(ServiceMap),
@@ -835,7 +1169,12 @@ createApp(() => [
   h(PeriodGraph),
   h(ExploreGraph),
   h(MachineGraph),
+  h(HallGraph),
   h(PopoverGraph),
   h(PathGraph),
-  h(PinnedGraph)
+  h(ChangesGraph),
+  h(NotesGraph),
+  h(QuestionGraph),
+  h(PinnedGraph),
+  h(NeighborGraph)
 ]).mount('#app')

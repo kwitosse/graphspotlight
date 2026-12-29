@@ -1,4 +1,5 @@
 import { isKeyBefore } from './ids.js'
+import { NumberedKeys } from './numbered-keys.js'
 import type { InternalGraphId } from './types.js'
 
 interface ListedItem {
@@ -41,6 +42,12 @@ export function changedPlaces(
 export abstract class ItemList<Item extends ListedItem> {
   /** Every item sits at its own `index`. */
   private slots: (Item | undefined)[]
+  /** All items by key, once `numbered` and `ordered` are of no help. */
+  private records: Map<InternalGraphId, Item> | undefined
+  /** The places of the first items, until one of them is removed. */
+  private numbered: NumberedKeys | undefined
+  /** The items that came after those. */
+  private readonly later = new Map<InternalGraphId, Item>()
   /** The same array as `slots` until something changes. */
   private published: readonly Item[] | undefined
   /** The last array that readers got, and what was replaced since. */
@@ -55,9 +62,11 @@ export abstract class ItemList<Item extends ListedItem> {
    */
   constructor(
     items: Item[] = [],
-    private records?: Map<InternalGraphId, Item>,
+    records?: Map<InternalGraphId, Item> | NumberedKeys,
     private ordered = false
   ) {
+    if (records instanceof NumberedKeys) this.numbered = records
+    else this.records = records
     this.slots = items
     this.count = items.length
   }
@@ -113,6 +122,7 @@ export abstract class ItemList<Item extends ListedItem> {
     if (this.last && this.replaced.add(item.index).size > MAX_REPLACED)
       this.last = undefined
     this.records?.set(item.key, item)
+    if (this.later.has(item.key)) this.later.set(item.key, item)
   }
 
   append(item: Item): void {
@@ -123,6 +133,7 @@ export abstract class ItemList<Item extends ListedItem> {
     }
     this.slots.push(item)
     this.records?.set(item.key, item)
+    if (this.numbered) this.later.set(item.key, item)
     this.count += 1
     this.last = undefined
   }
@@ -162,6 +173,10 @@ export abstract class ItemList<Item extends ListedItem> {
   }
 
   private lookUp(key: InternalGraphId): Item | undefined {
+    if (this.numbered) {
+      const place = this.numbered.find(key)
+      return place < 0 ? this.later.get(key) : this.slots[place]
+    }
     if (!this.ordered) return this.byKey().get(key)
     const { slots } = this
     let low = 0
@@ -175,11 +190,19 @@ export abstract class ItemList<Item extends ListedItem> {
     return found?.key === key ? found : undefined
   }
 
+  /** Makes finding items faster, at the cost of a map. */
+  prepareLookups(): void {
+    this.byKey()
+    this.ordered = false
+  }
+
   private byKey(): Map<InternalGraphId, Item> {
     if (this.records === undefined) {
       this.records = new Map()
       for (const item of this.slots)
         if (item !== undefined) this.records.set(item.key, item)
+      this.numbered = undefined
+      this.later.clear()
     }
     return this.records
   }
@@ -197,8 +220,10 @@ export class ItemDraft<Item extends ListedItem> {
   constructor(private readonly list: ItemList<Item>) {}
 
   get(key: InternalGraphId): Item | undefined {
-    const added = this.added.get(key)
-    if (added !== undefined || this.removed.has(key)) return added
+    if (this.added.size > 0 || this.removed.size > 0) {
+      const added = this.added.get(key)
+      if (added !== undefined || this.removed.has(key)) return added
+    }
     return this.changed.get(key) ?? this.list.find(key)
   }
 
@@ -212,7 +237,8 @@ export class ItemDraft<Item extends ListedItem> {
   }
 
   replace(item: Item): void {
-    ;(this.added.has(item.key) ? this.added : this.changed).set(item.key, item)
+    const isNew = this.added.size > 0 && this.added.has(item.key)
+    ;(isNew ? this.added : this.changed).set(item.key, item)
   }
 
   remove(key: InternalGraphId): void {

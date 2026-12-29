@@ -35,6 +35,16 @@ export class ScreenBoxes {
   }
 
   set(index: number, { minX, minY, maxX, maxY }: ScreenBounds): void {
+    this.write(index, minX, minY, maxX, maxY)
+  }
+
+  write(
+    index: number,
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number
+  ): void {
     const { sides } = this
     const at = index * 4
     sides[at] = minX
@@ -111,6 +121,11 @@ abstract class EdgeTable<Value> implements ReadonlyMap<string, Value> {
 
   abstract at(place: number): Value | undefined
 
+  /** The place of an edge in the base of its array. */
+  placeOf(key: string): number | undefined {
+    return this.places.find(key)
+  }
+
   get(key: string): Value | undefined {
     const place = this.places.find(key)
     return place === undefined ? undefined : this.at(place)
@@ -164,12 +179,13 @@ export class EdgeShapes extends EdgeTable<EdgePathGeometry> {
   constructor(snapshot: RenderSnapshot) {
     const edges = recordChanges(snapshot.edges)
     super(edges, new EdgePlaces(edges))
-    const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+    const { edgeAt, shapeAt, writeLine } = createEdgeShaper(snapshot)
     const project = createScreenProjector(snapshot.viewport)
     this.centerOf = (place) => project(edgeAt(place).sourcePoint)
     const count = edges.base.length
     const lines = (this.lines = new Float64Array(count * 4))
     for (let place = 0; place < count; place++) {
+      if (writeLine(place, lines)) continue
       const shape = shapeAt(place)
       if (
         shape.kind === 'line' &&
@@ -205,6 +221,10 @@ export class EdgeShapes extends EdgeTable<EdgePathGeometry> {
     }
   }
 
+  isLine(place: number): boolean {
+    return !Number.isNaN(this.lines[place * 4])
+  }
+
   /** The kind of a shape without building it. */
   kindAt(place: number): EdgePathGeometry['kind'] | undefined {
     return Number.isNaN(this.lines[place * 4])
@@ -223,8 +243,12 @@ export class EdgeMarkers extends EdgeTable<readonly EdgeMarkerGeometry[]> {
   /** The corners of a single arrowhead at the target, the tip first. */
   private heads: Float64Array | undefined
 
-  set(key: string, markers: readonly EdgeMarkerGeometry[]): void {
-    const place = this.places.find(key)!
+  /** Whether `at` finds something, without building it. */
+  hasAt(place: number): boolean {
+    return this.headsWith(place) !== undefined || this.others.has(place)
+  }
+
+  set(place: number, markers: readonly EdgeMarkerGeometry[]): void {
     const [marker] = markers
     if (
       markers.length > 1 ||
@@ -235,13 +259,33 @@ export class EdgeMarkers extends EdgeTable<readonly EdgeMarkerGeometry[]> {
       this.others.set(place, markers)
       return
     }
+    const [tip, left, right] = marker.points
+    this.setHead(place, tip, left, right)
+  }
+
+  /** A single arrowhead at the target. */
+  setHead(
+    place: number,
+    tip: ScreenPoint,
+    left: ScreenPoint,
+    right: ScreenPoint
+  ): void {
     const heads = (this.heads ??= new Float64Array(
       this.edges.base.length * 6
     ).fill(NaN))
-    marker.points.forEach(({ x, y }, corner) => {
-      heads[place * 6 + corner * 2] = x
-      heads[place * 6 + corner * 2 + 1] = y
-    })
+    const at = place * 6
+    heads[at] = tip.x
+    heads[at + 1] = tip.y
+    heads[at + 2] = left.x
+    heads[at + 3] = left.y
+    heads[at + 4] = right.x
+    heads[at + 5] = right.y
+  }
+
+  /** The numbers of `setHead`, or undefined if this edge has no such marker. */
+  headsWith(place: number): Float64Array | undefined {
+    const { heads } = this
+    return heads && !Number.isNaN(heads[place * 6]) ? heads : undefined
   }
 
   at(place: number): readonly EdgeMarkerGeometry[] | undefined {

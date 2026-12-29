@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
-import { build } from 'esbuild'
+import { build, transformSync } from 'esbuild'
 import { appearanceHead } from './product-appearance-head.mjs'
 
 const siteLinks = JSON.parse(
@@ -14,8 +14,14 @@ const siteLinks = JSON.parse(
 
 // Shared by the two static reading surfaces. Keep generated TypeDoc files in
 // docs/ pristine and apply the product shell only when assembling the site.
+// Thousands of pages contain this script, so it is minified.
+const { code: appearanceScript } = transformSync(
+  appearanceHead('docs') +
+    ';document.documentElement.dataset.theme=document.documentElement.dataset.graphoraTheme',
+  { minify: true }
+)
 export const readerHead =
-  `<script>${appearanceHead('docs')};document.documentElement.dataset.theme=document.documentElement.dataset.graphoraTheme</script>` +
+  `<script>${appearanceScript.trim()}</script>` +
   '<link rel="stylesheet" href="/api-appearance.css">' +
   '<script defer src="/api-appearance.js"></script>'
 
@@ -35,7 +41,7 @@ export function readerNavigation(api = false, root = '/') {
     <div class="reader-mode" title="Appearance"><span aria-hidden="true">Appearance</span><select aria-label="Appearance" class="reader-appearance" hidden>
       <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
     </select></div>
-  </div>`
+  </div>`.replace(/\n\s+/g, '\n')
 }
 
 const intro = `<p class="api-intro">Look up a symbol, check its parameters or follow a return type. Start with

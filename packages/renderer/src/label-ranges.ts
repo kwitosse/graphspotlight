@@ -14,6 +14,9 @@ export type LabelRangeBox = (
   owner: RenderNode
 ) => readonly number[] | undefined
 
+/** Leaves a pair that is this close to the limit to the exact comparison. */
+const SURELY = 1 - 1e-9
+
 /** The zoom up to which two boxes overlap, or `least` if that is not above it. */
 export function touchZoom(
   boxes: Float64Array,
@@ -56,17 +59,25 @@ export function labelRanges(
   })
   const zooms = new Float64Array(labels.length)
   const order = sortByWeight(used, (at) => weigh(labels[at]))
-  order.forEach((own, i) => {
+  const count = order.length
+  // In this order and close together, because every pair is looked at.
+  const middles = new Float64Array(count),
+    halves = new Float64Array(count),
+    known = new Float64Array(count)
+  for (let i = 0; i < count; i++) {
+    const own = order[i] * RANGE_FIELDS
+    const middle = (middles[i] = boxes[own])
+    const half = (halves[i] = boxes[own + 3])
+    let zoom = 0
     for (let before = 0; before < i; before++) {
-      const other = order[before]
-      const touch = touchZoom(
-        boxes,
-        own * RANGE_FIELDS,
-        other * RANGE_FIELDS,
-        zooms[own]
-      )
-      if (touch > zooms[other]) zooms[own] = touch
+      // Most pairs are too far apart to touch at a zoom that matters.
+      const least = zoom > known[before] ? zoom : known[before]
+      const gap = Math.abs(middle - middles[before]) * SURELY
+      if (half + halves[before] < least * gap) continue
+      const touch = touchZoom(boxes, own, order[before] * RANGE_FIELDS, zoom)
+      if (touch > known[before]) zoom = touch
     }
-  })
+    zooms[order[i]] = known[i] = zoom
+  }
   return zooms
 }

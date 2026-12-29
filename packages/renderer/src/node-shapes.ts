@@ -266,47 +266,51 @@ export function nodeBoundary(
     dy = toward.y - center.y
   const length = Math.hypot(dx, dy)
   if (length === 0) return center
-  const extent = nodeExtent(node)
-  const shape = paintedNodeShape(node)
-  let distance: number
   const ux = dx / length,
     uy = dy / length
-  if (shape === 'square')
-    distance = Math.min(
-      ux === 0 ? Infinity : extent.x / Math.abs(ux),
-      uy === 0 ? Infinity : extent.y / Math.abs(uy)
-    )
-  else if (shape === 'diamond')
-    distance =
-      extent.x > 0 && extent.y > 0
-        ? 1 / (Math.abs(ux) / extent.x + Math.abs(uy) / extent.y)
-        : 0
-  else if (shape === 'ellipse')
-    distance =
-      extent.x > 0 && extent.y > 0
-        ? 1 / Math.hypot(ux / extent.x, uy / extent.y)
-        : 0
-  else if (shape === undefined || shape === 'circle') distance = extent.x
-  else {
-    let low = 0,
-      high = Math.hypot(extent.x, extent.y)
-    for (let i = 0; i < 40; i += 1) {
-      const distance = (low + high) / 2
-      if (
-        nodeContains(node, {
-          x: (dx / length) * distance,
-          y: (dy / length) * distance
-        })
-      )
-        low = distance
-      else high = distance
-    }
-    distance = low
-  }
+  const distance = boundaryDistance(node, ux, uy)
   return {
     x: center.x + ux * distance * zoom,
     y: center.y + uy * distance * zoom
   }
+}
+
+/** From the center to the outline along a unit vector, in graph units. */
+export function boundaryDistance(
+  node: RenderNode,
+  ux: number,
+  uy: number
+): number {
+  const shape = paintedNodeShape(node)
+  // By far the most nodes.
+  if (
+    node.boundary !== 'rectangle' &&
+    (shape === undefined || shape === 'circle')
+  )
+    return Math.max(0, node.radius)
+  const extent = nodeExtent(node)
+  if (shape === 'square')
+    return Math.min(
+      ux === 0 ? Infinity : extent.x / Math.abs(ux),
+      uy === 0 ? Infinity : extent.y / Math.abs(uy)
+    )
+  if (shape === 'diamond')
+    return extent.x > 0 && extent.y > 0
+      ? 1 / (Math.abs(ux) / extent.x + Math.abs(uy) / extent.y)
+      : 0
+  if (shape === 'ellipse')
+    return extent.x > 0 && extent.y > 0
+      ? 1 / Math.hypot(ux / extent.x, uy / extent.y)
+      : 0
+  let low = 0,
+    high = Math.hypot(extent.x, extent.y)
+  for (let i = 0; i < 40; i += 1) {
+    const distance = (low + high) / 2
+    if (nodeContains(node, { x: ux * distance, y: uy * distance }))
+      low = distance
+    else high = distance
+  }
+  return low
 }
 
 export function traceNodeShape(

@@ -13,7 +13,7 @@ follow single connections.
 
 |                             | GraphSpotlight                                                                                     | cosmos.gl 3                                                 |
 | --------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Size                        | [Tested up to 10,000 nodes](../guides/large-graphs.md)                                             | Hundreds of thousands of points and links, says the project |
+| Size                        | [Drawing tested up to 10,000 nodes](../guides/large-graphs.md)                                     | Hundreds of thousands of points and links, says the project |
 | Drawing                     | Canvas, [WebGL experimental](../guides/gpu.md)                                                     | WebGL 2                                                     |
 | Layouts                     | [Force, hierarchical, tree, radial and more](../guides/layouts.md)                                 | Force on the graphics card, or your own positions           |
 | Data                        | Objects with `id`, `label` and your fields                                                         | Number arrays, points by index                              |

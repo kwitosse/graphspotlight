@@ -161,7 +161,7 @@ export type GraphViewFilter<NodeData = unknown, EdgeData = unknown> =
  * can have several legends, so each of them is an object of its own.
  */
 export type GraphFilterControl =
-  'timeline' | 'hidden' | 'list' | 'neighborhood' | 'path' | object
+  'timeline' | 'hidden' | 'list' | 'neighborhood' | 'path' | 'changes' | object
 
 /** The timeline comes first, because it reads the whole graph. */
 const FIRST: readonly GraphFilterControl[] = ['timeline', 'hidden']
@@ -320,6 +320,16 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
       this.filters = candidate
     }
     return result
+  }
+
+  /** The filters that also apply to items of another version of the graph. */
+  getItemFilters(): readonly GraphViewFilter<NodeData, EdgeData>[] {
+    return [
+      ...[...this.controlFilters].flatMap(([control, own]) =>
+        typeof control === 'object' || control === 'list' ? own : []
+      ),
+      ...this.filters.filter((filter) => filter.enabled !== false)
+    ]
   }
 
   hasFiltersOf(control: GraphFilterControl): boolean {

@@ -173,6 +173,22 @@ export type {
   GraphHistoryStep,
   GraphHistoryTexts
 } from './graph-history.js'
+export { attachGraphChanges } from './graph-changes.js'
+export type {
+  GraphChangeKind,
+  GraphChangeSet,
+  GraphChangesHandle,
+  GraphChangesOptions,
+  GraphChangesTexts,
+  GraphChangesVersion
+} from './graph-changes.js'
+export { attachGraphNotes } from './graph-notes.js'
+export type {
+  GraphNotesHandle,
+  GraphNotesOptions,
+  GraphNotesSort,
+  GraphNotesTexts
+} from './graph-notes.js'
 export { attachGraphLegend } from './graph-legend.js'
 export type {
   GraphLegendHandle,
@@ -182,6 +198,15 @@ export type {
   GraphLegendSection,
   GraphLegendTexts
 } from './graph-legend.js'
+export { attachGraphAnalysis } from './graph-analysis.js'
+export type {
+  GraphAnalysisAnswer,
+  GraphAnalysisChange,
+  GraphAnalysisHandle,
+  GraphAnalysisOptions,
+  GraphAnalysisQuestion,
+  GraphAnalysisTexts
+} from './graph-analysis.js'
 export { attachGraphStylePicker } from './graph-style-picker.js'
 export type {
   GraphStyleChoice,
@@ -191,6 +216,21 @@ export type {
   GraphStylePickerTexts,
   GraphStyleValue
 } from './graph-style-picker.js'
+export {
+  attachGraphGroupPicker,
+  getGroupMenuItems
+} from './graph-group-picker.js'
+export type {
+  GraphGroupMenuTexts,
+  GraphGroupPickerHandle,
+  GraphGroupPickerOptions,
+  GraphGroupPickerTexts
+} from './graph-group-picker.js'
+export type {
+  GraphGroupField,
+  GraphGroupingChoice,
+  GraphOwnGroup
+} from './graph-grouping.js'
 export { attachGraphHiddenNote, getHideMenuItems } from './graph-hidden-note.js'
 export type {
   GraphHiddenNoteHandle,
@@ -222,6 +262,14 @@ export type {
   GraphDetailsPosition,
   GraphDetailsTexts
 } from './graph-details.js'
+export { attachGraphExpand, getExpandMenuItems } from './graph-expand.js'
+export type {
+  GraphExpandHandle,
+  GraphExpandOptions,
+  GraphExpandTexts,
+  GraphNeighborRequest,
+  GraphNeighbors
+} from './graph-expand.js'
 export { attachGraphFilter } from './graph-filter.js'
 export type {
   GraphFilterFacet,

@@ -214,7 +214,7 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await page.getByRole('button', { name: 'Color by hall or load' }).click()
     await expect(change).toHaveText('Color: Hall')
     await expect(
-      page.getByRole('button', { name: 'A', exact: true })
+      graph.getByRole('button', { name: 'A', exact: true })
     ).toBeVisible()
 
     await list.focus()
@@ -257,6 +257,34 @@ for (const framework of ['vue', 'svelte', 'angular'])
       await expect(
         page.getByRole('region', { name: 'Orders → Payments', exact: true })
       ).toBeVisible()
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} changes between two versions`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(String(error)))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Services with changes', { exact: true })
+    const panel = graph.getByRole('group', { name: 'Since last year' })
+    const press = (name: string) =>
+      page.getByRole('button', { name, exact: true }).click()
+    await expect(page.getByLabel('Changes found')).toHaveText(
+      '1 new, 1 removed, 1 changed'
+    )
+    await press('Next of the changes')
+    await expect(panel.getByRole('heading')).toHaveText('Payments data')
+    await press('One change back')
+    await expect(panel).toContainText('Shop → Orders')
+    await press('How it was last year')
+    await expect(panel.getByRole('button', { name: 'Before' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    // The list of the graph for screen readers has only what the graph shows.
+    await expect(
+      graph.getByRole('option', { name: 'Payments data', exact: true })
+    ).toHaveCount(0)
     expect(errors).toEqual([])
   })
 
@@ -312,6 +340,46 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(
       calls.getByRole('row', { selected: true }).getByRole('rowheader')
     ).toHaveText('Web')
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} answers questions about the graph`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Teams with questions"]')
+    const panel = graph.getByRole('group', {
+      name: 'Ask about the teams',
+      exact: true
+    })
+    const question = panel.getByRole('combobox', {
+      name: 'Ask about the teams'
+    })
+    const answer = page.getByLabel('Answer', { exact: true })
+    await expect(question.locator(':checked')).toHaveText(
+      'Who connects the teams?'
+    )
+    await expect(answer).toContainText('shortest routes')
+    await expect(panel).toContainText('Exact · All 10 nodes')
+
+    await page
+      .getByRole('button', { name: 'Most people, or no question' })
+      .click()
+    await expect(answer).toContainText('how many other nodes')
+    const first = panel.getByRole('listitem').first()
+    await expect(first).toHaveText('Ben4')
+    await first.getByRole('button').click()
+    await expect(
+      graph.getByRole('option', { name: /^Ben/, selected: true })
+    ).toBeAttached()
+
+    await page
+      .getByRole('button', { name: 'Most people, or no question' })
+      .click()
+    await expect(answer).toHaveText('None')
+    await question.selectOption({ label: 'Who connects the teams?' })
+    await expect(answer).toContainText('shortest routes')
     expect(errors).toEqual([])
   })
 
@@ -387,4 +455,87 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await service.press('Enter')
     await service.blur()
     await expect.poll(image).toBe(before)
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} opens and closes the neighbors of a node`, async ({
+    page
+  }) => {
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Growing team', { exact: true })
+    const opened = page.getByLabel('Opened nodes')
+    await graph.scrollIntoViewIfNeeded()
+    await page.getByRole('button', { name: 'Show the people: Team +6' }).click()
+    await expect(opened).toHaveText('team')
+    // The other two come with the next request.
+    await page
+      .getByRole('button', { name: 'Show more neighbors: Team +2' })
+      .press('Enter')
+    await expect(
+      page.getByRole('button', { name: 'Show more neighbors: Team' })
+    ).toHaveCount(0)
+    await page.getByRole('button', { name: 'Hide neighbors: Team' }).click()
+    await expect(opened).toHaveText('None')
+    await page.getByRole('button', { name: 'Show people' }).click()
+    await expect(opened).toHaveText('team')
+    await page.getByRole('button', { name: 'Hide people' }).click()
+    await expect(opened).toHaveText('None')
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} groups by a field and by selection`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Halls', { exact: true })
+    const picker = graph.getByRole('group', { name: 'Halls and load' })
+    const field = picker.getByRole('combobox', { name: 'Group by' })
+    const boxes = graph.getByRole('button').filter({ hasText: /^(−|\+\d+)$/ })
+    const reported = page.getByLabel('Grouped by')
+    await expect(field).toHaveValue('Hall')
+    await expect(boxes).toHaveCount(2)
+    await picker.getByRole('combobox', { name: 'Then by' }).selectOption('load')
+    await expect(reported).toHaveText('Hall, load')
+    await expect(boxes).toHaveCount(4)
+    await page.getByRole('button', { name: 'Group by hall or load' }).click()
+    await expect(reported).toHaveText('load')
+    await expect(field).toHaveValue('load')
+    await field.selectOption('')
+    await expect(boxes).toHaveCount(0)
+
+    const list = graph.getByRole('listbox', { name: 'Nodes and edges' })
+    await list.focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Space')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Space')
+    // The nodes and the camera still move, and that closes an open menu.
+    const group = page.getByRole('menuitem', { name: 'Group 2 selected' })
+    await expect(async () => {
+      await page.keyboard.press('Shift+F10')
+      await group.press('Enter', { timeout: 500 })
+    }).toPass()
+    await graph.getByRole('textbox', { name: 'Group name' }).fill('Old')
+    await page.keyboard.press('Enter')
+    await expect(boxes).toHaveCount(1)
+    await expect(boxes).toHaveAccessibleName(/Old/)
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} notes on the graph`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Services with notes"]')
+    const panel = graph.getByRole('group', { name: 'Team notes', exact: true })
+    await expect(panel).toContainText('Risk · Orders · Mira · 2027')
+    await page.getByRole('button', { name: 'Go to the first note' }).click()
+    await expect(panel.locator('[aria-current]')).toContainText('Slow since')
+    await page.getByRole('button', { name: 'Write about the shop' }).click()
+    await panel.getByLabel('Text').fill('Needs a new photo')
+    await panel.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByLabel('Notes', { exact: true })).toHaveText('3')
+    await expect(panel).toContainText('Web · Ana')
+    expect(errors).toEqual([])
   })

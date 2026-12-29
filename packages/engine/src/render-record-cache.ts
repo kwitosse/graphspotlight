@@ -71,13 +71,19 @@ class RecordCache<Item extends { readonly index: number }, Record> {
       : this.others.get(item)
   }
 
-  set(item: Item, entry: CachedRecord<Record>): void {
+  set(
+    item: Item,
+    record: Record,
+    look: RecordLook,
+    pinned = false,
+    measurement?: CachedRecord<Record>['measurement']
+  ): void {
     const { index } = item
-    const listed = this.listing && !entry.pinned && !entry.measurement
+    const listed = this.listing && !pinned && !measurement
     if (listed) {
-      this.records[index] = entry.record
-      this.looks[index] = entry.look
-    } else this.others.set(item, entry)
+      this.records[index] = record
+      this.looks[index] = look
+    } else this.others.set(item, { record, look, pinned, measurement })
     if (listed || this.items[index] === item)
       this.items[index] = listed ? item : undefined
   }
@@ -90,8 +96,28 @@ export class RenderRecordCache<N, E> {
   private size: RenderNode['size'] | undefined
 
   /** The same object as for the item before, if nothing differs. */
-  lookOf(...look: RecordLook): RecordLook {
-    return sameLook(this.look, look) ? this.look! : (this.look = look)
+  lookOf(
+    baseStyle: RecordLook[0],
+    interaction: InteractionRenderState,
+    interactionStyles: ResolvedInteractionStyleSet,
+    theme: ResolvedTheme,
+    denseStep: number
+  ): RecordLook {
+    const { look } = this
+    return look &&
+      look[0] === baseStyle &&
+      look[1] === interaction &&
+      look[2] === interactionStyles &&
+      look[3] === theme &&
+      look[4] === denseStep
+      ? look
+      : (this.look = [
+          baseStyle,
+          interaction,
+          interactionStyles,
+          theme,
+          denseStep
+        ])
   }
 
   /** The size of a round node, the same object as for the one before. */
@@ -104,39 +130,26 @@ export class RenderRecordCache<N, E> {
 
   private viewEdges: ViewEdges | undefined
   private sourceEdges: SourceEdges | undefined
-  private originals: ReadonlyMap<string, RenderEdgeSource> | undefined
   private provenance: ReadonlyMap<string, EdgeProvenance> = emptyProvenance
 
   edgeProvenance(
     viewEdges: ViewEdges,
-    readSourceEdges: () => SourceEdges
+    readSourceEdges: () => SourceEdges,
+    findSourceEdge: (key: string) => GraphEdge | undefined
   ): ReadonlyMap<string, EdgeProvenance> {
     const hasAggregates =
       viewEdges === this.viewEdges
         ? this.provenance.size > 0
         : viewEdges.some((entry) => entry.kind === 'aggregate')
     const sourceEdges = hasAggregates ? readSourceEdges() : undefined
-    if (viewEdges === this.viewEdges && sourceEdges === this.sourceEdges)
-      return this.provenance
+    const isSameSource = sourceEdges === this.sourceEdges
+    if (viewEdges === this.viewEdges && isSameSource) return this.provenance
 
     if (!sourceEdges) {
       this.viewEdges = viewEdges
       this.sourceEdges = undefined
-      this.originals = undefined
       this.provenance = emptyProvenance
       return this.provenance
-    }
-
-    let originals = this.originals
-    if (
-      originals === undefined ||
-      (sourceEdges !== this.sourceEdges &&
-        (originals.size !== sourceEdges.length ||
-          !sourceEdges.every(({ id, key }) => originals?.get(key)?.id === id)))
-    ) {
-      originals = new Map(
-        sourceEdges.map(({ id, key }) => [key, Object.freeze({ id, key })])
-      )
     }
 
     // Grouped views can recreate provenance entries even when every
@@ -151,20 +164,20 @@ export class RenderRecordCache<N, E> {
       const sourceKeys = entry.sourceEdgeKeys
       if (
         existing?.sourceEdges.length === sourceKeys.length &&
-        existing.sourceEdges.every((edge, index) => {
-          return (
-            edge.key === sourceKeys[index] && edge === originals.get(edge.key)
-          )
-        })
+        existing.sourceEdges.every(
+          ({ id, key }, index) =>
+            key === sourceKeys[index] &&
+            (isSameSource || findSourceEdge(key)?.id === id)
+        )
       )
         continue
-      const sourceEdges = sourceKeys.map((key) => {
-        const source = originals.get(key)
+      const sourceEdges = sourceKeys.map((key): RenderEdgeSource => {
+        const source = findSourceEdge(key)
         if (!source)
           throw new Error(
             'Visible edge provenance references a missing source edge.'
           )
-        return source
+        return Object.freeze({ id: source.id, key })
       })
       next ??= new Map(previous)
       next.set(
@@ -185,7 +198,6 @@ export class RenderRecordCache<N, E> {
     }
     this.viewEdges = viewEdges
     this.sourceEdges = sourceEdges
-    this.originals = originals
     this.provenance = next ?? previous
     return this.provenance
   }

@@ -1143,6 +1143,9 @@ test('annotation ledger edits text, navigates owners and distinguishes rejection
   await expect(report).not.toContainText('Waiting for retiring service')
   const value = JSON.parse((await report.textContent()) || '{}')
   expect(value.ownerView.version).toBe(1)
+  expect(value.notes[0]).toMatchObject({ id: 'review', isBadge: false })
+  expect(value.notes[0].ownerSize.x).toBeGreaterThan(0)
+  expect(value.notes[0].paper.width).toBe(value.notes[0].layout.width)
   expect(value.provenance.nodes).toContainEqual(
     expect.objectContaining({
       kind: 'source',
@@ -1150,6 +1153,9 @@ test('annotation ledger edits text, navigates owners and distinguishes rejection
       sourceNodeKeys: ['api']
     })
   )
+  await page.getByRole('button', { name: 'Show only notes at a place' }).click()
+  const { diagnostic } = JSON.parse((await report.textContent()) || '{}')
+  expect(diagnostic.drawn).toEqual(['remote'])
 })
 
 test('binding lifecycle mounts a React edge overlay and toggles real React and Vue extensions', async ({

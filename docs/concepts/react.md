@@ -198,14 +198,17 @@ import {
   entries. Pointing at an entry highlights its nodes, and a click hides them. See
   [scales and legends](style-scales.md#show-a-legend).
 - `GraphSearch`, `GraphFilter`, `GraphDetails` and `GraphContextMenu` let people
-  find nodes, hide some, read their data and open a menu. `GraphNeighborhood`
+  find nodes, hide some, read their data and open a menu. `GraphExpand` loads the
+  neighbors of a node when someone opens it. `GraphNeighborhood`
   shows only what is within a few steps of a node. `GraphHiddenNote` with
   `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker`
-  lets them choose what colors and sizes show. `GraphPathFinder` shows how two
+  lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphPathFinder` shows how two
   nodes are connected, `GraphHistory` goes back and forward through what people
   did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and
-  edges in a table next to the graph. `GraphPopover` shows your own
-  content at a node or edge, and `GraphLoading` a sign while the first layout runs. See
+  edges in a table next to the graph, and `GraphChanges` what changed between two
+  versions. `GraphAnalysis` offers questions such as which
+  nodes connect the others, and shows the answer in the graph. `GraphNotes` lets people write notes and work through them. `GraphPopover` shows your own content at a node or edge, and
+  `GraphLoading` a sign while the first layout runs. See
   [search, filter and inspect](../guides/explore.md).
 - `GraphGrid` shows dots or lines behind the graph. See
   [show a grid](../guides/editing.md#show-a-grid-behind-the-graph).

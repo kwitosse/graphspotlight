@@ -19,13 +19,16 @@ import {
 import { createCircularLayout } from '@graphspotlight/layouts'
 import {
   Graph,
+  GraphAnalysis,
   GraphContextMenu,
   GraphDetails,
   getHideMenuItems,
   GraphFilter,
   GraphHiddenNote,
   GraphSearch,
+  GraphGroupPicker,
   GraphStylePicker,
+  type GraphAnalysisRef,
   type GraphProps,
   type GraphRef
 } from '@graphspotlight/react'
@@ -736,6 +739,92 @@ describe('React components', () => {
     })
     await render(null)
     expect(items(engine())).toBe('mueller ada sal guest m-a a-s')
+  })
+
+  it('groups by a field and gives the graph back', async () => {
+    const onGroupingChange = vi.fn()
+    const part = (label: string) =>
+      React.createElement(GraphGroupPicker<Person, Link>, {
+        fields: [{ label: 'Team', nodeValue: ({ data }) => data?.team }],
+        labels: { groupBy: label },
+        onGroupingChange
+      })
+    await render(part('Group by'))
+    const menu = host.querySelector('select')!
+    await run(() => {
+      menu.value = 'Team'
+      menu.dispatchEvent(new Event('change'))
+    })
+    const groups = () =>
+      engine()
+        .getViewConfiguration()
+        .grouping?.groups.map(({ id }) => id) ?? []
+    expect(groups().length).toBeGreaterThan(0)
+    expect(groups().every((id) => id.startsWith('Team='))).toBe(true)
+    expect(onGroupingChange).toHaveBeenCalledOnce()
+    // New texts keep the choice.
+    await render(part('Sort into'))
+    expect(host.querySelector('select')!.value).toBe('Team')
+    expect(host.textContent).toContain('Sort into')
+    await render(null)
+    expect(groups()).toEqual([])
+  })
+
+  it('answers a question and opens the group around a node', async () => {
+    const analysis = React.createRef<GraphAnalysisRef>()
+    const onAnswerChange = vi.fn()
+    const onError = vi.fn()
+    const error = new Error('No answer')
+    // A new list with each render, as in an app that writes it inline.
+    const panel = () =>
+      React.createElement(GraphAnalysis<Person, Link>, {
+        ref: analysis,
+        questions: [
+          {
+            id: 'since',
+            label: 'Since',
+            question: 'Who came last?',
+            run: ({ nodes }) => ({
+              nodeValues: nodes.map(({ id, data }) => [id, data?.since ?? 0]),
+              meaning: 'The first year.',
+              certainty: 'exact',
+              formatValue: String
+            })
+          },
+          {
+            id: 'fails',
+            label: 'Fails',
+            question: 'What fails?',
+            run: () => Promise.reject(error)
+          }
+        ],
+        defaultQuestion: 'since',
+        openGroups: true,
+        onAnswerChange
+      })
+    const props = {
+      groups: [{ id: 'research', label: 'Research', nodeIds: ['ada', 'sal'] }],
+      defaultCollapsedGroupIds: ['research'],
+      onError
+    }
+    await render(panel(), props)
+    await act(() => settle(300))
+    await render(panel(), props)
+    expect(analysis.current!.getQuestion()).toBe('since')
+    expect(onAnswerChange).toHaveBeenCalledOnce()
+    const first = host.querySelector<HTMLButtonElement>('li button')!
+    expect(first.textContent).toBe('Sal2009')
+    await run(() => first.click())
+    await act(() => settle(600))
+    expect(engine().getInteractionState().selectedNodeIds).toEqual(['sal'])
+    expect(items(engine())).toContain('ada sal')
+
+    await run(() => analysis.current!.ask('fails'))
+    await act(() => settle(300))
+    expect(onError).toHaveBeenCalledWith(error)
+    expect(host.textContent).toContain('The analysis failed.')
+    await render(null, props)
+    expect(host.querySelector('li button')).toBeNull()
   })
 
   it('reports a failing value function through the graph', async () => {

@@ -534,6 +534,7 @@ See [the timeline guide](../../docs/guides/timeline.md).
 into a search field, a filter and a panel for the selected item.
 `attachGraphContextMenu` opens your entries on a right click or a long press.
 `attachGraphStylePicker` adds menus for what colors and sizes show.
+`attachGraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection.
 `engine.hideItems`, `showOnlyItems`, `showAllItems` and `undoHide` hide items by ID, and
 `attachGraphHiddenNote` tells people about it. `engine.setViewProjection(bridgeHiddenNodes())`
 connects what was linked through hidden nodes. See
@@ -542,9 +543,13 @@ connects what was linked through hidden nodes. See
 `attachGraphPathFinder` finds the paths between two nodes, `attachGraphHistory` goes back
 and forward through what a person did, and `attachGraphDescription` describes the graph in
 a few sentences. `attachGraphTable` lists nodes and edges in a table that people can sort,
-select from and save as CSV.
+select from and save as CSV. `attachGraphChanges` shows what is new, gone and changed
+since an earlier version. `attachGraphAnalysis` offers questions about the graph and
+shows the answer in it. `attachGraphNotes` lists the notes on a graph, which people write,
+filter and mark as done.
 
-`attachGraphNeighborhood(engine, { nodeId, steps, direction })` shows only what is
+`attachGraphExpand(engine, { load })` loads the neighbors of a node when someone opens it,
+and closes them again. `attachGraphNeighborhood(engine, { nodeId, steps, direction })` shows only what is
 within some steps of a node. `attachGraphPopover` keeps an element at a node or
 edge, and `attachGraphLoading` shows a sign while the first layout runs. For an
 element of your own, `engine.getItemPlace({ type: 'node', id })` returns where a

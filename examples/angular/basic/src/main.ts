@@ -10,10 +10,16 @@ import {
   ViewContainerRef
 } from '@angular/core'
 import { bootstrapApplication } from '@angular/platform-browser'
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createConnectionsQuestion
+} from '@graphspotlight/analytics'
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { RawGraph } from '@graphspotlight/core'
 import {
+  createGraphAnnotations,
+  GraphAnalysisComponent,
+  GraphNotesComponent,
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
@@ -21,6 +27,7 @@ import {
   GraphDescriptionComponent,
   GraphDetailsComponent,
   GraphFilterComponent,
+  GraphGroupPickerComponent,
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
@@ -29,6 +36,8 @@ import {
   GraphNeighborhoodComponent,
   GraphNodeDirective,
   GraphPanelComponent,
+  GraphExpandComponent,
+  GraphChangesComponent,
   GraphPathFinderComponent,
   GraphPopoverComponent,
   GraphRowDirective,
@@ -550,6 +559,14 @@ class Example {
     picker.setInput('colors', ['#1d4ed8', '#b45309'])
     picker.setInput('gradient', ['#93c5fd', '#1e3a8a'])
     picker.setInput('labels', { color: 'Color services' })
+    const groups = outlet.createComponent(GraphGroupPickerComponent)
+    groups.setInput('engine', engine)
+    groups.setInput('position', 'static')
+    groups.setInput('fields', [
+      { label: 'Name', nodeValue: ({ id }: { id: string }) => id }
+    ])
+    groups.setInput('defaultGrouping', { groupBy: [] })
+    groups.setInput('labels', { groupBy: 'Group services' })
     // Closed, because neither names an item.
     const popover = outlet.createComponent(GraphPopoverComponent)
     popover.setInput('engine', engine)
@@ -572,6 +589,17 @@ class Example {
     finder.setInput('fitToView', false)
     finder.setInput('defaultOpen', false)
     finder.setInput('labels', { title: 'Find a call path' })
+    const expand = outlet.createComponent(GraphExpandComponent)
+    expand.setInput('engine', engine)
+    expand.setInput('load', () => ({ nodes: [] }))
+    expand.setInput('neighborCount', () => 0)
+    expand.setInput('pageSize', 5)
+    expand.setInput('buttons', 'none')
+    expand.setInput('doubleClick', false)
+    expand.setInput('fitToView', false)
+    expand.setInput('makeRoom', true)
+    expand.setInput('defaultOpened', [])
+    expand.setInput('labels', { show: 'Show callers' })
     const history = outlet.createComponent(GraphHistoryComponent)
     history.setInput('engine', engine)
     history.setInput('parts', ['filter', 'selection'])
@@ -586,6 +614,18 @@ class Example {
       ({ nodeCount }: { nodeCount: number }) => `${nodeCount} services in words`
     )
 
+    // Without an earlier version, it stays away.
+    const versions = outlet.createComponent(GraphChangesComponent)
+    versions.setInput('engine', engine)
+    versions.setInput('before', null)
+    versions.setInput('defaultVersion', 'after')
+    versions.setInput('defaultUnchanged', 'hide')
+    versions.setInput('openGroups', true)
+    versions.setInput('defaultOpen', true)
+    versions.setInput('fields', () => null)
+    versions.setInput('formatValue', String)
+    versions.setInput('labels', { title: 'Changed services' })
+
     const table = outlet.createComponent(GraphTableComponent)
     table.setInput('engine', engine)
     table.setInput('nodeColumns', [
@@ -599,8 +639,38 @@ class Example {
     table.setInput('fileName', 'services.csv')
     table.setInput('labels', { nodes: 'All services' })
 
+    const { instance: compared } = versions
+    const analysis = outlet.createComponent(GraphAnalysisComponent)
+    analysis.setInput('engine', engine)
+    analysis.setInput('position', 'bottom-right')
+    analysis.setInput('questions', [createConnectionsQuestion()])
+    analysis.setInput('defaultQuestion', null)
+    analysis.setInput('zoom', 1.4)
+    analysis.setInput('openGroups', true)
+    analysis.setInput('labels', { group: 'Ask about services' })
+
+    // An empty registry: people can add the first note.
+    const pinned = outlet.createComponent(GraphNotesComponent)
+    pinned.setInput('engine', engine)
+    pinned.setInput('position', 'bottom-left')
+    pinned.setInput('notes', createGraphAnnotations())
+    // The list makes its own layer.
+    pinned.setInput('layer', undefined)
+    pinned.setInput('types', [{ id: 'risk', name: 'Risk' }])
+    pinned.setInput('author', 'Ana')
+    pinned.setInput('readOnly', false)
+    pinned.setInput('defaultOpen', false)
+    pinned.setInput('defaultState', 'open')
+    pinned.setInput('defaultSort', 'newest')
+    pinned.setInput('openGroups', true)
+    pinned.setInput('formatTime', String)
+    pinned.setInput('labels', { title: 'Service notes' })
+
+    const { instance: noted } = pinned
+    const { instance: asked } = analysis
     const { instance: way } = finder
     const { instance: rows } = table
+    const { instance: callers } = expand
     const { instance: past } = history
     const { instance: text } = words
     const { instance: wait } = loading
@@ -613,6 +683,7 @@ class Example {
     const { instance: undo } = note
     const { instance: paper } = grid
     const { instance: look } = picker
+    const { instance: sort } = groups
     field.result.subscribe(({ type }) => this.explored.set(`Found a ${type}`))
     list.hiddenChange.subscribe((hidden) =>
       this.explored.set(`Hidden: ${JSON.stringify(hidden)}`)
@@ -633,15 +704,32 @@ class Example {
     look.choiceChange.subscribe(({ colorBy }) =>
       this.explored.set(`Colors show ${colorBy}`)
     )
+    sort.groupingChange.subscribe(({ groupBy }) =>
+      this.explored.set(`Grouped by ${groupBy.join(', ')}`)
+    )
     way.pathChange.subscribe(({ path }) =>
       this.explored.set(`Path with ${path?.nodeIds.length ?? 0} nodes`)
     )
     past.historyChange.subscribe(({ steps, current }) => {
       if (current < steps.length - 1) this.explored.set('Went back')
     })
+    callers.openedChange.subscribe((ids) =>
+      this.explored.set(`${ids.length} services show callers`)
+    )
     focus.focusChange.subscribe(({ nodeId }) =>
       this.explored.set(`Focus on ${nodeId ?? 'nothing'}`)
     )
+    // Nothing to compare, so these change nothing that people see.
+    compared.changesChange.subscribe((changes) =>
+      this.explored.set(changes ? 'Changes found' : 'Nothing to compare')
+    )
+    compared.next()
+    compared.previous()
+    compared.setVersion('after')
+    asked.answerChange.subscribe(({ questionId }) =>
+      this.explored.set(`Answered ${questionId ?? 'nothing'}`)
+    )
+    asked.ask(null)
     // Closed again at once, because this page shows only that it is there.
     way.open({ sourceId: null, targetId: null, moreIds: [] })
     way.close()
@@ -658,11 +746,16 @@ class Example {
           bubble.engine() === engine &&
           undo.engine() === engine &&
           look.engine() === engine &&
+          sort.engine() === engine &&
           way.engine() === engine &&
           past.engine() === engine &&
           text.engine() === engine &&
           paper.engine() === engine &&
           rows.engine() === engine &&
+          callers.engine() === engine &&
+          compared.engine() === engine &&
+          asked.engine() === engine &&
+          noted.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -680,6 +773,8 @@ class Example {
           look.defaultSizeBy() === null &&
           look.connections() &&
           `${look.fields().length} field, ${look.colors()?.length} colors, from ${look.gradient()?.[0]}`,
+        sort.defaultGrouping()?.groupBy?.length === 0 &&
+          `${sort.labels()?.groupBy} at ${sort.position()}, ${sort.fields().length} field`,
         `${panel.labels()?.connections} at ${panel.position()}`,
         panel.fields() && panel.connections() && 'fields and neighbors',
         field.openGroups() && panel.openGroups() && 'opens groups',
@@ -711,10 +806,33 @@ class Example {
           `${past.maxSteps()} steps of ${past.parts()?.join(' and ')}, ${past.defaultState()?.steps.length} stored`,
         !past.back() && !past.forward() && 'nothing to go back to',
         text.text() && `description at ${text.position()}`,
+        compared.before() === null &&
+          compared.defaultOpen() &&
+          compared.openGroups() &&
+          compared.fields() &&
+          compared.formatValue() === String &&
+          `${compared.labels()?.title} at ${compared.position()}, ${compared.defaultVersion()}, ${compared.defaultUnchanged()} the rest`,
         rows.nodeColumns() &&
           rows.edgeColumns() === false &&
           !rows.openGroups() &&
-          `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`
+          `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`,
+        callers.load() &&
+          callers.neighborCount() &&
+          callers.defaultOpened()?.length === 0 &&
+          !callers.doubleClick() &&
+          !callers.fitToView() &&
+          callers.makeRoom() &&
+          `${callers.labels()?.show} ${callers.pageSize()} at a time, buttons ${callers.buttons()}`,
+        asked.openGroups() &&
+          asked.defaultQuestion() === null &&
+          asked.getQuestion() === null &&
+          `${asked.labels()?.group} at ${asked.position()}, ${asked.questions().length} question, zoom ${asked.zoom()}`,
+        !noted.readOnly() &&
+          !noted.layer() &&
+          !noted.defaultOpen() &&
+          noted.openGroups() &&
+          noted.formatTime()?.(5) === '5' &&
+          `${noted.labels()?.title} at ${noted.position()}, ${noted.notes().capture().annotations.length} of ${noted.types()?.length} type by ${noted.author()}, ${noted.defaultState()} and ${noted.defaultSort()} first`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -762,10 +880,15 @@ class Example {
       () => new GraphPopoverComponent(),
       () => new GraphHiddenNoteComponent(),
       () => new GraphStylePickerComponent(),
+      () => new GraphGroupPickerComponent(),
       () => new GraphPathFinderComponent(),
+      () => new GraphExpandComponent(),
       () => new GraphHistoryComponent(),
       () => new GraphDescriptionComponent(),
+      () => new GraphChangesComponent(),
       () => new GraphTableComponent(),
+      () => new GraphAnalysisComponent(),
+      () => new GraphNotesComponent(),
       () => new GraphNodeDirective(),
       () => new GraphRowDirective()
     ])
@@ -807,14 +930,24 @@ class Example {
       'ɵfac' in GraphHiddenNoteComponent && GraphHiddenNoteComponent.ɵfac,
       'ɵcmp' in GraphStylePickerComponent && GraphStylePickerComponent.ɵcmp,
       'ɵfac' in GraphStylePickerComponent && GraphStylePickerComponent.ɵfac,
+      'ɵcmp' in GraphGroupPickerComponent && GraphGroupPickerComponent.ɵcmp,
+      'ɵfac' in GraphGroupPickerComponent && GraphGroupPickerComponent.ɵfac,
       'ɵcmp' in GraphPathFinderComponent && GraphPathFinderComponent.ɵcmp,
       'ɵfac' in GraphPathFinderComponent && GraphPathFinderComponent.ɵfac,
+      'ɵcmp' in GraphExpandComponent && GraphExpandComponent.ɵcmp,
+      'ɵfac' in GraphExpandComponent && GraphExpandComponent.ɵfac,
       'ɵcmp' in GraphHistoryComponent && GraphHistoryComponent.ɵcmp,
       'ɵfac' in GraphHistoryComponent && GraphHistoryComponent.ɵfac,
       'ɵcmp' in GraphDescriptionComponent && GraphDescriptionComponent.ɵcmp,
       'ɵfac' in GraphDescriptionComponent && GraphDescriptionComponent.ɵfac,
+      'ɵcmp' in GraphChangesComponent && GraphChangesComponent.ɵcmp,
+      'ɵfac' in GraphChangesComponent && GraphChangesComponent.ɵfac,
       'ɵcmp' in GraphTableComponent && GraphTableComponent.ɵcmp,
       'ɵfac' in GraphTableComponent && GraphTableComponent.ɵfac,
+      'ɵcmp' in GraphAnalysisComponent && GraphAnalysisComponent.ɵcmp,
+      'ɵfac' in GraphAnalysisComponent && GraphAnalysisComponent.ɵfac,
+      'ɵcmp' in GraphNotesComponent && GraphNotesComponent.ɵcmp,
+      'ɵfac' in GraphNotesComponent && GraphNotesComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
       'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
       'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,

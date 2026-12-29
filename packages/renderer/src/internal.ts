@@ -72,7 +72,13 @@ export {
 } from './large-graphs.js'
 export { recordedCanvases } from './recorded-canvases.js'
 export { itemLabels } from './label-picking.js'
-export { prepareEdge, prepareLabel, prepareNode } from './immutable-snapshot.js'
+export {
+  prepareEdge,
+  prepareLabel,
+  prepareNode,
+  prepareOwnEdges,
+  prepareRecords
+} from './immutable-snapshot.js'
 export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'
 export {
   DEFAULT_MIN_NODE_SIZE,
@@ -176,6 +182,12 @@ export {
 } from './edge-decorations.js'
 export { HALO_OPACITY } from './item-painter.js'
 export { resolveDisplayDetail } from './display-detail.js'
-export { parseGraphAnnotations } from './annotations.js'
+export {
+  createGraphAnnotations,
+  isNote,
+  numberNotes,
+  parseGraphAnnotations
+} from './annotations.js'
 export type { GraphPickFilter } from './contract.js'
+export { readableInk } from './opaque-color.js'
 export { skippedItems, type SkippedItems } from './skipped-items.js'

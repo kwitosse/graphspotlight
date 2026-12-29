@@ -140,6 +140,19 @@ function setupExampleCatalog(
     element,
     searchableText: element.textContent!.toLowerCase()
   }))
+  const stories = gallery.querySelector<HTMLElement>('#stories')!
+  const storiesCount = stories.querySelector('#stories-count')!
+  const storyLinks = [
+    ...stories.querySelectorAll<HTMLElement>('[data-story]')
+  ].map((element) => ({
+    element,
+    task: element.dataset.task!,
+    searchableText: (
+      element.textContent +
+      ' ' +
+      element.dataset.keywords
+    ).toLowerCase()
+  }))
   const emptyState = container.querySelector<HTMLElement>('.empty-state')!
   let activeSection = ''
   let activeTask = ''
@@ -352,7 +365,22 @@ function setupExampleCatalog(
       if (visible) templateCount += 1
     }
     if (templates) templates.hidden = templateCount === 0
-    emptyState.hidden = count + templateCount > 0
+    // Stories have a category, but no platform or feature.
+    let storyCount = 0
+    for (const { element, task, searchableText } of storyLinks) {
+      const visible =
+        filtered &&
+        !activeSection &&
+        !feature &&
+        (!activeTask || activeTask === task) &&
+        matches(searchableText)
+      element.hidden = !visible
+      if (visible) storyCount += 1
+    }
+    stories.hidden = storyCount === 0
+    const found = `${storyCount} ${storyCount === 1 ? 'example' : 'examples'}`
+    if (storiesCount.textContent !== found) storiesCount.textContent = found
+    emptyState.hidden = count + templateCount + storyCount > 0
     const message = `${count} ${count === 1 ? 'example' : 'examples'}`
     if (resultCount.textContent?.trim() !== message)
       resultCount.textContent = message

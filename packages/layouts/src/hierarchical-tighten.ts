@@ -31,6 +31,8 @@ const TINY = 1e-7
 /** Looked at edges per node and edge, after which the result is good enough. */
 const WORK_PER_ITEM = 1_500
 const MAX_WORK = 30_000_000
+/** Nodes among which the next step takes the best one, if there is any. */
+const NODES_AT_ONCE = 600
 
 /**
  * Moves nodes across the ranks until the edges are as short as they can get
@@ -377,11 +379,17 @@ export function* tighten(
     const top = isFrom ? from[entering] : to[entering]
     addUp(otherEnd(entering, top), sum[top])
   }
+  // The best step of all would need fewer steps, but a look at every node.
+  let looking = 0
   while (work < limit) {
     if (isDue()) yield
     let steepest = -TINY
     let top = -1
-    for (let node = 0; node < count; node += 1) {
+    for (let looked = 0; looked < count; looked += 1) {
+      if (top !== -1 && looked % NODES_AT_ONCE === 0) break
+      const node = looking
+      looking = node + 1 === count ? 0 : node + 1
+      work += 1
       const edge = edgeUp[node]
       if (edge === -1) continue
       const pull = sum[node]
@@ -396,7 +404,6 @@ export function* tighten(
       top = node
     }
     if (top === -1) break
-    work += count
     if (move(top, sum[top] < 0 ? 1 : -1, steepest) === -1) {
       moveBack()
       return

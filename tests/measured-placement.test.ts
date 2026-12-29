@@ -9,7 +9,8 @@ import {
   createTreeLayout,
   type GraphLayout,
   type LayoutGeometrySnapshot,
-  type LayoutResult
+  type LayoutResult,
+  type TreeLayoutOptions
 } from '@graphspotlight/layouts'
 import { describe, expect, it } from 'vitest'
 
@@ -455,6 +456,94 @@ describe('stacked leaves in the tree layout', () => {
     )
     expect(row.bounds!.width / row.bounds!.height).toBeGreaterThan(5)
     expect(stacked.bounds!.width / stacked.bounds!.height).toBeLessThan(2)
+  })
+
+  it('stacks the leaves of a very wide tree without an option', () => {
+    // A root with teams of four people each.
+    const teams = (count: number): GraphInput => {
+      const pairs = Array.from({ length: count }, (_, team) => [
+        ['root', `t${team}`],
+        ...Array.from({ length: 4 }, (_, at) => [`t${team}`, `t${team}-${at}`])
+      ]).flat()
+      return {
+        nodes: ['root', ...pairs.map(([, target]) => target)].map((id) => ({
+          id
+        })),
+        edges: pairs.map(([source, target]) => ({ source, target }))
+      }
+    }
+    const run = (
+      count: number,
+      options: TreeLayoutOptions = {},
+      previousPositions?: LayoutResult['positions']
+    ) => {
+      const { snapshot, geometry } = measure(teams(count))
+      const { positions } = createTreeLayout(options).run(snapshot, {
+        geometry,
+        previousPositions,
+        output
+      })
+      return positions
+    }
+    const isStacked = (positions: LayoutResult['positions']) =>
+      new Set(positions.map(({ position }) => position.y)).size > 3
+
+    expect(run(3)).toEqual(run(3, { leafPlacement: 'row' }))
+    expect(run(12)).toEqual(run(12, { leafPlacement: 'stacked' }))
+    expect(isStacked(run(12, { leafPlacement: 'row' }))).toBe(false)
+    expect(isStacked(run(12, { subtreePacking: 'compact' }))).toBe(false)
+    // Straight edges would pass behind the nodes of a stack.
+    const { snapshot } = measure(teams(12))
+    expect(isStacked(createTreeLayout().run(snapshot).positions)).toBe(false)
+    // A tree that runs to the side is a list already.
+    expect(run(12, { direction: 'LR' })).toEqual(
+      run(12, { direction: 'LR', leafPlacement: 'row' })
+    )
+    expect(
+      createTreeLayout().run(createGraphStore({ nodes: [] }).snapshot())
+        .positions
+    ).toEqual([])
+
+    // A bit smaller or larger, it keeps the look it had.
+    const middle = Array.from({ length: 12 }, (_, at) => at + 1).filter(
+      (count) =>
+        isStacked(run(count, {}, run(12))) && !isStacked(run(count, {}, run(3)))
+    )
+    expect(middle.length).toBeGreaterThan(1)
+    expect(isStacked(run(1, {}, run(12)))).toBe(false)
+  })
+
+  it('leaves room for the names below stacked nodes', () => {
+    const { snapshot, geometry } = measure(tree(9, () => 0))
+    const size = { width: 90, height: 16 }
+    const { positions } = createTreeLayout({ leafPlacement: 'stacked' }).run(
+      snapshot,
+      {
+        geometry,
+        labelSizes: snapshot.nodes.map(({ id, key }, index) => ({
+          id: key,
+          ownerType: 'node' as const,
+          ownerId: id,
+          ownerKey: key,
+          size: { ...size, width: 60 + 20 * index },
+          padding: { top: 0, right: 0, bottom: 0, left: 0 }
+        }))
+      }
+    )
+    const leaves = positions.filter(({ key }) => key !== 'n0')
+    expect(new Set(leaves.map(({ position }) => position.x)).size).toBe(1)
+    const heights = new Map(
+      geometry.nodes.map(({ key, size: { height } }) => [key, height])
+    )
+    const sorted = [...leaves].sort((a, b) => a.position.y - b.position.y)
+    for (let at = 1; at < sorted.length; at++) {
+      const [above, below] = [sorted[at - 1], sorted[at]]
+      const room =
+        below.position.y -
+        above.position.y -
+        (heights.get(above.key)! + heights.get(below.key)!) / 2
+      expect(room).toBeGreaterThan(size.height + 12)
+    }
   })
 
   it('continues long stacks in columns of similar length', () => {
