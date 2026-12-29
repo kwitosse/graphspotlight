@@ -9,6 +9,7 @@ import {
 } from '@graphspotlight/renderer'
 import {
   getGraphEngine,
+  getGroupMenuItems,
   getHideMenuItems,
   Graph,
   GraphContextMenu,
@@ -17,6 +18,7 @@ import {
   GraphDescription,
   GraphDetails,
   GraphFilter,
+  GraphGroupPicker,
   GraphHiddenNote,
   GraphHistory,
   GraphGrid,
@@ -42,6 +44,8 @@ import {
   type GraphFilterExports,
   type GraphFilterProps,
   type GraphGridProps,
+  type GraphGroupPickerExports,
+  type GraphGroupPickerProps,
   type GraphHiddenNoteProps,
   type GraphHistoryExports,
   type GraphHistoryProps,
@@ -76,6 +80,7 @@ export const parts = {
   GraphLegend,
   GraphDetails,
   GraphFilter,
+  GraphGroupPicker,
   GraphHiddenNote,
   GraphGrid,
   GraphLoading,
@@ -712,10 +717,44 @@ export const machineNote = (report: Report): GraphHiddenNoteProps => ({
   onhiddenItemsChange: ({ nodeIds }) =>
     report(`Hidden: ${nodeIds.join(', ') || 'None'}`)
 })
+export const hallGraph: GraphProps = { graph: machines, ariaLabel: 'Halls' }
+const hallFields: GraphGroupPickerProps['fields'] = [
+  { label: 'Hall', nodeValue: ({ data }: GraphNode<Machine>) => data?.hall },
+  {
+    id: 'load',
+    label: 'Load',
+    nodeValue: ({ data }: GraphNode<Machine>) =>
+      (data?.load ?? 0) < 50 ? 'low' : 'high',
+    formatValue: (value) => `Load ${value}`
+  }
+]
+export const hallPicker = (report: Report): GraphGroupPickerProps => ({
+  position: 'top-left',
+  fields: hallFields,
+  defaultGrouping: { groupBy: ['Hall'] },
+  labels: { group: 'Halls and load' },
+  ongroupingChange: ({ groupBy }) => report(groupBy.join(', ') || 'None')
+})
+export const groupMenu: GraphContextMenuProps = {
+  items: (target, engine) => getGroupMenuItems(engine, target)
+}
+export function toggleHall(picker: GraphGroupPickerExports): void {
+  const [first] = picker.getGrouping().groupBy
+  picker.setGrouping({ groupBy: first === 'load' ? ['Hall'] : ['load'] })
+}
 /** Next to the graph, each part needs its engine. */
 export const sidePicker = (
   engine: GraphEngine | null
 ): GraphStylePickerProps => ({
+  engine,
+  position: 'static',
+  fields: [
+    { label: 'Team', nodeValue: ({ data }: GraphNode<Owned>) => data?.team }
+  ]
+})
+export const sideGroups = (
+  engine: GraphEngine | null
+): GraphGroupPickerProps => ({
   engine,
   position: 'static',
   fields: [

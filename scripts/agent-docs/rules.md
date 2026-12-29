@@ -58,6 +58,11 @@
   `GraphStylePicker fields={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`
   inside `Graph`, with `fields` outside the component. It brings its legend. Angular has
   `graphspotlight-style-picker`.
+- To let people group nodes by a field, put
+  `GraphGroupPicker fields={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}`
+  inside `Graph`. For groups from a selection, add `getGroupMenuItems(engine, target)` to
+  the `items` of `GraphContextMenu`. Do not compute `groups` for this yourself. Angular
+  has `graphspotlight-group-picker`.
 - To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has

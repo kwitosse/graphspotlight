@@ -31,10 +31,12 @@ import {
   GraphTimeline,
   useGraphView,
   type GraphExpose,
+  GraphGroupPicker,
   GraphStylePicker,
   type GraphFilterExpose,
   type GraphHistoryExpose,
   type GraphPathFinderExpose,
+  type GraphGroupPickerExpose,
   type GraphStylePickerExpose,
   type GraphPanelPosition,
   type GraphSearchExpose,
@@ -670,6 +672,27 @@ describe('search, filter, details and menu', () => {
     expect(visible()).toEqual(['Web'])
     expect(onHiddenItemsChange).toHaveBeenCalledOnce()
     expect(container.textContent).toContain('2 hidden')
+  })
+
+  it('groups by a field and gives the graph back', async () => {
+    const picker = shallowRef<GraphGroupPickerExpose | null>(null)
+    const onGroupingChange = vi.fn()
+    await render({}, () => [
+      h(GraphGroupPicker, {
+        ref: picker,
+        fields: [{ label: 'Name', nodeValue: ({ id }) => id }],
+        defaultGrouping: { groupBy: ['Name'] },
+        onGroupingChange
+      })
+    ])
+    const groups = () =>
+      view.value!.engine!.getViewConfiguration().grouping?.groups ?? []
+    expect(groups()).toHaveLength(3)
+    picker.value!.setGrouping({ groupBy: [] })
+    await vi.waitFor(() => expect(groups()).toHaveLength(0))
+    expect(picker.value!.getGrouping().groupBy).toEqual([])
+    expect(onGroupingChange).toHaveBeenCalledOnce()
+    await render({})
   })
 
   it('shows the neighborhood of a node and gives the graph back', async () => {

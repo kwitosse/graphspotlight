@@ -25,6 +25,7 @@ import {
   GraphFilter,
   GraphHiddenNote,
   GraphSearch,
+  GraphGroupPicker,
   GraphStylePicker,
   type GraphProps,
   type GraphRef
@@ -736,6 +737,35 @@ describe('React components', () => {
     })
     await render(null)
     expect(items(engine())).toBe('mueller ada sal guest m-a a-s')
+  })
+
+  it('groups by a field and gives the graph back', async () => {
+    const onGroupingChange = vi.fn()
+    const part = (label: string) =>
+      React.createElement(GraphGroupPicker<Person, Link>, {
+        fields: [{ label: 'Team', nodeValue: ({ data }) => data?.team }],
+        labels: { groupBy: label },
+        onGroupingChange
+      })
+    await render(part('Group by'))
+    const menu = host.querySelector('select')!
+    await run(() => {
+      menu.value = 'Team'
+      menu.dispatchEvent(new Event('change'))
+    })
+    const groups = () =>
+      engine()
+        .getViewConfiguration()
+        .grouping?.groups.map(({ id }) => id) ?? []
+    expect(groups().length).toBeGreaterThan(0)
+    expect(groups().every((id) => id.startsWith('Team='))).toBe(true)
+    expect(onGroupingChange).toHaveBeenCalledOnce()
+    // New texts keep the choice.
+    await render(part('Sort into'))
+    expect(host.querySelector('select')!.value).toBe('Team')
+    expect(host.textContent).toContain('Sort into')
+    await render(null)
+    expect(groups()).toEqual([])
   })
 
   it('reports a failing value function through the graph', async () => {

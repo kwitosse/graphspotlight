@@ -402,6 +402,10 @@ In Angular:
 - `<GraphStylePicker {fields} />` in Svelte and
   `<graphspotlight-style-picker [fields]="fields" />` in Angular let people choose what
   colors and sizes show.
+- `<GraphGroupPicker {fields} />` in Svelte and
+  `<graphspotlight-group-picker [fields]="fields" />` in Angular let people group nodes
+  by a field. `ongroupingChange` and `(groupingChange)` report it. Add the entries of
+  `getGroupMenuItems` to the context menu for groups from a selection.
 - `<GraphNeighborhood {nodeId} steps={2} />` in Svelte and
   `<graphspotlight-neighborhood [nodeId]="nodeId" [steps]="2" />` in Angular show
   only what is within two steps of a node. `null` shows the whole graph again.

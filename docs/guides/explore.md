@@ -1,6 +1,6 @@
 ---
 title: Search, Filter and Inspect a Graph
-description: Add search, a table, a filter for values and number ranges, hidden nodes with undo, colors by data, details, paths, a history and a menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
+description: Add search, a table, a filter for values and ranges, hidden nodes with undo, colors and groups by data, details, paths, a history and a menu to a graph in React, Vue, Svelte, Angular or plain JavaScript.
 ---
 
 # Search, filter and inspect a graph
@@ -14,6 +14,7 @@ you need:
 | `GraphNeighborhood` | See only what is within a few steps of a node              |
 | `GraphFilter`       | Switch values in your data off, or keep a range of numbers |
 | `GraphStylePicker`  | Choose what colors and sizes show, with a legend           |
+| `GraphGroupPicker`  | Put nodes with the same value into groups                  |
 | `GraphHiddenNote`   | See how many nodes they have hidden, undo it or show all   |
 | `GraphPathFinder`   | Pick two or more nodes and see how they are connected      |
 | `GraphHistory`      | Go back and forward through everything they did            |
@@ -87,7 +88,7 @@ components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-filter`, `graphspotlight-details`,
 `graphspotlight-popover`, `graphspotlight-context-menu`,
 `graphspotlight-neighborhood`, `graphspotlight-style-picker`,
-`graphspotlight-hidden-note`, `graphspotlight-path-finder`,
+`graphspotlight-group-picker`, `graphspotlight-hidden-note`, `graphspotlight-path-finder`,
 `graphspotlight-history`, `graphspotlight-description` and `graphspotlight-loading`.
 
 ## Search
@@ -313,6 +314,89 @@ your own look back. A graph can have one picker. On a phone it covers much of th
 graph, so place it next to the graph there.
 <a href="../../storybook/?path=/story/react-building-blocks--style-picker" target="_self">Try
 the menus in Storybook</a>.
+
+## Group by data or by selection
+
+`GraphGroupPicker` shows a menu with the fields that you offer. A choice puts nodes with
+the same value into one group. A second menu then groups by another field inside of the
+first, such as the city within the team. `None` brings the graph back as it was:
+
+```tsx
+import {
+  getGroupMenuItems,
+  Graph,
+  GraphContextMenu,
+  GraphGroupPicker,
+  GraphHistory,
+  type GraphGroupField
+} from '@graphspotlight/react'
+
+interface Person {
+  team: string
+  city: string
+}
+
+const graph = {
+  nodes: [
+    { id: 'ada', label: 'Ada', data: { team: 'Design', city: 'Oslo' } },
+    { id: 'ben', label: 'Ben', data: { team: 'Design', city: 'Rome' } },
+    { id: 'cleo', label: 'Cleo', data: { team: 'Support', city: 'Rome' } }
+  ],
+  edges: [
+    { id: 'ada-ben', source: 'ada', target: 'ben' },
+    { id: 'ben-cleo', source: 'ben', target: 'cleo' }
+  ]
+}
+// Keep the list outside the component.
+const fields: GraphGroupField<Person>[] = [
+  { label: 'Team', nodeValue: (node) => node.data?.team },
+  { label: 'City', nodeValue: (node) => node.data?.city }
+]
+
+export function Company() {
+  return (
+    <Graph
+      graph={graph}
+      interactive={{ regionSelection: {} }}
+      style={{ height: 480 }}
+    >
+      <GraphGroupPicker fields={fields} />
+      <GraphContextMenu
+        items={(target, engine) => getGroupMenuItems(engine, target)}
+      />
+      <GraphHistory />
+    </Graph>
+  )
+}
+```
+
+`getGroupMenuItems` adds entries to the context menu. They group the selected nodes, name
+a group and take it apart. With `regionSelection`, people hold Shift and draw a frame to
+select several nodes. The entries also work without the picker. The third argument
+translates the texts.
+
+The nodes move to their new places, the selection stays, and `GraphHistory` takes every
+step back. A [saved view](../concepts/saved-views.md) keeps the groups.
+
+| Option             | What it does                                                                  |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `fields`           | What people can group by. Those of a `GraphStylePicker` fit as well.          |
+| `defaultGrouping`  | The first choice, such as `{ groupBy: ['Team'] }`, or one that you stored     |
+| `onGroupingChange` | Reports `{ groupBy, ownGroups, ungrouped, names }` as plain JSON, to store it |
+| `labels`           | Translates the texts                                                          |
+
+- A node without a value stays outside of the groups.
+- Every number or date is a group of its own. Return a range such as `0 to 99` from
+  `nodeValue` instead. `formatValue` changes the name of a group.
+- A choice of a field replaces the `groups` of your app until `None`. Groups from a
+  selection come on top of them.
+- A graph can have one picker. The boxes and closed groups need the Canvas renderer.
+
+In Vue, Svelte and Angular, a ref has `getGrouping()` and `setGrouping()`.
+<a href="../../storybook/?path=/story/react-building-blocks--group-picker" target="_self">Try
+it in Storybook</a>, or
+<a href="../../storybook/?path=/story/react-building-blocks--group-picker-without-react" target="_self">without
+React</a>.
 
 ## Focus on a neighborhood
 
@@ -576,7 +660,7 @@ off, say it in the text next to the graph.
 ## Go back and forward
 
 `GraphHistory` adds two arrows and a list of steps. A step is what a person did: opened a
-group, set a filter, focused on a node, found a path, hid something, selected something
+group, grouped nodes, set a filter, focused on a node, found a path, hid something, selected something
 or moved the view.
 
 ```tsx
@@ -590,14 +674,14 @@ Small moves of the camera belong to the step before them. After going back, some
 new replaces the later steps. With the focus on the graph, the keys `<` and `>` do the
 same as the arrows.
 
-| Option            | What it does                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `parts`           | What makes a step: `groups`, `filter`, `focus`, `path`, `hidden`, `selection` and `camera`. All by default. Read once. |
-| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                    |
-| `keys`            | `false` turns the two keys off                                                                                         |
-| `defaultState`    | Steps that you stored                                                                                                  |
-| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                         |
-| `labels`          | Translates the texts. `step` names a step in your words.                                                               |
+| Option            | What it does                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `parts`           | What makes a step: `groups`, `grouping`, `filter`, `focus`, `path`, `hidden`, `selection` and `camera`. All by default. Read once. |
+| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                                |
+| `keys`            | `false` turns the two keys off                                                                                                     |
+| `defaultState`    | Steps that you stored                                                                                                              |
+| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                                     |
+| `labels`          | Translates the texts. `step` names a step in your words.                                                                           |
 
 If your app keeps the closed groups, the selection or the neighborhood in its own state,
 it hears about each step through the event that it already uses, such as
@@ -907,7 +991,7 @@ it with 3,000 nodes</a>.
 
 ## Place them yourself
 
-`GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphHiddenNote`, `GraphPathFinder`,
+`GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphGroupPicker`, `GraphHiddenNote`, `GraphPathFinder`,
 `GraphHistory` and `GraphDescription` take a corner as
 `position`. With `static` they
 stay where you put them, for example together in one `GraphPanel`. Give that panel
@@ -926,6 +1010,7 @@ import {
   attachGraphDescription,
   attachGraphDetails,
   attachGraphFilter,
+  attachGraphGroupPicker,
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
@@ -943,6 +1028,7 @@ const filterElement = document.querySelector<HTMLElement>('#filter')!
 const detailsElement = document.querySelector<HTMLElement>('#details')!
 const noteElement = document.querySelector<HTMLElement>('#note')!
 const pickerElement = document.querySelector<HTMLElement>('#picker')!
+const groupElement = document.querySelector<HTMLElement>('#groups')!
 const pathElement = document.querySelector<HTMLElement>('#path')!
 const tableElement = document.querySelector<HTMLElement>('#table')!
 const historyElement = document.querySelector<HTMLElement>('#history')!
@@ -954,6 +1040,9 @@ attachGraphFilter(filterElement, engine, {
 attachGraphDetails(detailsElement, engine)
 attachGraphHiddenNote(noteElement, engine)
 attachGraphStylePicker(pickerElement, engine, {
+  fields: [{ label: 'Team', nodeValue: (node) => node.data?.team }]
+})
+attachGraphGroupPicker(groupElement, engine, {
   fields: [{ label: 'Team', nodeValue: (node) => node.data?.team }]
 })
 attachGraphPathFinder(pathElement, engine)
