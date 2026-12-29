@@ -745,6 +745,49 @@ type GraphFilterRange = readonly [
 // GraphFilterRanges
 type GraphFilterRanges = Readonly<Record<string, GraphFilterRange>>;
 
+// GraphGrid @experimental
+const GraphGrid: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    color: {
+        type: StringConstructor;
+    };
+    opacity: {
+        type: NumberConstructor;
+    };
+    pattern: {
+        type: PropType<GraphGridOptions["pattern"]>;
+    };
+    size: {
+        type: PropType<GraphGridOptions["size"]>;
+    };
+    thickness: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    color: {
+        type: StringConstructor;
+    };
+    opacity: {
+        type: NumberConstructor;
+    };
+    pattern: {
+        type: PropType<GraphGridOptions["pattern"]>;
+    };
+    size: {
+        type: PropType<GraphGridOptions["size"]>;
+    };
+    thickness: {
+        type: NumberConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
 // GraphHiddenItems
 type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
@@ -922,6 +965,7 @@ interface GraphImageExportOptions {
     readonly padding?: number;
     readonly backgroundColor?: string;
     readonly layers?: 'all' | 'none' | readonly string[];
+    readonly backdrop?: boolean;
     readonly assets?: 'error' | 'fallback';
     readonly maxDimension?: number;
     readonly maxPixels?: number;
@@ -1819,7 +1863,7 @@ interface GraphSvgExport {
 }
 
 // GraphSvgExportOptions
-interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
+interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backdrop' | 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
     readonly scale?: 'fit' | number;
     readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
     readonly maxElements?: number;

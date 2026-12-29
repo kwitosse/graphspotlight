@@ -166,6 +166,7 @@ class SlimCanvasGraphRenderer<NodeData = unknown, EdgeData = unknown> implements
     addLayer(layer: GraphLayer<NodeData, EdgeData>, options?: {
         readonly enabled?: boolean;
     }): GraphLayerHandle;
+    setBackdrop(backdrop: GraphBackdrop | null): void;
     setInvalidationHandler(handler: (() => void) | null): void;
     invalidateLabels(): void;
     mount(container: HTMLElement): void;

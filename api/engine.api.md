@@ -857,6 +857,21 @@ interface GraphFollowNewNodesOptions {
     readonly maxZoom?: number;
 }
 
+// GraphGridHandle
+interface GraphGridHandle {
+    (): void;
+    update(options: GraphGridOptions): void;
+}
+
+// GraphGridOptions
+interface GraphGridOptions {
+    readonly pattern?: 'dots' | 'lines';
+    readonly size?: Readonly<Point> | number;
+    readonly color?: string;
+    readonly opacity?: number;
+    readonly thickness?: number;
+}
+
 // GraphGroupBackgroundOptions
 interface GraphGroupBackgroundOptions {
     readonly padding?: number;
@@ -2397,6 +2412,9 @@ function attachGraphDetails<NodeData, EdgeData>(element: HTMLElement, engine: Gr
 
 // attachGraphFilter
 function attachGraphFilter<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphFilterOptions<NodeData, EdgeData>): GraphFilterHandle<NodeData, EdgeData>;
+
+// attachGraphGrid
+function attachGraphGrid<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, options?: GraphGridOptions): GraphGridHandle;
 
 // attachGraphHiddenNote
 function attachGraphHiddenNote<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphHiddenNoteOptions): GraphHiddenNoteHandle;

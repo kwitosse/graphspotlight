@@ -131,6 +131,14 @@ type GraphFilterRange = readonly [
 // GraphFilterRanges
 type GraphFilterRanges = Readonly<Record<string, GraphFilterRange>>;
 
+// GraphGrid @experimental
+const GraphGrid: Component<GraphGridProps>;
+
+// GraphGridProps @experimental
+interface GraphGridProps extends GraphGridOptions {
+    readonly engine?: GraphEngine<any, any> | null;
+}
+
 // GraphHandle @experimental
 interface GraphHandle {
     getEngine(): GraphEngine<any, any> | null;
@@ -232,6 +240,7 @@ interface GraphImageExportOptions {
     readonly padding?: number;
     readonly backgroundColor?: string;
     readonly layers?: 'all' | 'none' | readonly string[];
+    readonly backdrop?: boolean;
     readonly assets?: 'error' | 'fallback';
     readonly maxDimension?: number;
     readonly maxPixels?: number;
@@ -715,7 +724,7 @@ interface GraphSvgExport {
 }
 
 // GraphSvgExportOptions
-interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
+interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backdrop' | 'backgroundColor' | 'edgeIds' | 'layers' | 'maxDimension' | 'maxPixels' | 'nodeIds' | 'padding' | 'scope'> {
     readonly scale?: 'fit' | number;
     readonly unsupportedVisuals?: 'error' | 'omit' | 'raster';
     readonly maxElements?: number;
