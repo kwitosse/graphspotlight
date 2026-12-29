@@ -473,7 +473,9 @@ function createGrouping<NodeData, EdgeData>(
       })
     },
     ungroup(groupId) {
-      const { [groupId]: _name, ...names } = choice.names
+      const names = Object.fromEntries(
+        Object.entries(choice.names).filter(([id]) => id !== groupId)
+      )
       const isOwn = choice.ownGroups.some(({ id }) => id === groupId)
       change({
         ...choice,
