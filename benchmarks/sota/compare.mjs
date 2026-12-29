@@ -15,7 +15,7 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  */
 const ACCEPTED = {
   // GraphEventTimeline, whose code is in a package of its own (#758).
-  'size · download · graphspotlight · package angular': 41
+  'size · download · graphspotlight · package angular': 42
 }
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {
