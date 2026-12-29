@@ -811,7 +811,7 @@ for (const [file, id, title, description, search] of [
     'loading',
     'Show that a large graph is on its way',
     'Show an indicator while the first layout runs.',
-    'GraphLoading React loading spinner progress indicator busy first layout wait large graph empty blank delayMs'
+    'GraphLoading React loading spinner progress indicator busy first layout wait large graph empty blank delayMs cancelAfterMs cancel stop slow layout button'
   ],
   [
     'engine-popover.ts',
@@ -2363,6 +2363,21 @@ targets.push({
     search:
       'createMapAdapter MapHost other map engine Mapbox deck.gl Google Maps OpenLayers own map geographic overlay',
     test: 'own-map.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/leaflet-graph.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'leaflet-map--draw-on-leaflet',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Draw a graph on Leaflet',
+    description:
+      'Put nodes and lines on a Leaflet map that your app already has.',
+    search:
+      'createLeafletAdapter Leaflet OpenStreetMap tiles map geographic overlay react-leaflet Karte',
+    test: 'leaflet-map.spec.ts'
   })
 })
 targets.push({

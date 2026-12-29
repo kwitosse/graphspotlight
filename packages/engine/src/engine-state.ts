@@ -57,7 +57,8 @@ import type {
   LayoutEdgeRoute,
   LayoutResult,
   LayoutGeometrySnapshot,
-  ResolvedObstacleRouterOptions
+  ResolvedObstacleRouterOptions,
+  LayoutNodePosition
 } from '@graphspotlight/layouts'
 import { RenderRecordCache } from './render-record-cache.js'
 import type { RenderSnapshotCache } from './engine-render-snapshot.js'
@@ -281,8 +282,8 @@ export class EngineState<NodeData, EdgeData> {
   /** The layout artifacts without the routes that do not fit this view. */
   shownArtifacts: GraphLayoutArtifacts | null = null
 
-  /** Where the names of circles and trees have room, see `outward` in a layout. */
-  outward: ReadonlyMap<string, number> = new Map()
+  /** Nodes with an `outward` angle or a `nodeSize` from their layout. */
+  arranged: ReadonlyMap<string, LayoutNodePosition> = new Map()
 
   layoutGeometry: LayoutGeometrySnapshot | null = null
   /** The current geometry, if a layout and not the application asked for it. */

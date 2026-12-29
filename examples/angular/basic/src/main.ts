@@ -523,6 +523,7 @@ class Example {
     const loading = outlet.createComponent(GraphLoadingComponent)
     loading.setInput('engine', engine)
     loading.setInput('delayMs', 500)
+    loading.setInput('cancelAfterMs', 5_000)
     loading.setInput('labels', { loading: 'Arranging the services' })
     const note = outlet.createComponent(GraphHiddenNoteComponent)
     note.setInput('engine', engine)
@@ -659,7 +660,7 @@ class Example {
         } entry`,
         `${focus.steps()} steps ${focus.direction()} ways, ${focus.others()} others`,
         focus.nodeId() === null && !focus.fitToView() && 'no focus yet',
-        `${wait.labels()?.loading} after ${wait.delayMs()} ms`,
+        `${wait.labels()?.loading} after ${wait.delayMs()} ms, with a way out after ${wait.cancelAfterMs()} ms`,
         bubble.nodeId() === null &&
           bubble.edgeId() === null &&
           bubble.header() &&

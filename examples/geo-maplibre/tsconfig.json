@@ -15,6 +15,9 @@
       "@graphspotlight/adapter-maplibre/map": [
         "../../packages/adapter-maplibre/dist/map.d.ts"
       ],
+      "@graphspotlight/adapter-maplibre/leaflet": [
+        "../../packages/adapter-maplibre/dist/leaflet.d.ts"
+      ],
       "@graphspotlight/adapter-maplibre/maplibre": [
         "../../packages/adapter-maplibre/dist/maplibre.d.ts"
       ],

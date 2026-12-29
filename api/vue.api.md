@@ -1053,6 +1053,9 @@ type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
 
 // GraphLoading @experimental
 const GraphLoading: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    cancelAfterMs: {
+        type: NumberConstructor;
+    };
     delayMs: {
         type: NumberConstructor;
     };
@@ -1065,6 +1068,9 @@ const GraphLoading: import("vue").DefineComponent<import("vue").ExtractPropTypes
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    cancelAfterMs: {
+        type: NumberConstructor;
+    };
     delayMs: {
         type: NumberConstructor;
     };

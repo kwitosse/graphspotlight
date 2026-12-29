@@ -390,6 +390,8 @@ export type {
   DendrogramLayoutOptions,
   FishboneLayoutOptions
 } from './arrangements/trees.js'
+export { createOrganicLayout } from './arrangements/organic.js'
+export type { OrganicLayoutOptions } from './arrangements/organic.js'
 export { createOrgChartLayout } from './arrangements/org-chart.js'
 export type {
   OrgChartLayoutOptions,
@@ -403,6 +405,16 @@ export type {
   ClusterLayoutOptions,
   TreemapLayoutOptions
 } from './arrangements/groups.js'
+export { createSankeyLayout } from './arrangements/flows.js'
+export type {
+  FlowArc,
+  FlowBand,
+  FlowLayout,
+  FlowRibbon,
+  SankeyLayoutOptions
+} from './arrangements/flows.js'
+export { createChordLayout } from './arrangements/chords.js'
+export type { ChordLayoutOptions } from './arrangements/chords.js'
 export {
   createStressLayout,
   createForceAtlasLayout

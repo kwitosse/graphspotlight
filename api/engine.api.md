@@ -151,6 +151,19 @@ interface EdgeAppearance {
 // EdgeStyleRule
 type EdgeStyleRule<Data = unknown> = GraphStyleRule<GraphEdge<Data>, EdgeAppearance>;
 
+// FlowVisualOptions
+interface FlowVisualOptions<EdgeData = unknown> {
+    readonly layout: Pick<FlowLayout, 'getArcs' | 'getFlows'>;
+    readonly color?: 'edge' | 'source' | 'target' | ((edge: RenderEdge<EdgeData>) => string);
+    readonly opacity?: number;
+}
+
+// FlowVisuals
+interface FlowVisuals<EdgeData = unknown> {
+    readonly node: (node: RenderNode) => CanvasNodeVisual<never, never> | null;
+    readonly edge: (edge: RenderEdge<EdgeData>, snapshot: RenderSnapshot<unknown, EdgeData>) => CanvasEdgeVisual<never, never> | null;
+}
+
 // GRAPHORA_CLUSTER_ATTRIBUTE
 const GRAPHORA_CLUSTER_ATTRIBUTE = "graphora:cluster";
 
@@ -1128,12 +1141,14 @@ interface GraphLoadingHandle {
 // GraphLoadingOptions
 interface GraphLoadingOptions {
     readonly delayMs?: number;
+    readonly cancelAfterMs?: number;
     readonly labels?: GraphLoadingTexts;
 }
 
 // GraphLoadingTexts
 interface GraphLoadingTexts {
     readonly loading?: string;
+    readonly cancel?: string;
 }
 
 // GraphMenuEntry
@@ -2435,6 +2450,9 @@ function createCollapseState(input?: CollapseStateInput): CollapseState;
 
 // createCollapsedGraph
 function createCollapsedGraph<NodeData = unknown, EdgeData = unknown>(snapshot: GraphSnapshot<NodeData, EdgeData>, options: CollapsedGraphOptions<NodeData, EdgeData>): RawGraph<NodeData, EdgeData>;
+
+// createFlowVisuals
+function createFlowVisuals<EdgeData = unknown>(options: FlowVisualOptions<EdgeData>): FlowVisuals<EdgeData>;
 
 // createGraphDiagnostics
 function createGraphDiagnostics(engine: GraphDiagnosticsHost, options?: GraphDiagnosticsOptions): GraphDiagnostics;

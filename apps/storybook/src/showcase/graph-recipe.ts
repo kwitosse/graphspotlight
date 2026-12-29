@@ -325,6 +325,17 @@ export const layouts = {
       linkDistance: width + 40
     })
   },
+  organic: {
+    group: 'Networks and groups',
+    label: 'Teams together',
+    create: 'createOrganicLayout',
+    options: ({ below, width }) => ({
+      together: 'team',
+      nodeGap: below,
+      linkDistance: width + 40
+    }),
+    fields: ['team']
+  },
   clusters: {
     group: 'Networks and groups',
     label: 'Clusters',

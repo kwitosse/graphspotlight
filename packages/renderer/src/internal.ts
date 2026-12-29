@@ -33,6 +33,7 @@ export {
 export {
   createEdgeShaper,
   isZoomDependentEdge,
+  renderNodesByKey,
   selfLoopExtents
 } from './edge-geometry.js'
 export { edgeAnchorInView } from './item-anchor.js'

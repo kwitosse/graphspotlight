@@ -15,9 +15,14 @@ import type {
   LayoutInput,
   LayoutNodeGeometry,
   LayoutResult,
-  LayoutRunContext
+  LayoutRunContext,
+  LayoutSize
 } from '../types.js'
-import { boundsFromGeometryBoxes, freezeLayoutResult } from '../utils.js'
+import {
+  boundsFromGeometryBoxes,
+  boundsFromPoints,
+  freezeLayoutResult
+} from '../utils.js'
 
 /**
  * A value of each node: the name of a field in its data, or a function. With a
@@ -97,6 +102,10 @@ export interface Draft<N, E> {
   readonly nodes: readonly GraphNode<N>[]
   /** All edges between two different nodes. */
   readonly links: readonly Link<E>[]
+  /** Sizes and paddings, for layouts that line up the nodes without padding. */
+  readonly boxes: readonly LayoutNodeGeometry[]
+  /** All edges that lead from a node back to itself. */
+  readonly loops: readonly Link<E>[]
   /** Sizes with padding. */
   readonly width: Float64Array
   readonly height: Float64Array
@@ -104,6 +113,10 @@ export interface Draft<N, E> {
   readonly y: Float64Array
   /** The way out of the picture as an angle, for nodes at its border. */
   readonly outward: Map<number, number>
+  /** Sizes that the layout gives to nodes instead of taking theirs. */
+  readonly sizes: Map<number, LayoutSize>
+  /** Makes the picture at least large enough for this box. */
+  cover(left: number, top: number, width: number, height: number): void
   /** Adds an area, in the same coordinates as `x` and `y`. */
   region(region: LayoutRegion): void
   /** Bends an edge. The points include both ends. Ignored unless requested. */
@@ -117,6 +130,9 @@ export interface Draft<N, E> {
 const DEFAULT_SIZE = 40
 /** How long a layout may work before the page gets a turn. */
 const TURN_MS = 12
+
+type Box = [left: number, top: number, width: number, height: number]
+const NO_PADDING = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 })
 
 interface ArrangementSettings {
   readonly name: string
@@ -156,19 +172,23 @@ function prepare<N, E>(
   const byKey = new Map(nodes.map(({ key }, index) => [key, index]))
   let byId: Map<string, number> | undefined
   const links: Link<E>[] = []
+  const loops: Link<E>[] = []
   for (const edge of edges) {
     const source = byKey.get(edge.sourceKey)
     const target = byKey.get(edge.targetKey)
-    if (source !== undefined && target !== undefined && source !== target)
-      links.push({ source, target, edge })
+    if (source !== undefined && target !== undefined)
+      (source === target ? loops : links).push({ source, target, edge })
   }
   const regions: LayoutRegion[] = []
   const paths: { link: Link<E>; points: Point[] }[] = []
+  const covered: Box[] = []
   const wantsRoutes =
     routes === true && (request?.edgeRoutes ?? 'ignore') !== 'ignore'
   const draft: Draft<N, E> = {
     nodes,
     links,
+    boxes,
+    loops,
     width: Float64Array.from(
       boxes,
       ({ size, padding }) => size.width + padding.left + padding.right
@@ -180,6 +200,8 @@ function prepare<N, E>(
     x: new Float64Array(nodes.length),
     y: new Float64Array(nodes.length),
     outward: new Map(),
+    sizes: new Map(),
+    cover: (...box) => void covered.push(box),
     region: (region) => void regions.push(region),
     route: (link, points) => {
       if (wantsRoutes) paths.push({ link, points })
@@ -190,19 +212,30 @@ function prepare<N, E>(
       return byId.get(String(id)) ?? -1
     }
   }
-  return { draft, boxes, geometry, regions, paths }
+  return { draft, boxes, geometry, regions, paths, covered }
 }
 
 function finish<N, E>(
   { name, options, keepsOrigin }: ArrangementSettings,
-  { draft, boxes, geometry, regions, paths }: ReturnType<typeof prepare<N, E>>
-): { result: LayoutResult; regions: readonly LayoutRegion[] } {
+  {
+    draft,
+    boxes,
+    geometry,
+    regions,
+    paths,
+    covered
+  }: ReturnType<typeof prepare<N, E>>
+): {
+  result: LayoutResult
+  regions: readonly LayoutRegion[]
+  moved: Point
+} {
   const { nodes, width, height, x, y, wantsRoutes } = draft
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
   let maxY = -Infinity
-  const cover = (left: number, top: number, w: number, h: number) => {
+  const cover = (...[left, top, w, h]: Box) => {
     minX = Math.min(minX, left)
     minY = Math.min(minY, top)
     maxX = Math.max(maxX, left + w)
@@ -218,13 +251,17 @@ function finish<N, E>(
   )
   for (const region of regions)
     cover(region.x, region.y, region.width, region.height)
+  for (const box of covered) cover(...box)
   if (nodes.length > 0 && !Number.isFinite(minX + minY + maxX + maxY))
     throw new RangeError(`The ${name} layout needs finite numbers.`)
   const { center = { x: 0, y: 0 } } = options
   const moveX = keepsOrigin ? center.x : center.x - (minX + maxX) / 2
   const moveY = keepsOrigin ? center.y : center.y - (minY + maxY) / 2
   const placed = nodes.map(({ id, key }, index) => {
-    const { size, padding } = boxes[index]!
+    const nodeSize = draft.sizes.get(index)
+    const { size, padding } = nodeSize
+      ? { size: nodeSize, padding: NO_PADDING }
+      : boxes[index]!
     return {
       id,
       key,
@@ -237,11 +274,27 @@ function finish<N, E>(
       }
     }
   })
-  const result = freezeLayoutResult(
+  const arranged = freezeLayoutResult(
     placed,
-    boundsFromGeometryBoxes(placed),
+    covered.length === 0
+      ? boundsFromGeometryBoxes(placed)
+      : boundsFromPoints([
+          { x: minX + moveX, y: minY + moveY },
+          { x: maxX + moveX, y: maxY + moveY }
+        ]),
     geometry?.provenance
   )
+  const result =
+    draft.sizes.size === 0
+      ? arranged
+      : Object.freeze({
+          ...arranged,
+          positions: Object.freeze(
+            arranged.positions.map((node, index) =>
+              Object.freeze({ ...node, nodeSize: draft.sizes.get(index) })
+            )
+          )
+        })
   const routes = paths.map(({ link, points }): LayoutEdgeRoute =>
     Object.freeze({
       id: link.edge.id,
@@ -269,6 +322,7 @@ function finish<N, E>(
           })
         })
       : result,
+    moved: { x: moveX, y: moveY },
     regions: Object.freeze(
       regions
         .sort((a, b) => a.depth - b.depth)
@@ -311,7 +365,8 @@ function describe(settings: ArrangementSettings) {
 /** Builds a layout around a function that writes positions. */
 export function arrangement<N, E>(
   given: ArrangementSettings,
-  place: (draft: Draft<N, E>) => void
+  /** Returns what else to do once the picture has moved to its center. */
+  place: (draft: Draft<N, E>) => void | ((moved: Point) => void)
 ): RegionLayout<N, E> {
   const { settings, ...shared } = describe(given)
   let regions: readonly LayoutRegion[] = Object.freeze([])
@@ -320,9 +375,10 @@ export function arrangement<N, E>(
     getRegions: () => regions,
     run(snapshot: LayoutInput<N, E>, context?: LayoutRunContext) {
       const work = prepare(settings, snapshot, context)
-      if (work.draft.nodes.length > 0) place(work.draft)
+      const last = work.draft.nodes.length > 0 ? place(work.draft) : undefined
       const done = finish(settings, work)
       regions = done.regions
+      last?.(done.moved)
       return done.result
     }
   })

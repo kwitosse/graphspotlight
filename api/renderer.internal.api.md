@@ -398,6 +398,11 @@ function rememberLabelTokens<T extends LabelStyleInput>(tokens: T): T;
 // renderColorScheme
 function renderColorScheme(theme: Pick<ResolvedTheme, 'backgroundColor' | 'label'>): RenderColorScheme;
 
+// renderNodesByKey
+function renderNodesByKey<NodeData>(nodes: readonly RenderNode<NodeData>[]): {
+    get(key: string): RenderNode<NodeData> | undefined;
+};
+
 // replaceRecords @hidden
 function replaceRecords<T extends object>(records: readonly T[], replacements: ReadonlyMap<number, T>): readonly T[];
 
