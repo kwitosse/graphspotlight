@@ -18,9 +18,10 @@ const ACCEPTED = {
   'size · download · graphspotlight · package analytics': 71,
   // Four controls: open neighbors, group nodes, ask questions and compare two
   // versions (#753 to #756). Most of their code loads when they are used.
+  // Angular and Vue also grow by components that draw edges and stand on them.
   'size · download · graphspotlight · package engine': 440,
-  'size · download · graphspotlight · package angular': 40,
-  'size · download · graphspotlight · package vue': 32
+  'size · download · graphspotlight · package angular': 43,
+  'size · download · graphspotlight · package vue': 33
 }
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {
