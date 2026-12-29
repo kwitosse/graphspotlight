@@ -52,6 +52,7 @@ export {
   GraphDescription,
   GraphDetails,
   GraphExpand,
+  GraphMergedEdges,
   GraphFilter,
   GraphGrid,
   GraphHiddenNote,
@@ -81,7 +82,9 @@ export type {
   GraphDescriptionProps,
   GraphDetailsProps,
   GraphExpandProps,
+  GraphMergedEdgesProps,
   GraphExpandRef,
+  GraphMergedEdgesRef,
   GraphFilterProps,
   GraphGridProps,
   GraphHiddenNoteProps,
@@ -115,6 +118,8 @@ export type { SkippedEdge } from '@graphspotlight/core'
 export {
   bridgeHiddenNodes,
   getExpandMenuItems,
+  getMergeMenuItems,
+  getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems
 } from '@graphspotlight/engine'
@@ -133,6 +138,11 @@ export type {
   GraphItemIds,
   GraphMenuTarget,
   GraphNeighborRequest,
+  GraphMergedEdge,
+  GraphMergeMenuTexts,
+  GraphSelectField,
+  GraphSelectMenuOptions,
+  GraphSelectMenuTexts,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
   GraphNeighbors,

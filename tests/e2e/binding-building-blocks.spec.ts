@@ -630,6 +630,33 @@ for (const framework of ['vue', 'svelte', 'angular'])
   })
 
 for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} draws several edges as one line`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Payments between accounts', { exact: true })
+    const opened = page.getByLabel('Opened lines')
+    await expect(opened).toHaveText('0')
+    await page.getByRole('button', { name: 'Show each payment' }).click()
+    await expect(opened).toHaveText('1')
+    // The menu of the background merges them again, and selects all nodes.
+    await graph.locator('canvas').click({
+      button: 'right',
+      position: { x: 20, y: 20 }
+    })
+    await expect(
+      page.getByRole('menuitem', { name: 'Select all' })
+    ).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Merge open lines again' }).click()
+    await expect(opened).toHaveText('0')
+    await page.getByRole('button', { name: 'Show each payment' }).click()
+    await expect(opened).toHaveText('1')
+    await page.getByRole('button', { name: 'Merge payments' }).click()
+    await expect(opened).toHaveText('0')
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} groups by a field and by selection`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))

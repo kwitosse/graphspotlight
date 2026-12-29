@@ -216,6 +216,7 @@ export {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphMergedEdgesComponent,
   GraphGridComponent,
   GraphGroupPickerComponent,
   GraphNeighborhoodComponent,
@@ -232,7 +233,9 @@ export {
   bridgeHiddenNodes,
   getExpandMenuItems,
   getGroupMenuItems,
-  getHideMenuItems
+  getHideMenuItems,
+  getMergeMenuItems,
+  getSelectMenuItems
 } from '@graphspotlight/engine'
 export type {
   GraphExpandTexts,
@@ -250,6 +253,11 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphMergedEdge,
+  GraphMergeMenuTexts,
+  GraphSelectField,
+  GraphSelectMenuOptions,
+  GraphSelectMenuTexts,
   GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,

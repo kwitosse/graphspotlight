@@ -131,6 +131,23 @@ export function selectItem<N, E>(
     })
 }
 
+/**
+ * How the graph around a menu or a toolbar takes over a selection. Their entries
+ * are plain functions, so they find it here.
+ */
+export const selectionReports = new WeakMap<
+  object,
+  NonNullable<GraphItemControlOptions['onSelectionChange']>
+>()
+
+/** The components pass their report on with the options. */
+export function keepSelectionReport(
+  engine: object,
+  { onSelectionChange }: GraphItemControlOptions
+): void {
+  if (onSelectionChange) selectionReports.set(engine, onSelectionChange)
+}
+
 /** Moves the camera to an item and zooms in to at least `zoom`. */
 export function showItem<N, E>(
   engine: GraphEngine<N, E>,

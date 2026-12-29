@@ -39,6 +39,7 @@ import type {
   GraphLoadingOptions,
   GraphMenuTarget,
   GraphNeighborhoodFocus,
+  GraphMergedEdgesOptions,
   GraphNeighborhoodOptions,
   GraphNodeContent,
   GraphChangeSet,
@@ -721,6 +722,30 @@ export interface GraphEdgeLineProps extends GraphEdgeLineOptions<any> {
   readonly children?: Snippet<[GraphEdgeLineItem<any>]>
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null
+}
+
+/** @experimental */
+export interface GraphMergedEdgesProps extends Omit<
+  GraphMergedEdgesOptions<any>,
+  'onOpenedChange' | 'onError'
+> {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** The ids of the open lines after each change. */
+  readonly onopenedChange?: (edgeIds: readonly GraphId[]) => void
+}
+
+/**
+ * What `bind:this` on a `GraphMergedEdges` gives.
+ *
+ * @experimental
+ */
+export interface GraphMergedEdgesExports {
+  /** Shows each edge of a line. Takes the id of the line or of an edge in it. */
+  open(edgeId: GraphId): void
+  /** Draws the edges as one line again. Without an id, all of them. */
+  close(edgeId?: GraphId): void
+  getOpened(): readonly GraphId[]
 }
 
 /** @experimental */

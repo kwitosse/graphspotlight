@@ -37,6 +37,10 @@ import { PaperMap, PaperMapInGerman } from './recipes/style-picker'
 import stylePickerSource from './recipes/style-picker?raw'
 import { CompanyInGerman, CompanyInGroups } from './recipes/group-picker'
 import groupPickerSource from './recipes/group-picker?raw'
+import { MergedPayments, PaymentsInGerman } from './recipes/merged-edges'
+import mergedEdgesSource from './recipes/merged-edges?raw'
+import { mountCalls } from './recipes/engine-merged-edges'
+import engineMergedEdgesSource from './recipes/engine-merged-edges?raw'
 import { mountGarden } from './recipes/engine-group-picker'
 import engineGroupPickerSource from './recipes/engine-group-picker?raw'
 import { mountLakes } from './recipes/engine-narrow-down'
@@ -450,6 +454,67 @@ export const GroupPickerWithoutReact = {
         </button>{' '}
         <output aria-label="Last change">{state}</output>
         <Source source={engineGroupPickerSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const MergedEdges = {
+  name: 'Many edges as one line',
+  render: () => (
+    <Chrome>
+      <h1>Many edges as one line</h1>
+      <p>
+        145 payments between eight accounts. A double click on a line shows each
+        of them, and a click lists them. A right click also selects everything
+        of the same kind or country. The accounts are invented.
+      </p>
+      <MergedPayments />
+      <h2>Your own texts, opened from outside</h2>
+      <p>In German.</p>
+      <PaymentsInGerman />
+      <Source source={mergedEdgesSource} />
+    </Chrome>
+  )
+}
+
+export const MergedEdgesWithoutReact = {
+  name: 'Many edges as one line without React',
+  render: function MergedEdgesWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const calls = useRef<ReturnType<typeof mountCalls>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountCalls(surface.current!, setState)
+      calls.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Many edges as one line without React</h1>
+        <p>
+          The engine keeps every edge. The control only changes what the graph
+          shows.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Calls"
+          tabIndex={0}
+          style={{ position: 'relative', height: 460 }}
+        />
+        <button onClick={() => calls.current?.openCart()}>
+          Show the calls to the cart
+        </button>{' '}
+        <button onClick={() => calls.current?.close()}>Merge them again</button>{' '}
+        <button onClick={() => calls.current?.byResult()}>
+          Separate failed calls
+        </button>{' '}
+        <button onClick={() => calls.current?.quiet()}>
+          Only lines for ten calls or more
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineMergedEdgesSource} />
       </Chrome>
     )
   }

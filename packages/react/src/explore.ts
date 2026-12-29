@@ -12,6 +12,7 @@ import {
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
+  attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
   attachGraphPathFinder,
@@ -46,6 +47,8 @@ import {
   type GraphMenuEntry as EngineMenuEntry,
   type GraphMenuItem as EngineMenuItem,
   type GraphMenuTarget,
+  type GraphMergedEdgesHandle,
+  type GraphMergedEdgesOptions,
   type GraphNeighborhoodOptions,
   type GraphPathFinderHandle,
   type GraphNotesHandle,
@@ -753,6 +756,61 @@ export function GraphGrid<NodeData = unknown, EdgeData = unknown>({
   )
   return null
 }
+
+export interface GraphMergedEdgesProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphMergedEdgesOptions<EdgeData>, 'onError'> {
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+}
+
+export interface GraphMergedEdgesRef {
+  /** Shows each edge of a line. Takes the id of the line or of an edge in it. */
+  open(edgeId: GraphId): void
+  /** Draws the edges as one line again. Without an id, all of them. */
+  close(edgeId?: GraphId): void
+  getOpened(): readonly GraphId[]
+}
+
+export type GraphMergedEdgesComponent = <
+  NodeData = unknown,
+  EdgeData = unknown
+>(
+  props: GraphMergedEdgesProps<NodeData, EdgeData> &
+    React.RefAttributes<GraphMergedEdgesRef>
+) => React.ReactElement | null
+
+function GraphMergedEdgesInner<NodeData, EdgeData>(
+  { view, ...options }: GraphMergedEdgesProps<NodeData, EdgeData>,
+  ref: React.ForwardedRef<GraphMergedEdgesRef>
+): null {
+  const handle = useControl<
+    NodeData,
+    EdgeData,
+    GraphMergedEdgesOptions<EdgeData>,
+    GraphMergedEdgesHandle<EdgeData>
+  >(view, options, attachGraphMergedEdges)
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      open: (edgeId) => handle.current?.open(edgeId),
+      close: (edgeId) => handle.current?.close(edgeId),
+      getOpened: () => handle.current?.getOpened() ?? []
+    }),
+    []
+  )
+  return null
+}
+
+/**
+ * Draws all edges in one direction between the same two nodes as one line that
+ * gets wider with their number. A double click shows each of them. Your graph
+ * stays as it is. Put it inside `Graph`. Works with every renderer.
+ */
+export const GraphMergedEdges = /* @__PURE__ */ React.forwardRef(
+  GraphMergedEdgesInner
+) as GraphMergedEdgesComponent
 
 export interface GraphPathFinderProps<
   NodeData = unknown,

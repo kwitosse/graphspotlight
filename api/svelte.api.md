@@ -532,7 +532,7 @@ interface GraphHistoryExports {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryProps @experimental
 interface GraphHistoryProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHistoryOptions, 'onError' | 'onHistoryChange' | keyof GraphItemControlOptions> {
@@ -710,6 +710,38 @@ type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeDat
     readonly position: WorldPoint;
     readonly type: 'canvas';
 };
+
+// GraphMergeMenuTexts
+interface GraphMergeMenuTexts {
+    readonly open?: (count: number) => string;
+    readonly close?: string;
+    readonly closeAll?: string;
+}
+
+// GraphMergedEdge
+interface GraphMergedEdge<EdgeData = unknown> {
+    readonly id: string;
+    readonly edges: readonly GraphEdge<EdgeData>[];
+    readonly amount: number;
+    readonly value?: boolean | number | string;
+    readonly isOpen: boolean;
+}
+
+// GraphMergedEdges @experimental
+const GraphMergedEdges: Component<GraphMergedEdgesProps, GraphMergedEdgesExports>;
+
+// GraphMergedEdgesExports @experimental
+interface GraphMergedEdgesExports {
+    open(edgeId: GraphId): void;
+    close(edgeId?: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
+
+// GraphMergedEdgesProps @experimental
+interface GraphMergedEdgesProps extends Omit<GraphMergedEdgesOptions<any>, 'onError' | 'onOpenedChange'> {
+    readonly engine?: GraphEngine<any, any> | null;
+    readonly onopenedChange?: (edgeIds: readonly GraphId[]) => void;
+}
 
 // GraphMinimap @experimental
 const GraphMinimap: Component<GraphMinimapProps>;
@@ -1124,6 +1156,23 @@ interface GraphSearchProps extends Omit<GraphPanelProps, 'children' | 'position'
     readonly onresult?: (item: GraphItem<any, any>) => void;
 }
 
+// GraphSelectField
+type GraphSelectField<NodeData = unknown, EdgeData = unknown> = GraphPatternField<NodeData, EdgeData>;
+
+// GraphSelectMenuOptions
+interface GraphSelectMenuOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly fields?: readonly GraphSelectField<NodeData, EdgeData>[];
+    readonly labels?: GraphSelectMenuTexts;
+}
+
+// GraphSelectMenuTexts
+interface GraphSelectMenuTexts {
+    readonly similar?: (count: number, field: string, value: string | null) => string;
+    readonly neighbors?: string;
+    readonly all?: string;
+    readonly invert?: string;
+}
+
 // GraphStyleChoice
 interface GraphStyleChoice {
     readonly colorBy: string | null;
@@ -1433,6 +1482,12 @@ function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
+
+// getMergeMenuItems
+function getMergeMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphMergeMenuTexts): readonly GraphMenuItem[];
+
+// getSelectMenuItems
+function getSelectMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fields, labels }?: GraphSelectMenuOptions<NodeData, EdgeData>): readonly GraphMenuItem[];
 ```
 
 ## Used by the exports, but not exported

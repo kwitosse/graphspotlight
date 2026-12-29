@@ -35,6 +35,7 @@ import {
 import type { GraphViewGrouping } from './grouped-view.js'
 import type { GraphViewProjection } from './projection.js'
 import type { GraphViewEdgeAggregation } from './edge-aggregation.js'
+import type { EdgeMerging } from './merged-edges.js'
 import type {
   GraphId,
   GraphSnapshot,
@@ -238,6 +239,13 @@ export const setViewEdgeAggregation = <NodeData, EdgeData>(
     (view, source) => view.setEdgeAggregation(source, aggregation),
     'stop'
   )
+
+/** Draws edges between the same two nodes as one line, or stops doing so. */
+export const setEdgeMerging = <NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  merging: EdgeMerging<EdgeData> | undefined
+): GraphViewRefreshResult<NodeData, EdgeData> =>
+  changeView(runtime, (view, source) => view.setEdgeMerging(source, merging))
 
 export function setSyntheticNodePositions<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,

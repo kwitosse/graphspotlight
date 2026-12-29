@@ -1440,7 +1440,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1664,6 +1664,89 @@ type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeDat
     readonly position: WorldPoint;
     readonly type: 'canvas';
 };
+
+// GraphMergeMenuTexts
+interface GraphMergeMenuTexts {
+    readonly open?: (count: number) => string;
+    readonly close?: string;
+    readonly closeAll?: string;
+}
+
+// GraphMergedEdge
+interface GraphMergedEdge<EdgeData = unknown> {
+    readonly id: string;
+    readonly edges: readonly GraphEdge<EdgeData>[];
+    readonly amount: number;
+    readonly value?: boolean | number | string;
+    readonly isOpen: boolean;
+}
+
+// GraphMergedEdgesComponent @experimental
+class GraphMergedEdgesComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly by: import("@angular/core").InputSignal<((edge: import("@graphspotlight/core").GraphEdge<any>) => boolean | number | string | null | undefined) | undefined>;
+    readonly amount: import("@angular/core").InputSignal<((edge: import("@graphspotlight/core").GraphEdge<any>) => number | null | undefined) | undefined>;
+    readonly label: import("@angular/core").InputSignal<((merged: import("@graphspotlight/engine").GraphMergedEdge<any>) => string | undefined) | false | undefined>;
+    readonly data: import("@angular/core").InputSignal<((merged: import("@graphspotlight/engine").GraphMergedEdge<any>) => any) | undefined>;
+    readonly minEdges: import("@angular/core").InputSignal<number | undefined>;
+    readonly showAmount: import("@angular/core").InputSignal<boolean>;
+    readonly doubleClick: import("@angular/core").InputSignal<boolean>;
+    readonly defaultOpened: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
+    readonly openedChange: import("@angular/core").OutputEmitterRef<readonly GraphId[]>;
+    open(edgeId: GraphId): void;
+    close(edgeId?: GraphId): void;
+    getOpened(): readonly GraphId[];
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphMergedEdgesComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphMergedEdgesComponent, "graphspotlight-merged-edges", never, {
+        "amount": {
+            "alias": "amount";
+            "isSignal": true;
+            "required": false;
+        };
+        "by": {
+            "alias": "by";
+            "isSignal": true;
+            "required": false;
+        };
+        "data": {
+            "alias": "data";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultOpened": {
+            "alias": "defaultOpened";
+            "isSignal": true;
+            "required": false;
+        };
+        "doubleClick": {
+            "alias": "doubleClick";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "label": {
+            "alias": "label";
+            "isSignal": true;
+            "required": false;
+        };
+        "minEdges": {
+            "alias": "minEdges";
+            "isSignal": true;
+            "required": false;
+        };
+        "showAmount": {
+            "alias": "showAmount";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "openedChange": "openedChange";
+    }, never, never, true, never>;
+}
 
 // GraphMinimapComponent @experimental
 class GraphMinimapComponent {
@@ -2405,6 +2488,23 @@ class GraphSearchComponent {
     }, never, never, true, never>;
 }
 
+// GraphSelectField
+type GraphSelectField<NodeData = unknown, EdgeData = unknown> = GraphPatternField<NodeData, EdgeData>;
+
+// GraphSelectMenuOptions
+interface GraphSelectMenuOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly fields?: readonly GraphSelectField<NodeData, EdgeData>[];
+    readonly labels?: GraphSelectMenuTexts;
+}
+
+// GraphSelectMenuTexts
+interface GraphSelectMenuTexts {
+    readonly similar?: (count: number, field: string, value: string | null) => string;
+    readonly neighbors?: string;
+    readonly all?: string;
+    readonly invert?: string;
+}
+
 // GraphStyleChoice
 interface GraphStyleChoice {
     readonly colorBy: string | null;
@@ -2934,6 +3034,12 @@ function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
+
+// getMergeMenuItems
+function getMergeMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphMergeMenuTexts): readonly GraphMenuItem[];
+
+// getSelectMenuItems
+function getSelectMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fields, labels }?: GraphSelectMenuOptions<NodeData, EdgeData>): readonly GraphMenuItem[];
 
 // injectGraphEngine @experimental
 function injectGraphEngine(): Signal<GraphEngine | null>;

@@ -17,13 +17,15 @@ import type { GraphHiddenItems } from './hidden-items.js'
  * What a person can change while exploring. `groups` are closed groups and
  * branches, `neighbors` are opened nodes of a `GraphExpand`, `grouping` is by
  * what they grouped the nodes, `filter` also covers a legend and a timeline,
- * `focus` is a neighborhood, `changes` is the choice of a version, and
- * `analysis` is the question that a `GraphAnalysis` answers, and `pattern` is
- * what a `GraphPatternFinder` searches for.
+ * `merged` are the lines of a `GraphMergedEdges` that show each edge, `focus`
+ * is a neighborhood, `changes` is the choice of a version, `analysis` is the
+ * question that a `GraphAnalysis` answers, and `pattern` is what a
+ * `GraphPatternFinder` searches for.
  */
 export type GraphHistoryPart =
   | 'groups'
   | 'neighbors'
+  | 'merged'
   | 'grouping'
   | 'filter'
   | 'focus'
@@ -219,6 +221,15 @@ export function describeChange<N, E>(
     const ids = (opened.length > 0 ? opened : closed).map(([id]) => id)
     return list(opened.length > 0 ? 'on' : 'off', ids, node)
   }
+  if (kind === 'merged')
+    return compare(
+      before as readonly string[],
+      after as readonly string[],
+      (id) => {
+        const [, , from, to, isDirected] = JSON.parse(id) as GraphId[]
+        return `${node(from!)} ${isDirected ? '→' : '—'} ${node(to!)}`
+      }
+    )
   if (kind === 'filter' || kind === 'legend') {
     const toList = ({ hidden, ranges }: FilterPart | LegendPart) => [
       ...(Array.isArray(hidden)
@@ -318,6 +329,8 @@ export function stepName({
         : `${action === 'on' ? 'Opened' : 'Closed'} ${what('groups')}`
     case 'neighbors':
       return `${action === 'on' ? 'Opened' : 'Closed'} neighbors of ${what('nodes')}`
+    case 'merged':
+      return `${action === 'off' ? 'Merged' : 'Showed'} the edges ${count === 1 ? first : `of ${count} lines`}`
     case 'grouping':
       return action === 'change'
         ? names.length === 0

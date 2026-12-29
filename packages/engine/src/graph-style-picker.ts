@@ -405,6 +405,24 @@ export function attachPicker<NodeData, EdgeData>(
       next.every((value, index) => value === applied[index])
     )
       return
+    /** A line that stands for several edges looks like them if all agree. */
+    const sharedLook = (key: string) => {
+      const view = engine.getViewState()
+      const line =
+        view.status === 'current'
+          ? view.snapshot.mergedEdges?.get(key)
+          : undefined
+      if (!line) return undefined
+      const [first, ...others] = line.edges.map((edge) =>
+        looks.edges.get(edge.key)
+      )
+      const isShared = others.every(
+        (look) =>
+          look?.stroke === first?.stroke &&
+          look?.strokeWidth === first?.strokeWidth
+      )
+      return isShared ? first : undefined
+    }
     // The elements of groups are not in the data and keep their look.
     setControlRules(
       state,
@@ -425,7 +443,7 @@ export function attachPicker<NodeData, EdgeData>(
               {
                 id: 'graphspotlight-style-picker',
                 appearance: ({ key }) => {
-                  const edge = looks.edges.get(key)
+                  const edge = looks.edges.get(key) ?? sharedLook(key)
                   return edge && { edge }
                 }
               }

@@ -245,6 +245,22 @@ export type {
   GraphGroupingChoice,
   GraphOwnGroup
 } from './graph-grouping.js'
+export {
+  attachGraphMergedEdges,
+  getMergeMenuItems
+} from './graph-merged-edges.js'
+export type {
+  GraphMergedEdge,
+  GraphMergedEdgesHandle,
+  GraphMergedEdgesOptions,
+  GraphMergeMenuTexts
+} from './graph-merged-edges.js'
+export { getSelectMenuItems } from './select-menu.js'
+export type {
+  GraphSelectField,
+  GraphSelectMenuOptions,
+  GraphSelectMenuTexts
+} from './select-menu.js'
 export { attachGraphHiddenNote, getHideMenuItems } from './graph-hidden-note.js'
 export type {
   GraphHiddenNoteHandle,
