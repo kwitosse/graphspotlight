@@ -53,6 +53,9 @@ because the numbers may no longer support them.
 | `leak`           | Memory after 100 times create and destroy                    | None                                                                 |
 | `size`           | Download                                                     | See `../library-comparison`                                          |
 
+`node benchmarks/sota/orthogonal.mjs` compares `createOrthogonalLayout` with the
+other ways to right-angled edges. It prints tables and is not part of a run.
+
 Graphs come from `graphs.mjs` with a fixed seed: trees, layered graphs,
 scale-free, grid, dense, clustered, steps in groups and many components. The four real graphs are
 in this repository: imports of [Hono](https://github.com/honojs/hono) (MIT),

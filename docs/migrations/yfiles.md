@@ -12,7 +12,7 @@ the next section first.
 ## Stay with yFiles if
 
 - **Layout quality is your product.** yFiles has more layout styles, among them
-  orthogonal and series-parallel. Its hierarchical layout can keep the existing
+  series-parallel, and more options for each. Its hierarchical layout can keep the existing
   arrangement when data changes, and it takes layer and order rules, ports and
   edge labels into account. In GraphSpotlight, these abilities are spread over
   separate layouts and cannot be combined freely.
@@ -57,7 +57,8 @@ using yFiles when the term ends.
 | `criticalEdgePriorities`                               | [`mainPath`](../guides/layouts.md#rules-for-layers-and-order), a list of node ids                                                                                                       |
 | `OrganicLayout`                                        | `createForceLayout()`, with `spacing: 'labels'` for a small graph                                                                                                                       |
 | `TreeLayout`, `RadialLayout`, `CircularLayout`         | Tree, radial and circular [layouts](../guides/layouts.md). For assistants and a placement per branch, [`createOrgChartLayout()`](../concepts/structural-layouts.md#organization-charts) |
-| `OrthogonalLayout`, `SeriesParallelLayout`             | No counterpart. `edgeRouting: 'orthogonal'` in the hierarchical layout and the [ELK adapter](../guides/layouts.md#choose-a-built-in-layout) draw layers with right-angled edges.        |
+| `OrthogonalLayout`                                     | [`createOrthogonalLayout()`](../guides/layouts.md#right-angles-without-a-direction). It has no options for ports, edge labels or substructures.                                         |
+| `SeriesParallelLayout`                                 | No layout of its own. Use `edgeRouting: 'orthogonal'` in the hierarchical layout.                                                                                                       |
 | `EdgeRouter`                                           | [`createObstacleRouter()`](../concepts/obstacle-routing.md), right-angled only                                                                                                          |
 | `applyLayout()`, `applyLayoutAnimated()`               | `await engine.runLayout()`. [Animation](../concepts/layout-animation.md) is optional.                                                                                                   |
 | `LayoutExecutorAsync`                                  | [Force layout in a Web Worker](../guides/layouts.md#run-custom-and-incremental-layouts-in-a-worker)                                                                                     |

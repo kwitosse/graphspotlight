@@ -325,6 +325,12 @@ export const layouts = {
       linkDistance: width + 40
     })
   },
+  orthogonal: {
+    group: 'Networks and groups',
+    label: 'Right angles',
+    create: 'createOrthogonalLayout',
+    options: ({ below, beside }) => ({ nodeGap: Math.max(below, beside, 32) })
+  },
   clusters: {
     group: 'Networks and groups',
     label: 'Clusters',

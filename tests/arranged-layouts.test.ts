@@ -24,6 +24,7 @@ import {
   createLineageLayout,
   createMindMapLayout,
   createOrgChartLayout,
+  createOrthogonalLayout,
   createScatterLayout,
   createSnakeLayout,
   createSpiralLayout,
@@ -184,6 +185,7 @@ const all: Record<string, () => GraphLayout<Item, Way>> = {
     createOrgChartLayout<Item, Way>({ placement: 'columns' }),
   'org-chart below each other': () =>
     createOrgChartLayout<Item, Way>({ placement: 'stacked', direction: 'LR' }),
+  orthogonal: () => createOrthogonalLayout<Item, Way>(),
   scatter: () => createScatterLayout<Item, Way>({ x: 'at', y: 'size' }),
   snake: () => createSnakeLayout<Item, Way>(),
   spiral: () => createSpiralLayout<Item, Way>(),

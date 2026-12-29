@@ -94,7 +94,7 @@ function judge(graph, positions, routes) {
 }
 
 /** Leaves out what the two nodes of each edge cover. */
-function drawnRoutes(graph, positions, routes) {
+export function drawnRoutes(graph, positions, routes) {
   const half = { x: graph.size.width / 2, y: graph.size.height / 2 }
   const cut = (points) => {
     const [center] = points

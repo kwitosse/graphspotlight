@@ -85,9 +85,9 @@ from a `parentId` function. `getDiagnostics().circles` has the radius to draw ea
 node with. `packCircles` returns centers and radii for plain data without a graph.
 See [circles inside circles](../../docs/concepts/structural-layouts.md#circles-inside-circles).
 
-Twenty more factories draw well-known diagrams: `createColumnsLayout`,
+Twenty-one more factories draw well-known diagrams: `createColumnsLayout`,
 `createSwimlaneLayout`, `createLineageLayout`, `createSnakeLayout`,
-`createTimelineLayout`, `createScatterLayout`, `createStressLayout`,
+`createTimelineLayout`, `createScatterLayout`, `createStressLayout`, `createOrthogonalLayout`,
 `createForceAtlasLayout`, `createClusterLayout`, `createTreemapLayout`,
 `createHiveLayout`, `createArcLayout`, `createSpiralLayout`,
 `createHoneycombLayout`, `createMindMapLayout`, `createBalloonLayout`,

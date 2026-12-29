@@ -1322,6 +1322,11 @@ interface OrgChartLayoutOptions<N = unknown> extends TreeArrangementOptions<N> {
     readonly indent?: number;
 }
 
+// OrthogonalLayoutOptions
+interface OrthogonalLayoutOptions extends ArrangementOptions {
+    readonly edgeGap?: number;
+}
+
 // PackedCircle
 interface PackedCircle {
     readonly id: GraphId;
@@ -1880,6 +1885,9 @@ function createObstacleRouter<NodeData = unknown, EdgeData = unknown>(options?: 
 
 // createOrgChartLayout
 function createOrgChartLayout<N = unknown, E = unknown>(options?: OrgChartLayoutOptions<N>): DirectLayout<N, E>;
+
+// createOrthogonalLayout
+function createOrthogonalLayout<N = unknown, E = unknown>(options?: OrthogonalLayoutOptions): SteppedLayout<N, E>;
 
 // createRadialLayout
 function createRadialLayout<N = unknown, E = unknown>(options?: RadialLayoutOptions): RadialLayout<N, E>;
