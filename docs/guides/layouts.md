@@ -349,7 +349,7 @@ const layout = createOrganicLayout<{ kind: string }>({
 <a href="/storybook/?path=/story/organic-shapes--office-network" target="_self">Turn the shapes on and off in Storybook</a>.
 
 In nine graphs with 64 to 157 nodes, shapes added no crossings, and in one they took one
-away. They take about 50 % more time. `node benchmarks/sota/organic-rules.mjs` repeats
+away. In a mix of 53 graphs they took 40 to 50 % more time. `node benchmarks/sota/organic-rules.mjs` repeats
 the count.
 
 ### What rules cost
