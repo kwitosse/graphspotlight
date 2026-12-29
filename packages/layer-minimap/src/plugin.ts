@@ -34,6 +34,11 @@ let instructionSequence = 0
 /** With more nodes and edges than this, a new graph is drawn a frame later. */
 const MANY_ITEMS = 2000
 
+const DEFAULT_WIDTH = 200
+const DEFAULT_HEIGHT = 140
+/** Padding and border of the panel, both sides together. */
+const PANEL_FRAME = 14
+
 const HIDDEN_TEXT =
   'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
 
@@ -136,7 +141,11 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
     },
     invalidate,
     activate(scope) {
-      let panel: HTMLElement | null = null
+      // The panel appears with the first frame. Its place is kept free until
+      // then, so the first fit is right and the graph is not drawn twice.
+      let panel: HTMLElement | null =
+        container && options.compact ? placeholder(container, config) : null
+      scope.onCleanup(() => panel?.remove())
       const layer = createLayer(
         scope.engine,
         id,
@@ -150,6 +159,7 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
         options.compact === true,
         options.onViewportChange,
         (element) => {
+          panel?.remove()
           panel = element
         }
       )
@@ -158,6 +168,16 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
       scope.onCleanup(keepFitsClearOf(scope.engine, () => panel))
     }
   }
+}
+
+function placeholder(
+  container: HTMLElement,
+  { width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT }: MinimapModelOptions
+): HTMLElement {
+  const element = container.ownerDocument.createElement('div')
+  element.style.cssText = `visibility:hidden;width:${width + PANEL_FRAME}px;height:${height + PANEL_FRAME}px;`
+  container.append(element)
+  return element
 }
 
 function createLayer<N, E>(
@@ -464,19 +484,19 @@ function createLayer<N, E>(
         const width = Math.max(
           1,
           Math.min(
-            config.width ?? 200,
+            config.width ?? DEFAULT_WIDTH,
             container === undefined
               ? layer.viewport.width - margin * 2 - 12
-              : (config.width ?? 200)
+              : (config.width ?? DEFAULT_WIDTH)
           )
         )
         const height = Math.max(
           1,
           Math.min(
-            config.height ?? 140,
+            config.height ?? DEFAULT_HEIGHT,
             container === undefined
               ? layer.viewport.height - margin * 2 - 12 - footer
-              : (config.height ?? 140)
+              : (config.height ?? DEFAULT_HEIGHT)
           )
         )
         const { snapshot } = layer

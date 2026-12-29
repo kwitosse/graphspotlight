@@ -79,11 +79,18 @@ export function* placeAcross<Node extends PlacedNode>(
   alignPictures(pictures, half)
   if (isDue()) yield
 
-  const values = new Float64Array(4)
+  const [a, b, c, d] = pictures
   nodes.forEach((node, index) => {
-    pictures.forEach((x, at) => (values[at] = x[index]))
-    values.sort()
-    node.x = (values[1] + values[2]) / 2
+    // Without the least and the greatest of the four values.
+    const low = Math.max(
+      Math.min(a[index], b[index]),
+      Math.min(c[index], d[index])
+    )
+    const high = Math.min(
+      Math.max(a[index], b[index]),
+      Math.max(c[index], d[index])
+    )
+    node.x = (low + high) / 2
   })
   yield* shorten(nodes, rows, from, to, half, halfGap)
 }
@@ -112,11 +119,11 @@ function* shorten(
     const inner = Number(nodes[a].isDummy) + Number(nodes[b].isDummy)
     return { a, b, weight: STRAIGHTNESS[inner] }
   })
-  const length = () =>
-    links.reduce(
-      (sum, { a, b, weight }) => sum + weight * Math.abs(x[a] - x[b]),
-      0
-    )
+  const length = () => {
+    let sum = 0
+    for (const { a, b, weight } of links) sum += weight * Math.abs(x[a] - x[b])
+    return sum
+  }
   const before = length()
   if (isDue()) yield
   yield* tighten(
@@ -208,13 +215,16 @@ function alignBlocks(
   const place = new Int32Array(count)
   for (const row of rows) row.forEach((node, at) => (place[node] = at))
   const isTaken = new Uint8Array(count)
+  /** The neighbors of one node by their place. */
+  const slots: number[] = []
   for (const row of rows) {
     let last = -1
     for (const node of row) {
       const from = offsets[node]
       const size = offsets[node + 1] - from
       if (size === 0) continue
-      const slots = Array.from({ length: size }, (_, i) => from + i)
+      slots.length = 0
+      for (let slot = from; slot < from + size; slot += 1) slots.push(slot)
       if (size > 1) slots.sort((a, b) => place[nodes[a]] - place[nodes[b]])
       const middle = (size - 1) / 2
       for (let i = Math.floor(middle); i <= Math.ceil(middle); i += 1) {
@@ -290,10 +300,10 @@ function alignPictures(pictures: Float64Array[], half: Float64Array): void {
   for (const x of pictures) {
     let low = Infinity
     let high = -Infinity
-    x.forEach((value, node) => {
-      low = Math.min(low, value - half[node])
-      high = Math.max(high, value + half[node])
-    })
+    for (let node = 0; node < x.length; node += 1) {
+      low = Math.min(low, x[node] - half[node])
+      high = Math.max(high, x[node] + half[node])
+    }
     if (high - low >= least) continue
     least = high - low
     narrowest = x
@@ -308,9 +318,13 @@ function alignPictures(pictures: Float64Array[], half: Float64Array): void {
 }
 
 function smallest(values: Float64Array): number {
-  return values.reduce((least, value) => Math.min(least, value), Infinity)
+  let least = Infinity
+  for (const value of values) least = Math.min(least, value)
+  return least
 }
 
 function largest(values: Float64Array): number {
-  return values.reduce((most, value) => Math.max(most, value), -Infinity)
+  let most = -Infinity
+  for (const value of values) most = Math.max(most, value)
+  return most
 }
