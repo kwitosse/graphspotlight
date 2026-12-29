@@ -5,7 +5,7 @@ import { createGraphRenderer } from '@graphspotlight/renderer-webgl'
 
 const host = document.querySelector<HTMLElement>('#graph')!
 const NODES = 30_000
-const EDGES = 90_000
+const EDGES = 100_000
 
 /** Drawn instances of each call, and whether long lines were left out. */
 const draws: { readonly count: number; readonly thinned: boolean }[] = []
@@ -74,7 +74,22 @@ function draw(all: boolean): void {
   engine.mount(host)
 }
 
+/**
+ * Moves the camera for ten frames. The clock says that each one was slow, so
+ * that a fast computer leaves out long lines as well.
+ */
+async function move(): Promise<void> {
+  let now = performance.now()
+  performance.now = () => (now += 30)
+  for (let step = 1; step <= 10; step++) {
+    api.camera(step * 20, 0, 0.1 + step / 200)
+    await new Promise(requestAnimationFrame)
+  }
+  delete (performance as { now?: unknown }).now
+}
+
 const api = {
+  move,
   draw,
   camera: (x: number, y: number, zoom: number) =>
     engine.setViewport({ center: { x, y }, zoom }),

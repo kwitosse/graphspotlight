@@ -58,10 +58,7 @@ test('a large graph moves without most long edges and shows all at rest', async 
 
   for (const each of pages) {
     const thinned = await each.evaluate(async () => {
-      for (let step = 1; step <= 10; step++) {
-        window.large.camera(step * 20, 0, 0.1 + step / 200)
-        await new Promise(requestAnimationFrame)
-      }
+      await window.large.move()
       return window.large.draws().some(({ thinned }) => thinned)
     })
     expect(thinned).toBe(each === page)
