@@ -78,7 +78,8 @@ test('opens a crowd and moves through time with the keyboard', async ({
   expect(errors).toEqual([])
 })
 
-test('zooms with two fingers', async ({ browser }) => {
+test('zooms with two fingers', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Needs the DevTools protocol.')
   const context = await browser.newContext({
     viewport: { width: 390, height: 800 },
     hasTouch: true
@@ -92,6 +93,8 @@ test('zooms with two fingers', async ({ browser }) => {
     .getByRole('slider')
     .first()
     .getAttribute('aria-valuetext')
+  // iOS zooms into fields with smaller text.
+  await expect(events.getByLabel('Sort rows')).toHaveCSS('font-size', '16px')
   const box = (await chart.boundingBox())!
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
   const session = await context.newCDPSession(page)

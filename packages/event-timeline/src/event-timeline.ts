@@ -826,6 +826,8 @@ export function attachGraphEventTimeline<NodeData, EdgeData>(
     parts.sort.value = sort
     const box = `box-sizing:border-box;min-height:${height}px;margin:0;border:1px solid;border-radius:6px;background:${theme.backgroundColor};color:inherit;font:inherit;cursor:pointer;`
     parts.sort.style.cssText = `${box}max-width:150px;padding:0 6px;`
+    // iOS zooms into fields with smaller text.
+    if (height > 40) parts.sort.style.fontSize = '16px'
     for (const { name, button } of parts.buttons) {
       const text = labels?.[name] ?? BUTTON_TEXTS[name]
       button.style.cssText = `${box}width:${height}px;padding:0;`

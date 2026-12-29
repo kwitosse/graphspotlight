@@ -91,15 +91,20 @@ export function createElements(document: Document) {
   )
   const names = add(stage, 'div', 'position:absolute;inset:0 auto 0 0;')
   names.setAttribute('role', 'grid')
+  // Its focus outline has to show above the canvas in it.
   const chart = add(
     stage,
     'div',
-    'position:absolute;inset:0 0 0 auto;touch-action:pan-y;outline-offset:-2px;user-select:none;-webkit-user-select:none;'
+    'position:absolute;inset:0 0 0 auto;isolation:isolate;touch-action:pan-y;outline-offset:-2px;user-select:none;-webkit-user-select:none;'
   )
   chart.tabIndex = 0
   chart.setAttribute('role', 'listbox')
   chart.setAttribute('aria-multiselectable', 'true')
-  const canvas = add(chart, 'canvas', 'position:absolute;top:0;left:0;')
+  const canvas = add(
+    chart,
+    'canvas',
+    'position:absolute;z-index:-1;top:0;left:0;'
+  )
   canvas.setAttribute('aria-hidden', 'true')
   // Screen readers say a new element, but not a new text in the same one.
   const options = [0, 1].map(() => {
