@@ -281,7 +281,7 @@ function drawLabels(context: CanvasRenderingContext2D, labels: Iterable<Position
 function edgeAnchorInView(snapshot: RenderSnapshot, id: GraphItemRef['id']): GraphItemAnchor | undefined;
 
 // edgeEndPlaces @hidden
-function edgeEndPlaces(edges: RecordChanges<RenderEdge>, nodes: RecordChanges<RenderNode>): Int32Array;
+function edgeEndPlaces(edges: RecordChanges<Pick<RenderEdge, 'sourceKey' | 'targetKey'>>, nodes: RecordChanges<Pick<RenderNode, 'key'>>): Int32Array;
 
 // edgePatternOf
 function edgePatternOf(visual: object): CanvasEdgePattern<unknown> | undefined;
@@ -416,7 +416,7 @@ function parseOpaqueColor(value: string): OpaqueRgb | null;
 function placeRenderLabels<NodeData, EdgeData>(snapshot: RenderSnapshot<NodeData, EdgeData>, measure: LabelBoundsMeasurer, options?: LabelPlacementOptions, context?: LabelPlacementContext): LabelPlacementReport;
 
 // prepareEdge @hidden
-function prepareEdge<E>(edge: RenderEdge<E>): RenderEdge<E>;
+function prepareEdge<E>(edge: RenderEdge<E>, frozen?: ResolvedEdgeStyle): RenderEdge<E>;
 
 // prepareLabel @hidden
 function prepareLabel(label: RenderLabel): RenderLabel;
@@ -434,7 +434,7 @@ function raiseRecords<T extends object>(records: readonly T[], places: readonly 
 function recordChanges<T>(records: readonly T[]): RecordChanges<T>;
 
 // recordPlaces @hidden
-function recordPlaces({ base }: RecordChanges<RenderEdge | RenderLabel | RenderNode>): ReadonlyMap<GraphId, number>;
+function recordPlaces({ base }: RecordChanges<Pick<RenderLabel, 'id'> | Pick<RenderNode, 'key'>>): ReadonlyMap<GraphId, number>;
 
 // rejectUnknownKeys
 function rejectUnknownKeys(subject: string, input: object, allowed: readonly string[]): void;
@@ -500,6 +500,9 @@ function selfLoopExtents(node: RenderNode, position: WorldPoint, count: number):
 
 // setCanvasTools
 function setCanvasTools(tools: CanvasTools | null): void;
+
+// setEdgeEndPlaces @hidden
+function setEdgeEndPlaces(edges: readonly RenderEdge[], nodes: readonly RenderNode[], ends: Int32Array): void;
 
 // setViewport
 function setViewport(viewport: ViewportState, partial: ViewportPartial): ViewportState;

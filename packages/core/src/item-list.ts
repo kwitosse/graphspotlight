@@ -1,8 +1,35 @@
+import { isKeyBefore } from './ids.js'
 import type { InternalGraphId } from './types.js'
 
 interface ListedItem {
   readonly key: InternalGraphId
   readonly index: number
+}
+
+/** What `changedPlaces` knows of an array. It keeps no other array alive. */
+interface Edition {
+  readonly id: object
+  /** The array before this one, and the places where they differ. */
+  readonly before?: object | undefined
+  readonly places?: readonly number[]
+}
+
+/** With more changes than this, readers compare the whole list. */
+const MAX_REPLACED = 1_000
+const editions = new WeakMap<object, Edition>()
+
+/**
+ * The places of all items that differ between two arrays of the same list, if
+ * nothing else happened between them than that items were replaced.
+ */
+export function changedPlaces(
+  before: readonly unknown[],
+  after: readonly unknown[]
+): readonly number[] | undefined {
+  const known = editions.get(after)
+  return known?.before && known.before === editions.get(before)?.id
+    ? known.places
+    : undefined
 }
 
 /**
@@ -15,13 +42,20 @@ export abstract class ItemList<Item extends ListedItem> {
   /** Every item sits at its own `index`. */
   private readonly slots: (Item | undefined)[]
   private published: readonly Item[] | undefined
+  /** The last array that readers got, and what was replaced since. */
+  private last: object | undefined
+  private replaced = new Set<number>()
   private firstHole = Infinity
   private count: number
 
-  /** Takes over `items` and `records`. Missing records are built on demand. */
+  /**
+   * Takes over `items` and `records`. Missing records are built on demand, or
+   * not at all while the keys are `ordered`, see `isKeyBefore`.
+   */
   constructor(
     items: Item[] = [],
-    private records?: Map<InternalGraphId, Item>
+    private records?: Map<InternalGraphId, Item>,
+    private ordered = false
   ) {
     this.slots = items
     this.count = items.length
@@ -40,46 +74,66 @@ export abstract class ItemList<Item extends ListedItem> {
   }
 
   has(key: InternalGraphId): boolean {
-    return this.byKey().has(key)
+    return this.lookUp(key) !== undefined
   }
 
   /** An item as readers see it. */
   get(key: InternalGraphId): Item | undefined {
     this.closeHoles()
-    return this.byKey().get(key)
+    return this.lookUp(key)
   }
 
   /** An item whose `index` may still count removed items in front of it. */
   find(key: InternalGraphId): Item | undefined {
-    return this.byKey().get(key)
+    return this.lookUp(key)
   }
 
   /** All items as a frozen array that later changes leave alone. */
   read(): readonly Item[] {
     this.closeHoles()
-    this.published ??= Object.freeze([...(this.slots as Item[])])
+    if (!this.published) {
+      this.published = Object.freeze([...(this.slots as Item[])])
+      const edition: Edition = {
+        id: {},
+        before: this.last,
+        places: [...this.replaced]
+      }
+      editions.set(this.published, edition)
+      this.last = edition.id
+      this.replaced.clear()
+    }
     return this.published
   }
 
   /** Replaces the item with the same key and `index`. */
   replace(item: Item): void {
     this.slots[item.index] = item
+    if (this.last && this.replaced.add(item.index).size > MAX_REPLACED)
+      this.last = undefined
     this.records?.set(item.key, item)
     this.published = undefined
   }
 
   append(item: Item): void {
+    if (this.ordered) {
+      const last = this.slots[this.slots.length - 1]
+      this.ordered = last === undefined || isKeyBefore(last.key, item.key)
+    }
     this.slots.push(item)
     this.records?.set(item.key, item)
     this.count += 1
+    this.last = undefined
     this.published = undefined
   }
 
   remove(item: Item): void {
+    this.byKey()
+    this.ordered = false
     this.slots[item.index] = undefined
     this.records?.delete(item.key)
     this.firstHole = Math.min(this.firstHole, item.index)
     this.count -= 1
+    this.last = undefined
     this.published = undefined
   }
 
@@ -97,6 +151,20 @@ export abstract class ItemList<Item extends ListedItem> {
     }
     this.slots.length = next
     this.firstHole = Infinity
+  }
+
+  private lookUp(key: InternalGraphId): Item | undefined {
+    if (!this.ordered) return this.byKey().get(key)
+    const { slots } = this
+    let low = 0
+    let high = slots.length
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (isKeyBefore(slots[middle]!.key, key)) low = middle + 1
+      else high = middle
+    }
+    const found = slots[low]
+    return found?.key === key ? found : undefined
   }
 
   private byKey(): Map<InternalGraphId, Item> {

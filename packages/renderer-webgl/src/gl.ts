@@ -57,7 +57,29 @@ uniform vec2 uOffset;
 uniform float uScale;
 uniform float uWorldStroke;
 uniform float uMinStroke;
+uniform float uLongest;
+uniform int uFirst;
 out vec4 vColor;
+/** The length of the part of a line that is in view. */
+float visibleLength(vec2 from, vec2 to) {
+  vec2 delta = to - from;
+  delta += vec2(equal(delta, vec2(0.0))) * 1e-6;
+  vec2 low = -from / delta, high = (uSize - from) / delta;
+  vec2 enter = min(low, high), leave = max(low, high);
+  return length(delta) * max(0.0,
+    min(1.0, min(leave.x, leave.y)) - max(0.0, max(enter.x, enter.y)));
+}
+/** The same number from 0 to 1 for a line in every frame. */
+float chance() {
+  uint seed = uint(gl_InstanceID + uFirst) * 2654435769u;
+  seed = (seed ^ (seed >> 15)) * 2246822519u;
+  seed = (seed ^ (seed >> 13)) * 3266489917u;
+  return float((seed ^ (seed >> 16)) >> 8) / 16777216.0;
+}
+/** See-through lines cover as much as the ones they stand for. */
+float opaque(float alpha, float kept) {
+  return kept < 1.0 ? 1.0 - pow(1.0 - alpha, 1.0 / kept) : alpha;
+}
 #ifdef PATTERNS
 uniform highp sampler2D uTable;
 flat out vec4 vPicture;
@@ -73,9 +95,19 @@ vec2 circlePoint(float index, float sides) {
 void main() {
   int kind = int(aShape.y);
   vec2 p = aFrom * uScale;
-  float distance = 0.0;
   bool pattern = (kind & ${EDGE_KIND.pattern}) != 0;
-  if (kind < ${EDGE_KIND.triangle} || pattern) {
+  bool line = kind < ${EDGE_KIND.triangle} || pattern;
+  float distance = 0.0;
+  float kept = 1.0;
+  if (uLongest > 0.0 && line) {
+    kept = min(1.0, uLongest / max(1e-6,
+      visibleLength(p + uOffset, aTo * uScale + uOffset)));
+    if (chance() >= kept) {
+      gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+      return;
+    }
+  }
+  if (line) {
     vec2 delta = aTo - aFrom;
     float extent = max(abs(delta.x), abs(delta.y));
     vec2 along = extent > 0.0 ? normalize(delta / extent) : vec2(0.0);
@@ -122,10 +154,11 @@ void main() {
   }
   p = (p + uOffset) / uSize * 2.0 - 1.0;
   gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
-  vColor = vec4(aColor.rgb * aColor.a, aColor.a);
+  float alpha = opaque(aColor.a, kept);
+  vColor = vec4(aColor.rgb * alpha, alpha);
 #ifdef PATTERNS
   vPicture = vec4(0.0);
-  vOpacity = aColor.g;
+  vOpacity = opaque(aColor.g, kept);
   if (pattern) {
     vec4 data = floor(aColor * 65535.0 + 0.5);
     vPicture = pictureOf(uTable, int(data.x));
@@ -171,7 +204,7 @@ const linkEdges = (gl: WebGL2RenderingContext, patterns: boolean) =>
     edgeFragment(patterns),
     [
       ...['uSize', 'uOffset', 'uScale', 'uWorldStroke', 'uMinStroke'],
-      ...['uRatio', 'uAtlas', 'uTable']
+      ...['uLongest', 'uFirst', 'uRatio', 'uAtlas', 'uTable']
     ],
     ['aCorner', 'aFrom', 'aTo', 'aShape', 'aColor']
   )
@@ -189,6 +222,7 @@ uniform vec2 uSize;
 uniform vec2 uOffset;
 uniform float uScale;
 uniform float uRatio;
+uniform float uCrowd;
 out vec2 vLocal;
 out vec2 vHalf;
 flat out float vShape;
@@ -222,8 +256,10 @@ void main() {
   // Sharp polygon corners reach farther than the stroke is wide.
   float reach = shape > ${NODE_SHAPE_CODES.triangle}.0 - 0.5 ? 2.0 : 0.5;
   longest *= uScale;
+  // Highlighted nodes have a glow and stay easy to see in a crowd.
+  float least = aMinSize > 0.0 ? aMinSize * uCrowd : -aMinSize;
   float grow =
-    max(1.0, 0.5 * abs(aMinSize) / max(1e-6, max(longest.x, longest.y)));
+    max(1.0, 0.5 * least / max(1e-6, max(longest.x, longest.y)));
   vec2 body = aBody.zw * uScale * grow;
   if (aMinSize > 0.0)
     stroke *= min(1.0, 2.0 * min(body.x, body.y) / ${FULL_OUTLINE_SIZE}.0);
@@ -365,6 +401,13 @@ export interface DrawOptions extends CameraPlacement {
   /** Changes with the pictures, so that an older image is of no use. */
   readonly pictureVersion: number
   readonly background: readonly [number, number, number, number]
+  /**
+   * Leaves out some of the lines that are longer than this many CSS pixels, see
+   * `EdgeLengths`. Without it, or with 0, all lines are drawn.
+   */
+  readonly longest?: number
+  /** Factor for the smallest size of nodes. Omitted: 1. */
+  readonly crowd?: number
 }
 
 /** Texture units behind those of labels and of the last image. */
@@ -375,7 +418,16 @@ const linkNodes = (gl: WebGL2RenderingContext, pictures: boolean) =>
     gl,
     nodeVertex(pictures),
     nodeFragment(pictures),
-    ['uSize', 'uOffset', 'uScale', 'uRatio', 'uPictures', 'uAtlas', 'uTable'],
+    [
+      'uSize',
+      'uOffset',
+      'uScale',
+      'uRatio',
+      'uCrowd',
+      'uPictures',
+      'uAtlas',
+      'uTable'
+    ],
     ['aCorner', 'aBody', 'aShape', 'aFill', 'aStroke', 'aMinSize']
   )
 
@@ -640,9 +692,11 @@ export class WebGLSceneProgram {
     if (total(ranges) === 0) return
     const { gl } = this
     this.use(this.edgeProgram, options)
-    const { uWorldStroke, uMinStroke } = this.edgeProgram.uniforms
+    const { uWorldStroke, uMinStroke, uLongest, uFirst } =
+      this.edgeProgram.uniforms
     gl.uniform1f(uWorldStroke, options.minWorldStroke === null ? 0 : 1)
     gl.uniform1f(uMinStroke, options.minWorldStroke ?? 0)
+    gl.uniform1f(uLongest, options.longest ?? 0)
     if (this.patterns) {
       gl.uniform1f(this.edgeProgram.uniforms.uRatio, options.ratio)
       this.bindPictures(this.edgeProgram)
@@ -650,6 +704,7 @@ export class WebGLSceneProgram {
     gl.bindVertexArray(this.edgeVao)
     for (const [from, to] of ranges) {
       this.pointEdges(from, buffer)
+      gl.uniform1i(uFirst, from)
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, to - from)
     }
   }
@@ -662,8 +717,9 @@ export class WebGLSceneProgram {
     if (total(ranges) === 0) return
     const { gl } = this
     this.use(this.nodeProgram, options)
-    const { uRatio, uPictures } = this.nodeProgram.uniforms
+    const { uRatio, uCrowd, uPictures } = this.nodeProgram.uniforms
     gl.uniform1f(uRatio, options.ratio)
+    gl.uniform1f(uCrowd, options.crowd ?? 1)
     if (this.pictures) {
       gl.uniform1f(uPictures, options.nodePictures ? 1 : 0)
       this.bindPictures(this.nodeProgram)

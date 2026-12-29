@@ -86,6 +86,7 @@ export {
   recordChanges,
   recordPlaces,
   replaceRecords,
+  setEdgeEndPlaces,
   type RecordChanges
 } from './record-changes.js'
 export {
