@@ -24,13 +24,10 @@ import {
   selectionToInteractionRenderState,
   type SelectionState
 } from '@graphspotlight/interactions'
-import {
-  CanvasGraphRenderer,
-  createColorStyleScale,
-  exportGraphImage
-} from '@graphspotlight/renderer'
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 import { boxAttributes, createBoxText, measureBoxes } from './boxes'
-import { createToolbar, renderLegend } from './controls'
+import { createToolbar } from './controls'
+import { attachExploring } from './explore'
 import {
   createLayout,
   hasFixedPlaces,
@@ -48,15 +45,17 @@ import {
   createImages,
   createNodeLook
 } from './looks'
-import type {
-  ColorScale,
-  ColorValue,
-  EdgeData,
-  GraphData,
-  Model,
-  NodeData,
-  Options
-} from './model'
+import {
+  arrowSize,
+  createColorReader,
+  defined,
+  RADIUS,
+  readRadius,
+  readWidth
+} from './scales'
+import { exportPicture, getPng } from './pictures'
+import type { EdgeData, GraphData, Model, NodeData, Options } from './model'
+import { createShell } from './shell'
 import {
   detectMode,
   getColors,
@@ -74,23 +73,11 @@ const FIT: GraphEngineFitOptions = {
   maxZoom: 1.25,
   padding: PADDING
 }
-const RADIUS = { default: 14, min: 8, max: 30 }
-const EDGE_WIDTH = { min: 1, max: 7 }
 // What the controller for new nodes accepts in one step.
 const PLACED_TOGETHER = { nodes: 2000, edges: 6000, added: 256 }
 
 function render({ model, el }: { model: Model; el: HTMLElement }) {
   const { ownerDocument: document } = el
-  const root = document.createElement('div')
-  root.className = 'graphspotlight'
-  const stage = document.createElement('div')
-  stage.className = 'graphspotlight-stage'
-  stage.setAttribute('role', 'region')
-  const message = document.createElement('div')
-  message.className = 'graphspotlight-message'
-  message.setAttribute('role', 'status')
-  const legend = document.createElement('div')
-  legend.className = 'graphspotlight-legend'
   const toolbar = createToolbar(document, {
     zoom(factor) {
       const { center, zoom } = engine.getViewport()
@@ -99,32 +86,22 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     fit: () => frame(),
     arrange: () => void arrange(true),
     saveImage() {
-      const { dataUrl } = exportGraphImage(renderer, {
-        scope: 'graph',
-        scale: 'fit',
-        pixelRatio: 2,
-        padding: 32
-      })
+      const dataUrl = getPng(renderer)
       if (model.save_image) return model.save_image(dataUrl)
       const link = document.createElement('a')
       link.href = dataUrl
       link.download = 'graph.png'
       link.click()
     },
-    find(name) {
-      const wanted = name.toLowerCase()
-      const { nodes } = graph
-      const node =
-        nodes.find(({ label }) => label.toLowerCase() === wanted) ??
-        nodes.find(({ label }) => label.toLowerCase().includes(wanted))
-      if (!node) return false
-      select({ selectedNodeIds: [node.id], selectedEdgeIds: [] })
-      reveal([node.id])
-      return true
+    toggleTable() {
+      exploring.toggleTable(options)
+      updateHeight()
     }
   })
-  root.append(toolbar.element, stage, legend)
-  el.append(root)
+  const { root, stage, message, legend, timeline, table } = createShell(
+    el,
+    toolbar.element
+  )
 
   let graph = model.get('_graph')
   let options = model.get('_options')
@@ -408,19 +385,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     }
   }
 
-  const createRange = () =>
-    createColorStyleScale({
-      domain: [0, 1],
-      range: [...colors.range],
-      missing: colors.other
-    })
-  let range = createRange()
-  const color = (value: ColorValue | undefined, scale: ColorScale | null) => {
-    if (typeof value === 'string') return value
-    if (!scale) return undefined
-    if (typeof value !== 'number') return colors.other
-    return scale.kind === 'categories' ? colors.groups[value] : range.map(value)
-  }
+  let color = createColorReader(colors)
 
   function paint(color: string | undefined) {
     if (!boxes) return { fill: color }
@@ -437,9 +402,9 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     const mode = options.theme === 'auto' ? detectMode(el) : options.theme
     const { nodeColor, edgeColor, hasSizes, nodeStyle, edgeStyle } = options
     colors = getColors(options.palette, mode)
-    range = createRange()
+    color = createColorReader(colors)
     root.dataset.mode = mode
-    root.style.height = `${options.height}px`
+    updateHeight()
     const { style } = root
     for (const [name, value] of Object.entries({
       surface: colors.surface,
@@ -453,7 +418,6 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       `${options.title || 'Graph'}: ${graph.nodes.length} nodes and ${graph.edges.length} edges`
     )
     toolbar.update(graph, options)
-    renderLegend(legend, options, colors)
     const key = JSON.stringify([mode, options.palette, nodeStyle, edgeStyle])
     if (key !== lookKey) {
       lookKey = key
@@ -516,13 +480,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
               node: defined({
                 ...paint(fill),
                 shape: isPack ? 'circle' : data?.shape,
-                radius:
-                  circles?.get(key) ??
-                  (hasSizes
-                    ? radii.min +
-                      // The area grows with the value, because people compare areas.
-                      (radii.max - radii.min) * Math.sqrt(data?.size ?? 0)
-                    : radii.default)
+                radius: circles?.get(key) ?? readRadius(data, hasSizes, radii)
               }),
               ...(isPack && { label: { placement: 'inside' as const } })
             }
@@ -536,10 +494,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
             // The areas already show what is inside what.
             if (nesting && !options.layoutFields?.[0].includes('parentId'))
               return { edge: { opacity: 0 } }
-            const width =
-              typeof data?.size === 'number'
-                ? EDGE_WIDTH.min + (EDGE_WIDTH.max - EDGE_WIDTH.min) * data.size
-                : undefined
+            const width = readWidth(data)
             return {
               edge: defined({
                 stroke: color(data?.color, edgeColor),
@@ -548,7 +503,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
                 arrow: data?.layout?.partner
                   ? { end: false }
                   : width && !large
-                    ? { size: 5 + width * 1.8 }
+                    ? { size: arrowSize(width) }
                     : undefined
               })
             }
@@ -574,6 +529,12 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     })
     engine.setInteractionStyles(interactionStyles(colors))
     engine.setStyleRules(rules)
+    exploring.update(options, colors)
+  }
+
+  // The table comes on top, so that the graph keeps its room.
+  function updateHeight() {
+    root.style.height = `${options.height + exploring.extraHeight(options)}px`
   }
 
   function onData() {
@@ -656,7 +617,23 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     }) as const
   engine.mount(stage)
   const detachGroups = structure.mount(engine, renderer)
+  // Above the layers of the engine.
   stage.append(message)
+  const exploring = attachExploring(
+    {
+      engine,
+      renderer,
+      model,
+      stage,
+      toolbar,
+      legend,
+      timeline,
+      table,
+      select
+    },
+    options,
+    colors
+  )
   // Large graphs need to fit as well.
   engine.setViewport({ minZoom: 0.02 })
   const input = attachGraphInput(stage, engine, renderer, {
@@ -702,9 +679,19 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     updateLook()
     if (!isSameLayout(before, options)) void arrange(true)
   }
-  const onMessage = (content: { type?: string; ids?: string[] }) => {
+  /** Python writes the file, because it knows the folder of the notebook. */
+  async function save({ format, id }: Message) {
+    try {
+      const data = await exportPicture(renderer, format!, options.title)
+      model.send?.({ type: 'saved', id, data })
+    } catch (error) {
+      model.send?.({ type: 'saved', id, error: String(error) })
+    }
+  }
+  const onMessage = (content: Message) => {
     if (content.type === 'focus') reveal(content.ids ?? [])
     if (content.type === 'fit') frame()
+    if (content.type === 'save') void save(content)
   }
   model.on('change:_graph', onData)
   model.on('change:_options', onOptions)
@@ -734,6 +721,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     list()
     input()
     updates.dispose()
+    exploring.dispose()
     detachGroups()
     images.dispose()
     engine.destroy()
@@ -741,14 +729,15 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   }
 }
 
+interface Message {
+  readonly type?: string
+  readonly ids?: string[]
+  readonly format?: 'png' | 'svg' | 'pdf'
+  readonly id?: number
+}
+
 const reducedMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches
-
-function defined<T extends object>(value: T): T {
-  return Object.fromEntries(
-    Object.entries(value).filter(([, entry]) => entry !== undefined)
-  ) as T
-}
 
 function currentPositions(engine: {
   snapshot(): {

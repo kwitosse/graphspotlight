@@ -39,7 +39,9 @@ view.update(
     node_color=nx.community.louvain_communities(grown, seed=1),
     node_size=grown.degree,
 )""",
-    "## A table of edges",
+    """## A table of edges
+
+`table=True` shows the data below the graph. Both share the selection.""",
     """import pandas as pd
 
 calls = pd.DataFrame(
@@ -57,6 +59,7 @@ services = Graph(
     edge_width="requests",
     edge_label="requests",
     height=360,
+    table=True,
 )
 services""",
     """## Share it
@@ -90,11 +93,34 @@ Graph(order, tasks, directed=True, node_color="team", layout=layouts.timeline("s
     layout="snake",
     height=320,
 )""",
+    """## On a map and in space
+
+`GraphMap` puts nodes at their latitude and longitude. The land comes with the package.
+`Graph3D` is for data whose depth means something, such as the tiers of a system.""",
+    """from graphspotlight import Graph3D, GraphMap
+
+offices = pd.DataFrame(
+    {
+        "id": ["Hamburg", "Lisbon", "Nairobi", "New York", "Tokyo"],
+        "lat": [53.55, 38.72, -1.29, 40.71, 35.69],
+        "lon": [10.0, -9.14, 36.82, -74.0, 139.69],
+        "staff": [320, 90, 60, 210, 140],
+    }
+)
+flights = [("Hamburg", "Lisbon"), ("Hamburg", "Nairobi"), ("Lisbon", "New York"), ("New York", "Tokyo")]
+
+world = GraphMap(flights, offices, node_size="staff")
+world""",
+    """tiers = {"Web shop": "Web", "Gateway": "Web", "Images": "Services", "Checkout": "Services"}
+tiers |= {"Catalog": "Services", "Payments": "Services", "Database": "Data"}
+
+space = Graph3D(calls, layer=tiers, layers=["Data", "Services", "Web"], node_color=tiers)
+space""",
 ]
 
 
 def cell(index: int, source: str) -> dict:
-    kind = "markdown" if index in (0, 2, 4, 7, 9, 11, 13) else "code"
+    kind = "markdown" if index in (0, 2, 4, 7, 9, 11, 13, 16) else "code"
     extra = {} if kind == "markdown" else {"execution_count": None, "outputs": []}
     return {
         "cell_type": kind,

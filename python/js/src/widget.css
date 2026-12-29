@@ -12,6 +12,7 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
+  container-type: inline-size;
   border: 1px solid var(--gs-line);
   border-radius: 8px;
   background: var(--gs-surface);
@@ -43,6 +44,9 @@
   box-shadow: inset 0 0 0 2px var(--gs-accent);
 }
 .graphspotlight-bar {
+  position: relative;
+  /* Its lists open above the graph and the table. */
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -50,30 +54,31 @@
   padding: 6px 8px;
   border-bottom: 1px solid var(--gs-line);
 }
-.graphspotlight-bar input {
-  width: 180px;
-  min-width: 0;
-  height: 28px;
-  margin: 0;
-  padding: 0 8px;
-  border: 1px solid var(--gs-line);
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+.graphspotlight-search {
+  flex: 0 1 190px;
+  min-width: 120px;
 }
-.graphspotlight-bar input::placeholder {
+/* The color of the browser is too dark when only the notebook is dark. */
+.graphspotlight input::placeholder {
   color: var(--gs-quiet);
   opacity: 1;
 }
-.graphspotlight-bar input[aria-invalid='true'] {
-  border-color: #d5383a;
+@container (max-width: 560px) {
+  .graphspotlight-search {
+    flex: 1 0 100%;
+  }
+  .graphspotlight-bar > :is(.graphspotlight-count, [aria-label^='Zoom']) {
+    display: none;
+  }
 }
 .graphspotlight-count {
-  margin-right: auto;
+  flex: 1 1 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--gs-quiet);
 }
-.graphspotlight-bar button {
+.graphspotlight-bar > button {
   display: grid;
   place-items: center;
   width: 28px;
@@ -86,14 +91,14 @@
   color: inherit;
   cursor: pointer;
 }
-.graphspotlight-bar button:hover {
+.graphspotlight-bar > button:is(:hover, [aria-pressed='true']) {
   background: var(--gs-hover);
 }
 .graphspotlight-bar :is(button, input):focus-visible {
   outline: 2px solid var(--gs-accent);
   outline-offset: 1px;
 }
-.graphspotlight-bar svg {
+.graphspotlight-bar > button svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -102,43 +107,86 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* The legend of the library is a column. Here it is a row below the graph. */
 .graphspotlight-legend {
+  display: flex !important;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  max-width: none !important;
+  max-height: 84px;
+  overflow: auto;
+  padding: 4px 8px !important;
+  border: 0 solid var(--gs-line) !important;
+  border-top-width: 1px !important;
+  border-radius: 0 !important;
+}
+.graphspotlight-legend:not(:has(*)) {
+  display: none !important;
+}
+.graphspotlight-legend > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
-  max-height: 76px;
-  overflow: auto;
-  padding: 7px 10px;
+  gap: 0 4px;
+  margin: 0 !important;
+}
+.graphspotlight-legend > div > :is(button, div) {
+  width: auto !important;
+  gap: 4px !important;
+}
+/* A range of colors with its two handles. */
+.graphspotlight-legend > div > div:has(div) {
+  width: 136px !important;
+}
+.graphspotlight-table {
+  flex: none;
+  height: 220px;
+  padding: 0 8px 8px;
+}
+/* Panels only take clicks where they are. The graph is below. */
+.graphspotlight-panels {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-height: calc(100% - 16px);
+  pointer-events: none;
+}
+.graphspotlight-panels[data-side='right'] {
+  right: 8px;
+  left: auto;
+  align-items: flex-end;
+}
+.graphspotlight-panels > * {
+  min-height: 0;
+  pointer-events: auto;
+}
+@container (max-width: 560px) {
+  .graphspotlight-panels[data-side='right'] {
+    top: auto;
+    bottom: 8px;
+  }
+}
+.graphspotlight-timeline {
+  flex: none;
+  padding: 6px 8px;
   border-top: 1px solid var(--gs-line);
 }
-.graphspotlight-legend:empty {
-  display: none;
+.graphspotlight-minimap {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
 }
-.graphspotlight-legend strong {
-  font-weight: 600;
-}
-.graphspotlight-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.graphspotlight-key i {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-}
-.graphspotlight-key i[data-range] {
-  width: 90px;
-  border-radius: 6px;
-}
-.graphspotlight-key i[data-edge] {
-  width: 18px;
-  height: 3px;
-  border-radius: 2px;
-}
-.graphspotlight-key i[data-edge][data-range] {
-  width: 90px;
+.graphspotlight-note {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
 }
 .graphspotlight-message {
   position: absolute;
@@ -151,5 +199,9 @@
   pointer-events: none;
 }
 .graphspotlight-message:empty {
+  display: none;
+}
+.graphspotlight-timeline:empty,
+.graphspotlight-table:empty {
   display: none;
 }
