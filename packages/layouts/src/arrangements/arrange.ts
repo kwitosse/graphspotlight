@@ -471,7 +471,7 @@ export function sortedBy<N>(
 }
 
 /** Numbers before texts, and missing values last. */
-function compareValues(a: unknown, b: unknown): number {
+export function compareValues(a: unknown, b: unknown): number {
   const missing = Number(a == null) - Number(b == null)
   if (missing !== 0 || a == null) return missing
   if (typeof a === 'number' && typeof b === 'number') return a - b

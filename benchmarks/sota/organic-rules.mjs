@@ -1,4 +1,5 @@
-// How many more edges cross when createOrganicLayout has to follow rules.
+// How many more edges cross when createOrganicLayout has to follow rules, and
+// how clear shapes for stars, chains and rings change the picture.
 //
 //   pnpm build && node benchmarks/sota/organic-rules.mjs
 import process from 'node:process'
@@ -56,6 +57,7 @@ function rulesFor(graph) {
   const types = typesOf(graph)
   return {
     'no rules': {},
+    'no rules, without shapes': { shapes: false },
     'five nodes on a line': { rows: [busy.slice(0, 5)] },
     'a row and a column of four': {
       rows: [busy.slice(0, 4)],
@@ -70,25 +72,30 @@ function rulesFor(graph) {
 }
 
 const rows = new Map()
+const behind = new Map()
 let overlaps = 0
 for (const name of GRAPHS) {
   const graph = createGraph(name)
   const snapshot = createStore(graph).snapshot()
   // Open groups are for layouts that draw boxes around them.
   const flat = { ...graph, groupPadding: undefined }
-  const measureLayout = async (layout) => {
+  const measureLayout = async (layout, label) => {
     const quality = measureQuality(
       flat,
       positionsOf(await runLayout(layout, flat, snapshot))
     )
     overlaps += quality.overlaps
+    behind.set(label, (behind.get(label) ?? 0) + quality.throughNodes)
     return quality.crossings
   }
   const add = (label, crossings) =>
     rows.set(label, [...(rows.get(label) ?? []), crossings])
-  add('automatic layout', await measureLayout(layouts.createInitialLayout()))
+  add(
+    'automatic layout',
+    await measureLayout(layouts.createInitialLayout(), 'automatic layout')
+  )
   for (const [label, rules] of Object.entries(rulesFor(graph)))
-    add(label, await measureLayout(layouts.createOrganicLayout(rules)))
+    add(label, await measureLayout(layouts.createOrganicLayout(rules), label))
 }
 
 const table = [
@@ -110,5 +117,6 @@ table.splice(
 )
 process.stdout.write(
   table.map((cells) => `| ${cells.join(' | ')} |`).join('\n') +
-    `\n\nOverlapping nodes: ${overlaps}\n`
+    `\n\nOverlapping nodes: ${overlaps}\nEdges behind nodes: ` +
+    `${behind.get('no rules')}, without shapes ${behind.get('no rules, without shapes')}\n`
 )

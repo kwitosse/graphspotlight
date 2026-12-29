@@ -390,7 +390,10 @@ export type {
   FishboneLayoutOptions
 } from './arrangements/trees.js'
 export { createOrganicLayout } from './arrangements/organic.js'
-export type { OrganicLayoutOptions } from './arrangements/organic.js'
+export type {
+  OrganicLayoutOptions,
+  OrganicShape
+} from './arrangements/organic.js'
 export { createOrgChartLayout } from './arrangements/org-chart.js'
 export type {
   OrgChartLayoutOptions,
