@@ -500,9 +500,13 @@ export class WebGLSceneProgram {
     return vao
   }
 
-  /** From now on, nodes can have icons, images and badges. */
+  /**
+   * From now on, nodes can have icons, images and badges. The program disposes
+   * the pictures, because it uses their textures until it gets others.
+   */
   setPictures(pictures: NodePictures): void {
     const { gl } = this
+    this.pictures?.dispose()
     const { program } = this.nodeProgram
     this.nodeProgram = linkNodes(gl, true)
     this.pictures = pictures
@@ -760,6 +764,7 @@ export class WebGLSceneProgram {
   dispose(): void {
     const gl = this.gl
     if (gl.isContextLost()) return
+    this.pictures?.dispose()
     gl.deleteBuffer(this.edgeBuffer)
     gl.deleteBuffer(this.nodeBuffer)
     gl.deleteBuffer(this.activeEdgeBuffer)
