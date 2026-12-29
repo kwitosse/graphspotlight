@@ -136,6 +136,7 @@ def colors(
                 "title": title,
                 "min": text(low),
                 "max": text(high),
+                "domain": [float(low), float(high)],
                 "other": None if len(present) == len(values) else "No value",
             }
 

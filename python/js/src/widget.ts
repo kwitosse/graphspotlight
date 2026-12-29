@@ -30,7 +30,8 @@ import {
   exportGraphImage
 } from '@graphspotlight/renderer'
 import { boxAttributes, createBoxText, measureBoxes } from './boxes'
-import { createToolbar, renderLegend } from './controls'
+import { createToolbar } from './controls'
+import { attachExploring } from './explore'
 import {
   createLayout,
   hasFixedPlaces,
@@ -111,19 +112,14 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       link.download = 'graph.png'
       link.click()
     },
-    find(name) {
-      const wanted = name.toLowerCase()
-      const { nodes } = graph
-      const node =
-        nodes.find(({ label }) => label.toLowerCase() === wanted) ??
-        nodes.find(({ label }) => label.toLowerCase().includes(wanted))
-      if (!node) return false
-      select({ selectedNodeIds: [node.id], selectedEdgeIds: [] })
-      reveal([node.id])
-      return true
+    toggleTable() {
+      exploring.toggleTable(options)
+      updateHeight()
     }
   })
-  root.append(toolbar.element, stage, legend)
+  const table = document.createElement('div')
+  table.className = 'graphspotlight-table'
+  root.append(toolbar.element, stage, legend, table)
   el.append(root)
 
   let graph = model.get('_graph')
@@ -439,7 +435,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     colors = getColors(options.palette, mode)
     range = createRange()
     root.dataset.mode = mode
-    root.style.height = `${options.height}px`
+    updateHeight()
     const { style } = root
     for (const [name, value] of Object.entries({
       surface: colors.surface,
@@ -453,7 +449,6 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       `${options.title || 'Graph'}: ${graph.nodes.length} nodes and ${graph.edges.length} edges`
     )
     toolbar.update(graph, options)
-    renderLegend(legend, options, colors)
     const key = JSON.stringify([mode, options.palette, nodeStyle, edgeStyle])
     if (key !== lookKey) {
       lookKey = key
@@ -574,6 +569,12 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     })
     engine.setInteractionStyles(interactionStyles(colors))
     engine.setStyleRules(rules)
+    exploring.update(options, colors)
+  }
+
+  // The table comes on top, so that the graph keeps its room.
+  function updateHeight() {
+    root.style.height = `${options.height + exploring.extraHeight(options)}px`
   }
 
   function onData() {
@@ -657,6 +658,11 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   engine.mount(stage)
   const detachGroups = structure.mount(engine, renderer)
   stage.append(message)
+  const exploring = attachExploring(
+    { engine, renderer, stage, toolbar, legend, table, select },
+    options,
+    colors
+  )
   // Large graphs need to fit as well.
   engine.setViewport({ minZoom: 0.02 })
   const input = attachGraphInput(stage, engine, renderer, {
@@ -734,6 +740,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     list()
     input()
     updates.dispose()
+    exploring.dispose()
     detachGroups()
     images.dispose()
     engine.destroy()

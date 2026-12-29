@@ -24,6 +24,8 @@ Graph(
   the next cell, or set it from Python.
 - **More than dots and lines.** Over 30 layouts from timelines to Sankey diagrams,
   cards and small charts as nodes, groups that open and close, and color palettes.
+- **Made for exploring.** Search, filters, a table, the ways between two nodes, and a
+  legend that hides what you click.
 - **Offline and private.** The package contains everything the browser needs. It
   loads nothing from the network, except pictures that you give as a web address, and
   sends no usage data.
@@ -133,6 +135,26 @@ boxes. `group=["region", "team"]` puts boxes inside boxes, and `collapsed=True` 
 list such as `collapsed=["Sales"]` starts with closed ones. Groups fit best with the
 layouts `force` and `layers`.
 
+## Filter, table and overview
+
+```python
+Graph(calls, services, node_color="team", filters=["team", "cost", "since"], table=True, minimap=True)
+```
+
+- `filters` adds a button with a list of values for texts and two handles for amounts and
+  dates. It works with attributes of nodes and edges.
+- `table` adds the nodes and edges as a table below the graph. Rows and graph share the
+  selection, filters apply to both, and people can save the rows as CSV. `True` takes all
+  columns, a list such as `["team", "cost"]` chooses them. The table comes on top of
+  `height`.
+- `minimap` adds a small overview when the view has room for it.
+
+These work without an option:
+
+- **Legend:** click an entry to hide its nodes or edges, or drag the ends of a color range.
+- **Find path:** choose two nodes to see the ways between them.
+- **Right click:** hide nodes and edges, or show only the selected ones.
+
 ## Layouts
 
 `layout` is a name, or a layout with options:
@@ -195,8 +217,9 @@ Tab to reach the graph and the arrow keys to move between nodes and edges.
 - The notebook file does not store the picture unless you save the widget state.
   JupyterLab has **Settings > Save Widget State Automatically** for that. GitHub does
   not show interactive widgets.
-- An exported page contains all labels and tooltips. Limit them with `node_tooltip` and
-  `edge_tooltip` before you share it.
+- An exported page contains all labels and tooltips, and the values of `filters` and
+  `table`. Limit them with `node_tooltip`, `edge_tooltip` and a list of columns before you
+  share it.
 - Above 250 nodes, the view leaves out arrowheads. In our cloud test, 3,000 nodes with
   6,000 edges appeared after 2 seconds and 10,000 nodes with 10,000 edges after 3
   seconds.

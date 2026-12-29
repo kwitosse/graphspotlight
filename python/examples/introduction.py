@@ -39,7 +39,9 @@ view.update(
     node_color=nx.community.louvain_communities(grown, seed=1),
     node_size=grown.degree,
 )""",
-    "## A table of edges",
+    """## A table of edges
+
+`table=True` shows the data below the graph. Both share the selection.""",
     """import pandas as pd
 
 calls = pd.DataFrame(
@@ -57,6 +59,7 @@ services = Graph(
     edge_width="requests",
     edge_label="requests",
     height=360,
+    table=True,
 )
 services""",
     """## Share it
