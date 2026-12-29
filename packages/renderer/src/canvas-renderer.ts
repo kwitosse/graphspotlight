@@ -81,7 +81,11 @@ import {
   freezeRenderSnapshot,
   isPreparedRenderSnapshot
 } from './immutable-snapshot.js'
-import type { CanvasViewportRaster, PaintPicture } from './viewport-raster.js'
+import type {
+  CanvasViewportRaster,
+  PaintPicture,
+  PicturePart
+} from './viewport-raster.js'
 import {
   createSpatialScene,
   MIN_NODE_HIT_SIZE,
@@ -138,6 +142,11 @@ import {
   resolveEdgeGeometries,
   type EdgePathGeometry
 } from './edge-geometry.js'
+
+/** A name takes about as long to draw as this many nodes or edges. */
+const LABEL_WORK = 2
+type LabelLayouts = ReturnType<typeof resolveRenderLabelLayouts>
+const NO_LABELS: LabelLayouts = { labels: [], placementReport: null }
 
 const NO_MARKERS: readonly EdgeMarkerGeometry[] = Object.freeze([])
 const NO_GEOMETRIES: ReadonlyMap<string, EdgePathGeometry> = new Map()
@@ -678,16 +687,22 @@ export class SlimCanvasGraphRenderer<
         target,
         viewport,
         pixels,
-        shown = snapshot
-      ) =>
-        void this.paintSnapshot(
-          target,
+        shown = snapshot,
+        part
+      ) => {
+        const wide = (part?.snapshot ??
           freezeRenderSnapshot({
             ...(shown as typeof snapshot),
             viewport
-          }),
-          { ratio: pixels, metrics, moveEdges: true }
-        )
+          })) as typeof snapshot
+        if (part) part.snapshot = wide
+        this.paintSnapshot(target, wide, {
+          ratio: pixels,
+          metrics,
+          moveEdges: true,
+          part
+        })
+      }
       const isSame = (before: RenderSnapshot, after: RenderSnapshot) =>
         largeGraphTools()!.drawsTheSame(
           before as typeof snapshot,
@@ -903,6 +918,8 @@ export class SlimCanvasGraphRenderer<
       live?: boolean
       /** Whether the edges of an earlier camera are good enough. */
       moveEdges?: boolean
+      /** Paints only this part, on top of the parts before. */
+      part?: PicturePart
       /** Called while the page still shows its last paint. */
       beforePaint?: (area: RepaintArea | null) => void
       frame?: GraphRenderFrame
@@ -965,6 +982,16 @@ export class SlimCanvasGraphRenderer<
         geometries,
         scene?.labelContext
       )
+
+    const { part } = options
+    const edgeCount = snapshot.edges.length
+    const itemCount = edgeCount + snapshot.nodes.length
+    const work = itemCount + LABEL_WORK * snapshot.labels.length
+    /** Whether something with so much work below it belongs to this part. */
+    const isDue = (before: number) =>
+      !part ||
+      ((part.from === 0 || before >= part.from * work) &&
+        (part.to === 1 || before < part.to * work))
 
     const earlyVisuals = moved && this.visuals.prepare(snapshot, NO_GEOMETRIES)
     const page = context
@@ -1096,10 +1123,13 @@ export class SlimCanvasGraphRenderer<
           moved,
           arrows,
           strokeWidthOf,
-          area
+          area,
+          undefined,
+          part && isDue
         )
       else
         native.edges.forEach((edge, index) => {
+          if (!isDue(index)) return
           if (
             scene === null ||
             scene.edgeBounds.shows(index, width, height, flow ? 6 : 0)
@@ -1124,6 +1154,7 @@ export class SlimCanvasGraphRenderer<
       this.layers.drawCanvas('underlay', context, snapshot, options.layerIds)
       const project = createScreenProjector(snapshot.viewport)
       native.nodes.forEach((node, index) => {
+        if (!isDue(edgeCount + index)) return
         if (
           (scene !== null && !scene.nodeBounds.shows(index, width, height)) ||
           (isCardNode(visuals, node.key) && !hasNodeDecorations(node.style))
@@ -1150,14 +1181,21 @@ export class SlimCanvasGraphRenderer<
       painter.end()
 
       this.layers.drawCanvas('decoration', context, snapshot, options.layerIds)
-      const resolved = earlyLabels ?? layoutLabels(native, geometries, scene)
+      const resolved =
+        earlyLabels ??
+        part?.labels ??
+        (part && part.to * work <= itemCount
+          ? NO_LABELS
+          : layoutLabels(native, geometries, scene))
+      if (part && resolved !== NO_LABELS) part.labels = resolved
       report = resolved.placementReport
       paintedLabels = resolved.labels
       const behind = this.layers.labelBackground(snapshot, options.layerIds)
       drawLabels(
         context,
         resolved.labels.filter(
-          (label) =>
+          (label, index) =>
+            isDue(itemCount + LABEL_WORK * index) &&
             labelInViewport(label, width, height) &&
             (!area || area.touchesLabel(label))
         ),

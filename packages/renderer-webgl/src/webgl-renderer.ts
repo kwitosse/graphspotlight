@@ -47,10 +47,11 @@ import {
 } from './scene.js'
 import {
   CameraFrames,
+  PART_WORK,
   type CameraPlacement,
   type PaintPart
 } from './camera-frames.js'
-import { SceneSample } from './scene-sample.js'
+import { SceneSample, type EdgeLengths } from './scene-sample.js'
 import { ActiveItems } from './active-items.js'
 import type { NodePictures } from './node-pictures.js'
 import { WorldScene, type SceneChanges } from './world-scene.js'
@@ -119,10 +120,12 @@ const LABEL_RETRY_MS = 60
 const NO_GEOMETRIES: ReturnType<typeof resolveEdgeGeometries> = new Map()
 
 /**
- * Scenes with more instances than this are painted in parts while the camera
- * moves. Smaller ones are always painted completely.
+ * In scenes with more instances than this, some long lines are left out while
+ * the camera moves. Smaller ones always show everything.
  */
 const LARGE_SCENE = 100_000
+/** With more work than this many parts, a moving scene is painted in parts. */
+const BUSY_PARTS = 2
 /** Most graphs have no icons, so their code loads with the first one. */
 let picturesModule: typeof import('./node-pictures.js') | undefined
 /** How long the zoom rests before pictures get their best size. */
@@ -204,6 +207,8 @@ export class WebGLGraphRenderer<
   private cameraFrames: CameraFrames | null = null
   /** Camera and look of the last painted frame of a large scene. */
   private lastView: string | null = null
+  /** Whether the last frame took too long to paint for a moving camera. */
+  private busy = false
   /** What the image in `cameraFrames` does not show yet. */
   private readonly active = new ActiveItems()
   /** The camera and the active items rest, so the exact image is due. */
@@ -620,7 +625,7 @@ export class WebGLGraphRenderer<
     if (ownDrawings && !this.drawsVisuals(snapshot)) return 'custom-visual'
     let scene = this.scene?.accepts(records) ? this.scene : null
     // Small scenes are painted completely anyway.
-    const large = program.instances > LARGE_SCENE
+    const large = this.busy || program.instances > LARGE_SCENE
     const update = scene?.update(
       records,
       large,
@@ -810,7 +815,22 @@ export class WebGLGraphRenderer<
     scene: WorldScene,
     changes: SceneChanges | undefined
   ): void {
-    if (program.instances <= LARGE_SCENE) {
+    const large = program.instances > LARGE_SCENE
+    const density = look.ratio / 2
+    const workOf = (length: number) =>
+      length * density + program.instances * INSTANCE_WORK
+    const busyWork = BUSY_PARTS * (this.cameraFrames?.partWork ?? PART_WORK)
+    let lines: EdgeLengths | undefined
+    // No line can be longer in view than from corner to corner.
+    const longestLine = Math.hypot(look.width, look.height)
+    if (large || workOf(scene.edgeCount * longestLine) > busyWork) {
+      if (this.sceneSample?.scene !== scene || !(reusedBuffers || changes))
+        this.sceneSample = { scene, sample: new SceneSample(scene) }
+      lines = this.sceneSample.sample.measure(camera, look)
+    }
+    const work = workOf(lines?.total ?? 0)
+    this.busy = large || work > busyWork
+    if (!lines || !this.busy) {
       this.clearCameraFrames()
       program.draw({ ...camera, ...look })
       return
@@ -824,22 +844,17 @@ export class WebGLGraphRenderer<
     this.stopRefining()
     const gl = this.gl!
     const frames = (this.cameraFrames ??= new CameraFrames(gl))
-    if (this.sceneSample?.scene !== scene || !(reusedBuffers || changes))
-      this.sceneSample = { scene, sample: new SceneSample(scene) }
-    const { sample } = this.sceneSample
+    const { sample } = this.sceneSample!
     const optionsFor = (at: CameraPlacement) => ({
       ...at,
       ...look,
-      crowd: sample.crowd(at.scale, look.ratio)
+      crowd: large ? sample.crowd(at.scale, look.ratio) : 1
     })
     const options = optionsFor(camera)
-    const lines = sample.measure(camera, look)
     const { partWork } = frames
-    const density = look.ratio / 2
-    const work = lines.total * density + program.instances * INSTANCE_WORK
     const longest = (parts: number) =>
-      lines.longest((parts * partWork) / density)
-    const inOneFrame = work <= WHOLE_IMAGE_PARTS * partWork
+      large ? lines.longest((parts * partWork) / density) : 0
+    const inOneFrame = !large || work <= WHOLE_IMAGE_PARTS * partWork
     /** Paints all at once, without most long lines if they take too long. */
     const paintNow = (runs?: ReturnType<ActiveItems['leaveOut']>) => {
       const detail = inOneFrame ? 0 : longest(FAST_IMAGE_PARTS)
@@ -853,8 +868,8 @@ export class WebGLGraphRenderer<
     const isFinal = () =>
       frames.isComplete(camera) &&
       scene.zoomDrift(this.lastSnapshot!.viewport) === 1
-    const paintPart: PaintPart = (at, part, longest) =>
-      program.draw({ ...optionsFor(at), longest }, part)
+    const paintPart: PaintPart = (at, part, longest, size) =>
+      program.draw({ ...optionsFor(at), ...size, longest }, part)
 
     if (changes) this.active.add(changes)
     if (
@@ -894,9 +909,11 @@ export class WebGLGraphRenderer<
           this.refine(() => {
             const done = frames.refine(
               camera,
+              look,
               performance.now(),
               work,
-              (at, part) => program.draw(optionsFor(at), part, runs)
+              (at, part, _, size) =>
+                program.draw({ ...optionsFor(at), ...size }, part, runs)
             )
             // The new image shows none of them.
             if (done) active.leaveOut(scene)
@@ -919,7 +936,7 @@ export class WebGLGraphRenderer<
         look,
         look.background,
         performance.now(),
-        { work, longest: longest(MOVING_IMAGE_PARTS) },
+        { work, longest: longest(MOVING_IMAGE_PARTS), whole: inOneFrame },
         paintPart
       )
     ) {
@@ -932,6 +949,8 @@ export class WebGLGraphRenderer<
   }
 
   private paintWhenResting(): void {
+    // On a slow computer, the next frame of a movement can take that long.
+    const delay = Math.max(REST_MS, 2 * (this.cameraFrames?.frameTime ?? 0))
     this.restTimer = setTimeout(() => {
       this.restTimer = undefined
       if (!this.lastSnapshot) return
@@ -942,7 +961,7 @@ export class WebGLGraphRenderer<
       } finally {
         this.resting = false
       }
-    }, REST_MS)
+    }, delay)
   }
 
   /** Paints a part of an image in each frame, and shows the image at the end. */
