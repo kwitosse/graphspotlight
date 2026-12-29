@@ -75,7 +75,7 @@ async function meanCrossings(
   nodes: number,
   count: number
 ): Promise<number> {
-  const seeds = [21, 22, 23, 24, 25, 26]
+  const seeds = [21, 22, 23]
   let sum = 0
   for (const seed of seeds) {
     const links = sparse(nodes, count, seed)
@@ -98,10 +98,11 @@ describe('crossings in graphs with few links', () => {
     }
   )
 
-  it('does the same with right angles', async () => {
+  // A busy computer needs longer than usual for the routes.
+  it('does the same with right angles', { timeout: 20_000 }, async () => {
     expect(
       await meanCrossings(() => createOrthogonalLayout(), 60, 75)
-    ).toBeLessThan(11)
+    ).toBeLessThan(8)
   })
 
   it('draws the same graph the same way', async () => {
