@@ -102,7 +102,7 @@ class Resolver:
 
 
 def colors(
-    resolver: Resolver, option: str, spec: Any
+    resolver: Resolver, option: str, spec: Any, limit: int = MAX_CATEGORIES
 ) -> tuple[list[Any], dict[str, Any] | None]:
     """Returns one color value per item and the scale for the legend."""
     if spec is None:
@@ -123,7 +123,7 @@ def colors(
         title = "Group"
     if not groups and all(is_number(value) for value in present):
         computed = isinstance(spec, str) and spec not in resolver.names
-        if computed or not _are_group_numbers(present):
+        if computed or not _are_group_numbers(present, limit):
             low, high = float(min(present)), float(max(present))
             span = high - low
             return [
@@ -141,7 +141,7 @@ def colors(
 
     labels = [None if is_missing(value) else text(value) for value in values]
     counts = Counter(label for label in labels if label is not None)
-    common = [label for label, _ in counts.most_common(MAX_CATEGORIES)]
+    common = [label for label, _ in counts.most_common(limit)]
     # Sorted, so that a new item does not repaint the other groups.
     shown = sorted(common, key=_natural)
     index = {label: position for position, label in enumerate(shown)}
@@ -167,13 +167,13 @@ def _are_groups(spec: Any) -> bool:
     )
 
 
-def _are_group_numbers(values: Sequence[Any]) -> bool:
+def _are_group_numbers(values: Sequence[Any], limit: int) -> bool:
     """Whether numbers count groups, like the result of a clustering: 0, 1, 2, …"""
     distinct = {float(value) for value in values}
     low, high = min(distinct), max(distinct)
     return (
         low in (0, 1)
-        and high - low + 1 == len(distinct) <= MAX_CATEGORIES
+        and high - low + 1 == len(distinct) <= limit
         and all(value.is_integer() for value in distinct)
     )
 

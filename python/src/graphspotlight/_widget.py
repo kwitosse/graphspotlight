@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import warnings
 from collections.abc import Hashable, Iterable, Mapping
 from pathlib import Path
@@ -10,15 +11,18 @@ from typing import Any
 import anywidget
 import traitlets
 
-from . import _style
+from . import _style, _values, layouts, styles
 from ._convert import GraphInput, read_graph
 from ._html import page
 from ._positions import Positions, to_canvas
 
 _STATIC = Path(__file__).parent / "static"
-_LAYOUTS = ("force", "layers", "circle", "rings", "grid")
-_DIRECTIONS = {"down": "TB", "up": "BT", "right": "LR", "left": "RL"}
 _THEMES = ("auto", "light", "dark")
+_PALETTES = ("default", "ember", "fjord", "graphite", "meadow", "orchid")
+_NODE_SHAPES = (
+    "circle square diamond rounded-rect ellipse pill triangle pentagon hexagon octagon"
+).split()
+_EDGE_SHAPES = ("line", "curve")
 # The renderer is tuned for graphs up to this size.
 _COMFORTABLE_NODES = 10_000
 
@@ -43,10 +47,23 @@ class Graph(anywidget.AnyWidget):
         Names of the columns, when they are not called source, target and id.
     directed:
         Draw arrows. Taken from the graph when it knows.
+    node_style, edge_style:
+        A ready-made look from ``graphspotlight.styles``, such as a card or a pie.
+    node_shape:
+        One shape such as ``"diamond"`` for all nodes, or values by node.
+    group:
+        Boxes that open and close, by the value of an attribute. A list of attributes
+        puts groups inside groups.
+    collapsed:
+        ``True`` starts with all groups closed, a list with these groups.
     layout:
-        ``"force"``, ``"layers"``, ``"circle"``, ``"rings"`` or ``"grid"``.
+        A name such as ``"force"``, ``"layers"`` or ``"tree"``, or a layout with options
+        from ``graphspotlight.layouts``.
     direction:
-        Where the layers go: ``"down"``, ``"right"``, ``"up"`` or ``"left"``.
+        Where layers and trees go: ``"down"``, ``"right"``, ``"up"`` or ``"left"``.
+    palette:
+        Colors: ``"default"``, ``"ember"``, ``"fjord"``, ``"graphite"``, ``"meadow"`` or
+        ``"orchid"``.
     positions:
         ``{node: (x, y)}``, for example from ``networkx.spring_layout``.
     scroll_zoom:
@@ -82,11 +99,18 @@ class Graph(anywidget.AnyWidget):
         edge_color: Any = None,
         edge_width: Any = None,
         edge_tooltip: Any = None,
-        layout: str = "force",
-        direction: str = "down",
+        node_style: str | styles.Style | None = None,
+        node_shape: Any = None,
+        edge_style: str | styles.Style | None = None,
+        edge_shape: str | None = None,
+        group: Any = None,
+        collapsed: bool | Iterable[Any] = False,
+        layout: str | layouts.Layout = "force",
+        direction: str | None = None,
         positions: Mapping[Hashable, Any] | None = None,
         height: int = 480,
         theme: str = "auto",
+        palette: str = "default",
         title: str = "",
         highlight_neighbors: bool = True,
         scroll_zoom: bool = False,
@@ -105,10 +129,17 @@ class Graph(anywidget.AnyWidget):
             "edge_color": edge_color,
             "edge_width": edge_width,
             "edge_tooltip": edge_tooltip,
+            "node_style": node_style,
+            "node_shape": node_shape,
+            "edge_style": edge_style,
+            "edge_shape": edge_shape,
+            "group": group,
+            "collapsed": collapsed,
             "layout": layout,
             "direction": direction,
             "height": height,
             "theme": theme,
+            "palette": palette,
             "title": title,
             "highlight_neighbors": highlight_neighbors,
             "scroll_zoom": scroll_zoom,
@@ -248,9 +279,15 @@ class Graph(anywidget.AnyWidget):
         settings: Mapping[str, Any],
         positions: Mapping[Hashable, Any] | None,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
-        _choice("layout", settings["layout"], _LAYOUTS)
-        _choice("direction", settings["direction"], _DIRECTIONS)
-        _choice("theme", settings["theme"], _THEMES)
+        layout = layouts.read(settings["layout"], settings["direction"])
+        looks = {
+            kind: styles.read(f"{kind}_style", kind, settings[f"{kind}_style"])
+            for kind in ("node", "edge")
+        }
+        layouts.one_of("theme", settings["theme"], _THEMES)
+        layouts.one_of("palette", settings["palette"], _PALETTES)
+        if settings["edge_shape"] is not None:
+            layouts.one_of("edge_shape", settings["edge_shape"], _EDGE_SHAPES)
         graph = read_graph(
             source[0],
             source[1],
@@ -265,10 +302,17 @@ class Graph(anywidget.AnyWidget):
                 "the view can be slow. Consider showing a part of it.",
                 stacklevel=3,
             )
-        rows, scales = self._rows(graph, settings, to_canvas(positions or {}))
+        rows, scales = self._rows(graph, settings, to_canvas(positions or {}), layout, looks)
         return rows, {
-            "layout": settings["layout"],
-            "direction": _DIRECTIONS[settings["direction"]],
+            "layout": layout.name,
+            "direction": layout.options.get("direction", "TB"),
+            "layoutFields": [list(layout.node_fields), list(layout.edge_fields)],
+            "axisTitles": [
+                spec if isinstance(spec, str) else getattr(spec, "name", None) or name
+                for name, (_, spec) in list(layout.node_fields.items())[:2]
+            ],
+            "palette": settings["palette"],
+            "edgeShape": settings["edge_shape"],
             "height": int(settings["height"]),
             "theme": settings["theme"],
             "title": str(settings["title"]),
@@ -284,6 +328,8 @@ class Graph(anywidget.AnyWidget):
         graph: GraphInput,
         settings: Mapping[str, Any],
         places: Mapping[Hashable, tuple[float, float]],
+        layout: layouts.Layout,
+        looks: Mapping[str, styles.Style | None],
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         def degree() -> list[int]:
             counts = dict.fromkeys((node.id for node in graph.nodes), 0)
@@ -305,18 +351,30 @@ class Graph(anywidget.AnyWidget):
             lookup=None if graph.directed else _either_way,
         )
 
+        limit = 6 if settings["palette"] != "default" else _style.MAX_CATEGORIES
+        shown = {node.id for node in graph.nodes}
+
+        def key(node: Any) -> str | None:
+            return self._node_keys.add(node) if node in shown else None
+
         names = _style.labels(node_values, "node_label", settings["node_label"], _style.text)
         # Without visible labels, the node itself still has a name.
         headings = [
             name or _style.text(node.id) for name, node in zip(names, graph.nodes)
         ]
         node_colors, node_scale = _style.colors(
-            node_values, "node_color", settings["node_color"]
+            node_values, "node_color", settings["node_color"], limit
         )
         node_sizes = _optional(_style.sizes, node_values, "node_size", settings["node_size"])
         node_tips = _style.tooltips(
             node_values, "node_tooltip", settings["node_tooltip"], headings
         )
+        owner = f"layouts.{layout.name}"
+        node_layout = _values.read_fields(owner, node_values, layout.node_fields, key)
+        edge_layout = _values.read_fields(owner, edge_values, layout.edge_fields, key)
+        node_look, node_style = _look(looks["node"], node_values, key)
+        edge_look, edge_style = _look(looks["edge"], edge_values, key)
+        shapes = _shapes(node_values, settings["node_shape"])
         nodes = [
             _filled(
                 id=self._node_keys.add(node.id),
@@ -325,6 +383,9 @@ class Graph(anywidget.AnyWidget):
                 color=node_colors[index],
                 size=node_sizes[index],
                 tooltip=node_tips[index],
+                shape=shapes[index],
+                layout=node_layout[index] or None,
+                style=node_look[index] or None,
             )
             for index, node in enumerate(graph.nodes)
         ]
@@ -339,7 +400,7 @@ class Graph(anywidget.AnyWidget):
             )
         )
         edge_colors, edge_scale = _style.colors(
-            edge_values, "edge_color", settings["edge_color"]
+            edge_values, "edge_color", settings["edge_color"], limit
         )
         edge_sizes = _optional(
             _style.sizes, edge_values, "edge_width", settings["edge_width"]
@@ -360,13 +421,75 @@ class Graph(anywidget.AnyWidget):
                 color=edge_colors[index],
                 size=edge_sizes[index],
                 tooltip=edge_tips[index],
+                layout=edge_layout[index] or None,
+                style=edge_look[index] or None,
             )
             for index, edge in enumerate(graph.edges)
         ]
         return {"nodes": nodes, "edges": edges}, {
             "nodeColor": node_scale,
             "edgeColor": edge_scale,
+            "nodeStyle": node_style,
+            "edgeStyle": edge_style,
+            "layoutOptions": {
+                **layout.options,
+                **{
+                    name: _node_option(f"{owner}: {name}", depth, value, key)
+                    for name, (depth, value) in layout.nodes.items()
+                },
+            },
+            **self._groups(settings, node_values),
         }
+
+    def _groups(self, settings: Mapping[str, Any], resolver: _style.Resolver) -> dict[str, Any]:
+        """The boxes around nodes. Attributes in a list make groups inside groups."""
+        spec = settings["group"]
+        if spec is None:
+            return {}
+        nested = (
+            isinstance(spec, (list, tuple))
+            and bool(spec)
+            and all(isinstance(name, str) and name in resolver.names for name in spec)
+        )
+        paths: list[tuple[str, ...]] = [()] * len(resolver.ids)
+        for level in spec if nested else [spec]:
+            values = resolver.values("group", level)
+            paths = [
+                # A node without a value stays in the group around it.
+                path if _style.is_missing(value) else (*path, _style.text(value))
+                for path, value in zip(paths, values)
+            ]
+        groups: dict[tuple[str, ...], dict[str, Any]] = {}
+        for node, path in zip(resolver.ids, paths):
+            for depth in range(1, len(path) + 1):
+                groups.setdefault(
+                    path[:depth],
+                    _filled(
+                        id=json.dumps(path[:depth], ensure_ascii=False),
+                        parentId=json.dumps(path[: depth - 1], ensure_ascii=False)
+                        if depth > 1
+                        else None,
+                        label=path[depth - 1],
+                        nodeIds=[],
+                    ),
+                )
+            if path:
+                groups[path]["nodeIds"].append(self._node_keys.add(node))
+        collapsed = settings["collapsed"]
+        if isinstance(collapsed, bool):
+            closed = [group["id"] for group in groups.values()] if collapsed else []
+        else:
+            wanted = {
+                _style.text(name) for name in ([collapsed] if isinstance(collapsed, str) else collapsed)
+            }
+            labels = {path[-1] for path in groups}
+            if wanted - labels:
+                raise ValueError(
+                    f"collapsed: there is no group {', '.join(sorted(wanted - labels))}. "
+                    f"There are: {', '.join(sorted(labels))}."
+                )
+            closed = [group["id"] for path, group in groups.items() if path[-1] in wanted]
+        return {"groups": list(groups.values()), "collapsedGroups": closed}
 
 
 class _Keys:
@@ -409,6 +532,46 @@ def _filled(**values: Any) -> dict[str, Any]:
     return {name: value for name, value in values.items() if value is not None}
 
 
-def _choice(option: str, value: Any, allowed: Iterable[str]) -> None:
-    if value not in allowed:
-        raise ValueError(f"{option} must be one of {', '.join(allowed)}, not {value!r}.")
+def _look(
+    style: styles.Style | None, resolver: _style.Resolver, key: _values.Key
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    """The values of a ready-made look and its options with shared scales."""
+    if style is None:
+        return [{}] * len(resolver.ids), None
+    owner = f"styles.{style.name}"
+    rows = _values.read_fields(owner, resolver, style.fields, key)
+    options = dict(style.options)
+    if style.name in ("bars", "radar", "heat_tiles"):
+        # One scale for all nodes makes them comparable.
+        options.setdefault("max", _values.largest(rows, "values"))
+    limit = options.get("max", 1)
+    if "value" in style.fields and style.name != "metric_card":
+        most = max((row["value"] for row in rows if "value" in row), default=0)
+        if most > limit:
+            hint = "Use shares from 0 to 1." if style.kind == "edge" else f"Set max={most}."
+            raise ValueError(f"{owner}: the value {most} is above {limit}. {hint}")
+    return rows, {"name": style.name, "options": options, "fields": list(style.fields)}
+
+
+def _shapes(resolver: _style.Resolver, spec: Any) -> list[str | None]:
+    if spec is None:
+        return [None] * len(resolver.ids)
+    if isinstance(spec, str) and spec in _NODE_SHAPES and spec not in resolver.names:
+        return [spec] * len(resolver.ids)
+    values = [
+        None if _style.is_missing(value) else value
+        for value in resolver.values("node_shape", spec)
+    ]
+    for value in values:
+        if value is not None:
+            layouts.one_of("node_shape", value, _NODE_SHAPES)
+    return values
+
+
+def _node_option(option: str, depth: int, value: Any, key: _values.Key) -> Any:
+    if depth > 0:
+        return [_node_option(option, depth - 1, entry, key) for entry in value]
+    found = key(value)
+    if found is None:
+        raise ValueError(f"{option}: the graph has no node {value!r}.")
+    return found

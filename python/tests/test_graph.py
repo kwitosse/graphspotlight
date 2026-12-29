@@ -163,7 +163,7 @@ def test_update_keeps_keys_and_the_selection():
 
     # A wrong option leaves the view as it was.
     with pytest.raises(ValueError):
-        view.update(layout="spiral")
+        view.update(layout="unknown")
     with pytest.raises(TypeError, match="Unknown option: colour"):
         view.update(colour="red")
     view.update(height=300)

@@ -54,7 +54,10 @@ function wrap(text: string, measure: (text: string) => number): string[] {
   return first ? [first, rest] : [rest]
 }
 
-export const boxAttributes = ({ width, height }: Boxes) => ({
+export const boxAttributes = ({
+  width,
+  height
+}: Pick<Boxes, 'width' | 'height'>) => ({
   [GRAPHORA_NODE_SIZE_ATTRIBUTE]: { width, height },
   [GRAPHORA_STYLE_ATTRIBUTE]: { shape: 'rounded-rect' }
 })
@@ -85,18 +88,4 @@ export function createBoxText(
     },
     hitTest: () => true
   }
-}
-
-/** The color as a light tint, so that text on it stays readable. */
-export function tint(color: string, surface: string, share: number): string {
-  const read = (hex: string) =>
-    [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16))
-  const back = read(surface)
-  return `#${read(color)
-    .map((value, index) =>
-      Math.round(value * share + back[index]! * (1 - share))
-        .toString(16)
-        .padStart(2, '0')
-    )
-    .join('')}`
 }

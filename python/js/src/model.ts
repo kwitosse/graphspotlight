@@ -1,3 +1,12 @@
+import type { GraphViewGroup } from '@graphspotlight/engine'
+import type {
+  BuiltInEdgeShape,
+  BuiltInNodeShape
+} from '@graphspotlight/renderer'
+import type { LayoutName } from './layout'
+import type { Look } from './looks'
+import type { PaletteName } from './theme'
+
 /** The part of the anywidget model that this package uses. */
 export interface Model {
   get<K extends keyof State>(name: K): State[K]
@@ -20,16 +29,27 @@ export interface State {
 /** A category index, a share of the numeric range, a CSS color, or nothing. */
 export type ColorValue = number | string | null
 
+export type Values = Readonly<Record<string, unknown>>
+
 export interface NodeData {
   readonly color?: ColorValue
   /** Share of the largest value, from 0 to 1. */
   readonly size?: number | null
   readonly tooltip?: string
+  /** Values that the layout reads, by its option. */
+  readonly layout?: Values
+  /** Values that a ready-made look draws, by its option. */
+  readonly style?: Values
+  readonly shape?: BuiltInNodeShape
 }
 export interface EdgeData {
   readonly color?: ColorValue
   readonly size?: number | null
   readonly tooltip?: string
+  /** Values that the layout reads, by its option. */
+  readonly layout?: Values
+  /** Values that a ready-made look draws, by its option. */
+  readonly style?: Values
 }
 
 export interface GraphData {
@@ -64,15 +84,27 @@ export type ColorScale =
     }
 
 export interface Options {
-  readonly layout: 'force' | 'layers' | 'circle' | 'rings' | 'grid'
+  readonly layout: LayoutName
   readonly direction: 'TB' | 'BT' | 'LR' | 'RL'
   readonly height: number
   readonly theme: 'auto' | 'light' | 'dark'
+  readonly palette?: PaletteName
   readonly nodeColor: ColorScale | null
   readonly edgeColor: ColorScale | null
   readonly hasSizes: boolean
   /** Layers only: boxes with the name inside instead of circles. */
   readonly boxes?: boolean
+  readonly layoutOptions?: Values
+  /** Which options read `layout` of a node, and which that of an edge. */
+  readonly layoutFields?: readonly [readonly string[], readonly string[]]
+  /** What the numbers along the two axes are. */
+  readonly axisTitles?: readonly [string, string]
+  readonly nodeStyle?: Look | null
+  readonly edgeStyle?: Look | null
+  readonly edgeShape?: BuiltInEdgeShape | null
+  readonly groups?: readonly GraphViewGroup[]
+  /** The groups that are closed at first. */
+  readonly collapsedGroups?: readonly string[]
   readonly highlightNeighbors: boolean
   readonly wheelZoom: boolean
   readonly toolbar: boolean

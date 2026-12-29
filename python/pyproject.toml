@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "graphspotlight"
-version = "0.1.0a0"
+version = "0.2.0a0"
 description = "Interactive network graphs for Jupyter that stay put when your data changes"
 readme = "README.md"
 license = "MIT"
