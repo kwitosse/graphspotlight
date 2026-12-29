@@ -22,14 +22,21 @@ export class NumberedKeys {
     this.places = new Int32Array(size)
   }
 
-  /** Undefined if some id has another form, or is there twice. */
-  static from(ids: readonly GraphId[]): NumberedKeys | undefined {
+  /**
+   * Undefined if some id has another form, or is there twice. Pauses after each
+   * `step` ids.
+   */
+  static *from(
+    ids: readonly GraphId[],
+    step: number
+  ): Generator<void, NumberedKeys | undefined> {
     if (ids.length === 0) return undefined
-    const [prefix] = /^.*?(?=\d*$)/s.exec(normalizeGraphId(ids[0]))!
+    const [prefix] = /^.*?(?=\d*$)/s.exec(normalizeGraphId(ids[0]!))!
     let low = Infinity
     let high = -1
-    for (const id of ids) {
-      const number = numberAfter(prefix, id)
+    for (let place = 0; place < ids.length; place += 1) {
+      if (place % step === step - 1) yield
+      const number = numberAfter(prefix, ids[place]!)
       if (number < 0) return undefined
       if (number < low) low = number
       if (number > high) high = number
@@ -39,7 +46,8 @@ export class NumberedKeys {
     if (size > ids.length * 4) return undefined
     const result = new NumberedKeys(prefix, low, size)
     for (let place = 0; place < ids.length; place += 1) {
-      const at = numberAfter(prefix, ids[place]) - low
+      if (place % step === step - 1) yield
+      const at = numberAfter(prefix, ids[place]!) - low
       if (result.places[at] !== 0) return undefined
       result.places[at] = place + 1
     }

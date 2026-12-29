@@ -2,7 +2,7 @@ import { BoundsTracker } from './bounds.js'
 import { EdgeIndexes } from './edge-indexes.js'
 import { createGeneratedEdgeId, normalizeGraphId } from './ids.js'
 import { ItemList } from './item-list.js'
-import { readRawGraph } from './validate.js'
+import { readRawGraph, runAtOnce } from './validate.js'
 import type {
   GraphAttributes,
   GraphEdge,
@@ -126,25 +126,55 @@ export function createGraphEdge<EdgeData = unknown>(
   })
 }
 
-// Both lists write their fields out: spreading a frozen record is about seven
-// times slower, and one removal renumbers every item behind it.
+type Mutable<Item> = { -readonly [Field in keyof Item]: Item[Field] }
+
+// Spreading a frozen record is about seven times slower than these copies. The
+// caller changes and freezes them.
+
+export function copyNode<NodeData>(
+  node: GraphNode<NodeData>
+): Mutable<GraphNode<NodeData>> {
+  const copy: Record<keyof GraphNode, unknown> = {
+    id: node.id,
+    key: node.key,
+    data: node.data,
+    label: node.label,
+    attributes: node.attributes,
+    position: node.position,
+    needsLayout: node.needsLayout,
+    index: node.index
+  }
+  return copy as unknown as Mutable<GraphNode<NodeData>>
+}
+
+export function copyEdge<EdgeData>(
+  edge: GraphEdge<EdgeData>
+): Mutable<GraphEdge<EdgeData>> {
+  const copy: Record<keyof GraphEdge, unknown> = {
+    id: edge.id,
+    key: edge.key,
+    source: edge.source,
+    target: edge.target,
+    sourceKey: edge.sourceKey,
+    targetKey: edge.targetKey,
+    data: edge.data,
+    label: edge.label,
+    directed: edge.directed,
+    attributes: edge.attributes,
+    generatedId: edge.generatedId,
+    index: edge.index
+  }
+  return copy as unknown as Mutable<GraphEdge<EdgeData>>
+}
 
 class NodeList<NodeData> extends ItemList<GraphNode<NodeData>> {
   override renumber(
     node: GraphNode<NodeData>,
     index: number
   ): GraphNode<NodeData> {
-    const copy: Record<keyof GraphNode, unknown> = {
-      id: node.id,
-      key: node.key,
-      data: node.data,
-      label: node.label,
-      attributes: node.attributes,
-      position: node.position,
-      needsLayout: node.needsLayout,
-      index
-    }
-    return Object.freeze(copy as unknown as GraphNode<NodeData>)
+    const copy = copyNode(node)
+    copy.index = index
+    return Object.freeze(copy)
   }
 }
 
@@ -153,21 +183,9 @@ class EdgeList<EdgeData> extends ItemList<GraphEdge<EdgeData>> {
     edge: GraphEdge<EdgeData>,
     index: number
   ): GraphEdge<EdgeData> {
-    const copy: Record<keyof GraphEdge, unknown> = {
-      id: edge.id,
-      key: edge.key,
-      source: edge.source,
-      target: edge.target,
-      sourceKey: edge.sourceKey,
-      targetKey: edge.targetKey,
-      data: edge.data,
-      label: edge.label,
-      directed: edge.directed,
-      attributes: edge.attributes,
-      generatedId: edge.generatedId,
-      index
-    }
-    return Object.freeze(copy as unknown as GraphEdge<EdgeData>)
+    const copy = copyEdge(edge)
+    copy.index = index
+    return Object.freeze(copy)
   }
 }
 
@@ -187,6 +205,7 @@ function matchesAttributes(
   attributes: Readonly<GraphAttributes>,
   raw: GraphAttributes | undefined
 ): boolean {
+  if (attributes === NO_ATTRIBUTES && raw === undefined) return true
   const keys = Object.keys(attributes)
   let count = 0
   for (const key in raw) {
@@ -240,11 +259,17 @@ const NO_OPTIONS: CreateGraphEdgeOptions = Object.freeze({})
 export function normalizeRawGraph<NodeData = unknown, EdgeData = unknown>(
   graph: RawGraphInput<NodeData, EdgeData>
 ): GraphStoreState<NodeData, EdgeData> {
+  return runAtOnce(normalizeInSteps(graph))
+}
+
+export function* normalizeInSteps<NodeData = unknown, EdgeData = unknown>(
+  graph: RawGraphInput<NodeData, EdgeData>
+): Generator<void, GraphStoreState<NodeData, EdgeData>> {
   const nodes: GraphNode<NodeData>[] = []
   const edges: GraphEdge<EdgeData>[] = []
   const ends = new Int32Array((graph?.edges?.length ?? 0) * 2)
   const copyAttributes = sharedAttributes()
-  const byKey = readRawGraph(
+  const byKey = yield* readRawGraph(
     graph,
     (rawNode, index) => {
       const node = createGraphNode(

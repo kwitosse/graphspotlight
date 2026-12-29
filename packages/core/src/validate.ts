@@ -275,7 +275,7 @@ function validateEdge(
 export function validateRawGraph<NodeData = unknown, EdgeData = unknown>(
   graph: unknown
 ): asserts graph is RawGraph<NodeData, EdgeData> {
-  readRawGraph(graph, sameRecord, sameRecord)
+  runAtOnce(readRawGraph(graph, sameRecord, sameRecord))
 }
 
 interface Identified {
@@ -286,11 +286,20 @@ function sameRecord<Item>(item: Item): Item {
   return item
 }
 
+const STEP_ITEMS = 1000
+
+export function runAtOnce<Result>(work: Generator<void, Result>): Result {
+  for (;;) {
+    const step = work.next()
+    if (step.done) return step.value
+  }
+}
+
 /**
  * Validates a graph and passes each item to its reader in the same pass, up to
  * the first issue. Returns what the readers made, by normalized explicit ID.
  */
-export function readRawGraph<
+export function* readRawGraph<
   NodeRecord extends Identified,
   EdgeRecord extends Identified
 >(
@@ -303,11 +312,14 @@ export function readRawGraph<
     source: NodeRecord,
     target: NodeRecord
   ) => EdgeRecord
-): {
-  readonly nodes: Map<string, NodeRecord> | NumberedKeys
-  /** Undefined if every edge has an id that comes after the one before. */
-  readonly edges: Map<string, EdgeRecord> | undefined
-} {
+): Generator<
+  void,
+  {
+    readonly nodes: Map<string, NodeRecord> | NumberedKeys
+    /** Undefined if every edge has an id that comes after the one before. */
+    readonly edges: Map<string, EdgeRecord> | undefined
+  }
+> {
   const issues: GraphIssue[] = []
 
   if (!isRecord(graph)) {
@@ -341,7 +353,7 @@ export function readRawGraph<
   const rawNodes = Array.isArray(graph.nodes) ? graph.nodes : []
   const rawEdges = Array.isArray(graph.edges) ? graph.edges : []
   // An item read as invalid is never returned, so its raw form is enough here.
-  const numbered = numberIds(rawNodes)
+  const numbered = yield* numberIds(rawNodes)
   const numberedNodes: Identified[] = []
   const nodesByKey = numbered ? undefined : new Map<string, Identified>()
   const pass: ValidationPass = { ancestors: new Set() }
@@ -351,6 +363,7 @@ export function readRawGraph<
     : new Map<string, Identified>()
 
   for (let index = 0; index < rawNodes.length; index += 1) {
+    if (index % STEP_ITEMS === STEP_ITEMS - 1) yield
     const rawNode: unknown = rawNodes[index]
     if (
       !validateNode(rawNode, index, issues, pass) ||
@@ -386,15 +399,22 @@ export function readRawGraph<
     )
   }
 
-  collectEdgeIssues(
-    rawEdges,
-    numbered
-      ? (id) => numberedNodes[numbered.find(id)]
-      : (id) => nodesByKey?.get(normalizeGraphId(id)),
-    edgesByKey,
-    issues,
-    readEdge as EdgeReader
-  )
+  const findNode = numbered
+    ? (id: GraphId) => numberedNodes[numbered.find(id)]
+    : (id: GraphId) => nodesByKey?.get(normalizeGraphId(id))
+  for (let start = 0; start < rawEdges.length; start += STEP_ITEMS) {
+    yield
+    collectEdgeIssues(
+      rawEdges,
+      findNode,
+      edgesByKey,
+      issues,
+      readEdge as EdgeReader,
+      undefined,
+      start,
+      Math.min(start + STEP_ITEMS, rawEdges.length)
+    )
+  }
 
   // Only an explicit id can collide with a generated one.
   const checkedEdges = edgesByKey?.size ? rawEdges.length : 0
@@ -435,13 +455,15 @@ export function readRawGraph<
   }
 }
 
-function numberIds(nodes: readonly unknown[]): NumberedKeys | undefined {
+function* numberIds(
+  nodes: readonly unknown[]
+): Generator<void, NumberedKeys | undefined> {
   const ids: GraphId[] = []
   for (const node of nodes) {
     if (!isRecord(node) || !isValidGraphId(node.id)) return undefined
     ids.push(node.id)
   }
-  return NumberedKeys.from(ids)
+  return yield* NumberedKeys.from(ids, STEP_ITEMS)
 }
 
 function haveOrderedIds(edges: readonly unknown[]): boolean {
@@ -470,10 +492,12 @@ function collectEdgeIssues(
   edgesByKey: Map<string, Identified> | undefined,
   issues: GraphIssue[],
   readEdge: EdgeReader,
-  edgeIndex: (index: number) => number = (index) => index
+  edgeIndex: (index: number) => number = (index) => index,
+  start = 0,
+  end = rawEdges.length
 ): void {
   const pass: ValidationPass = { ancestors: new Set() }
-  for (let inputIndex = 0; inputIndex < rawEdges.length; inputIndex += 1) {
+  for (let inputIndex = start; inputIndex < end; inputIndex += 1) {
     const rawEdge = rawEdges[inputIndex]
     const index = edgeIndex(inputIndex)
     if (!validateEdge(rawEdge, index, issues, pass)) {

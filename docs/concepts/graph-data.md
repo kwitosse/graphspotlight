@@ -136,6 +136,27 @@ async function loadPortions(
 Send the nodes of an edge before the edge or in the same portion. A portion with
 an error changes nothing, and the portions before it stay.
 
+### Load a very large graph without a pause
+
+With tens of thousands of items, reading the data takes long enough to notice.
+`prepareGraph` does it in short steps, so that the page stays responsive. Wait for
+it before you pass the graph on:
+
+```ts
+import { prepareGraph, type RawGraphInput } from '@graphspotlight/core'
+
+async function loadGraph(url: string): Promise<RawGraphInput> {
+  const response = await fetch(url)
+  return prepareGraph((await response.json()) as RawGraphInput)
+}
+```
+
+It resolves with the same object. The `Graph` component, an engine or a store that
+gets this object next takes over the result. The result is used once, and a graph
+that you changed in the meantime is read again. An invalid graph rejects with the
+same `GraphError` that loading it would throw, so call `skipInvalidEdges` first if
+broken edges should not stop you. Small graphs do not need this.
+
 ### What renderers, layouts and analysis can rely on
 
 - `getNodes()[node.index]` is that node, and the same holds for edges. Use
