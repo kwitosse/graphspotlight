@@ -25,6 +25,7 @@ import type { GraphEngine } from './graph-engine.js'
 import {
   findItem,
   graphSurface,
+  isGraphKey,
   itemName,
   recordOf,
   type GraphItem
@@ -150,11 +151,6 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
 
   const isGraph = (target: EventTarget | null) =>
     isGraphDrawing(surface, target)
-  /** Keys arrive at the surface or at the hidden list of its items. */
-  const isGraphKey = (target: EventTarget | null) =>
-    target === surface ||
-    ((target as Element).parentElement === surface &&
-      (target as Element).hasAttribute('data-graphspotlight-item-list'))
 
   function targetOf(
     pick: PickResult<NodeData, EdgeData> | null,
@@ -358,7 +354,7 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
         event.defaultPrevented ||
         event.repeat ||
         event.isComposing ||
-        !isGraphKey(event.target)
+        !isGraphKey(surface, event.target)
       )
         return
       const isMenuKey =

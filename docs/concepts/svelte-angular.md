@@ -443,6 +443,8 @@ In Angular:
   `(pinnedChange)`.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
+- `<GraphToolbar>` in Svelte and `<graphspotlight-toolbar>` in Angular show buttons at
+  everything that is selected, with the same entries as the context menu.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own
   content at the selected node or edge, or at the one in `nodeId` or `edgeId`. The
   content works as in the details. `onclose` and `(closed)` report that a person

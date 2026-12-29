@@ -47,7 +47,6 @@ interface CardViewProps<NodeData> {
   readonly cardKey: string
   readonly store: NodeContentStore<NodeData>
   readonly render: GraphNodeRender<NodeData>
-  readonly observe: (key: string, element: HTMLElement | null) => void
 }
 
 interface CardGroupProps<NodeData> extends Omit<
@@ -61,8 +60,7 @@ interface CardGroupProps<NodeData> extends Omit<
 const CardView = React.memo(function CardView<NodeData>({
   cardKey,
   store,
-  render,
-  observe
+  render
 }: CardViewProps<NodeData>) {
   // Each card listens for itself. React would compare all of them otherwise.
   const subscribe = React.useCallback(
@@ -73,8 +71,8 @@ const CardView = React.memo(function CardView<NodeData>({
   const { id, label, data, selected, hovered, pinned } =
     React.useSyncExternalStore(subscribe, read, read)
   const ref = React.useCallback(
-    (element: HTMLElement | null) => observe(cardKey, element),
-    [observe, cardKey]
+    (element: HTMLElement | null) => store.attachCard(cardKey, element),
+    [store, cardKey]
   )
   const { rows } = store
   const context = React.useMemo(
@@ -135,40 +133,14 @@ export function NodeContent<NodeData>({
     store.groups,
     store.groups
   )
-  const elements = React.useRef(new Map<string, HTMLElement>()).current
-  const observer = React.useRef<ResizeObserver | null>(null)
-  const observe = React.useCallback(
-    (key: string, element: HTMLElement | null) => {
-      const old = elements.get(key)
-      if (old && old !== element) observer.current?.unobserve(old)
-      store.attachCard(key, element)
-      if (element) {
-        elements.set(key, element)
-        observer.current?.observe(element)
-      } else elements.delete(key)
-    },
-    [store, elements]
-  )
-  React.useEffect(() => {
-    if (typeof ResizeObserver === 'undefined') return
-    const current = new ResizeObserver((entries) =>
-      store.measured(elements, new Set(entries.map(({ target }) => target)))
-    )
-    observer.current = current
-    for (const element of elements.values()) current.observe(element)
-    return () => {
-      current.disconnect()
-      observer.current = null
-    }
-  }, [store, elements])
   // Before the browser paints, so that no frame shows a wrong size.
   // React warns about layout effects on a server. The import must not look at the
   // page, and the choice never changes while a component is mounted.
   const useSizeEffect =
     typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect
   useSizeEffect(() => {
-    if (groups.length > 0) store.measured(elements)
-  }, [store, elements, groups])
+    if (groups.length > 0) store.measured()
+  }, [store, groups])
   return React.createElement(
     'div',
     {
@@ -202,8 +174,7 @@ export function NodeContent<NodeData>({
           key,
           keys,
           store,
-          render,
-          observe
+          render
         })
       )
     )

@@ -47,6 +47,7 @@ import {
   GraphStylePicker,
   GraphTable,
   GraphTimeline,
+  GraphToolbar,
   type GraphContextMenuExports,
   type GraphContextMenuProps,
   type GraphControlsProps,
@@ -87,6 +88,7 @@ import {
   type GraphEdgeContentProps,
   type GraphEdgeLineProps,
   type GraphPopoverProps,
+  type GraphToolbarProps,
   type GraphSearchExports,
   createGraphAnnotations,
   type GraphAnalysisExports,
@@ -135,7 +137,8 @@ export const parts = {
   GraphSearch,
   GraphStylePicker,
   GraphTable,
-  GraphTimeline
+  GraphTimeline,
+  GraphToolbar
 }
 
 const services: RawGraph = {
@@ -1002,6 +1005,46 @@ export const ownedPopover = (
   onclose,
   onitemChange: (item) =>
     report(item?.type === 'node' ? String(item.node.label) : 'None')
+})
+const toolbarNames: NonNullable<GraphToolbarProps['labels']>['toolbar'] = (
+  items
+) =>
+  `Change ${items.map((item) => (item.type === 'node' ? item.node.label : item.edge.id)).join(', ')}`
+
+/** Without `nodeIds` it belongs to everything that is selected. */
+export const ownedToolbar = (
+  children: GraphToolbarProps['children'],
+  marked: readonly string[] | undefined,
+  leave: () => void,
+  report: Report
+): GraphToolbarProps => ({
+  ...(marked && {
+    nodeIds: marked,
+    edgeIds: marked.length > 0 ? ['orders-payments'] : []
+  }),
+  side: 'bottom',
+  class: 'toolbar',
+  labels: { toolbar: toolbarNames },
+  children,
+  items: (items) => [
+    {
+      label: 'Restart',
+      icon: 'M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7',
+      onSelect: () => report(`Restarted ${toolbarNames(items).slice(7)}`)
+    },
+    { label: 'More', items: [{ label: 'Leave', onSelect: leave }] }
+  ],
+  onitemsChange: (items) => {
+    if (items.length === 0) report('Closed')
+  }
+})
+/** Outside the graph, it needs the engine and an element around both. */
+export const outsideToolbar = (
+  engine: GraphEngine | null
+): GraphToolbarProps => ({
+  engine,
+  nodeIds: ['payments'],
+  items: () => [{ label: 'Watch', onSelect() {} }]
 })
 export const withoutCalls = (removed: readonly unknown[]): GraphProps => ({
   ...ownedGraph,

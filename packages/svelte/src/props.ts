@@ -51,6 +51,7 @@ import type {
   GraphPatternFinderOptions,
   GraphPatternFinderTarget,
   GraphPopoverOptions,
+  GraphToolbarOptions,
   GraphRowPath,
   GraphRowTarget,
   GraphSearchControlOptions,
@@ -905,6 +906,21 @@ export interface GraphPopoverProps extends Omit<
   readonly onclose?: () => void
   /** Null when the popover closes. */
   readonly onitemChange?: (item: GraphItem<any, any> | null) => void
+}
+
+/** @experimental */
+export interface GraphToolbarProps extends Omit<
+  GraphToolbarOptions<any, any>,
+  'onItemsChange' | 'onError'
+> {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** For the element around the toolbar. */
+  readonly class?: string
+  /** Your own content before the buttons. */
+  readonly children?: Snippet<[readonly GraphItem<any, any>[]]>
+  /** An empty list when the toolbar closes. */
+  readonly onitemsChange?: (items: readonly GraphItem<any, any>[]) => void
 }
 
 /** @experimental */

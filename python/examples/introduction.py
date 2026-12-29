@@ -63,11 +63,38 @@ services""",
 
 The page works without Python and without a network connection.""",
     'view.to_html("characters.html");',
+    """## More layouts and looks
+
+A timeline with a lane for each team, and cards with numbers.""",
+    """from graphspotlight import layouts, styles
+
+tasks = pd.DataFrame(
+    {
+        "id": ["Research", "Sketch", "API", "Search", "Tests", "Launch"],
+        "team": ["Design", "Design", "Backend", "Frontend", "Frontend", "Design"],
+        "start": pd.to_datetime(
+            ["2026-01-05", "2026-01-11", "2026-01-19", "2026-01-31", "2026-02-16", "2026-03-06"]
+        ),
+        "done": [1, 1, 0.8, 0.45, 0.1, 0],
+    }
+)
+order = list(zip(tasks["id"], tasks["id"][1:]))
+
+Graph(order, tasks, directed=True, node_color="team", layout=layouts.timeline("start", lane="team"))""",
+    """Graph(
+    order,
+    tasks,
+    directed=True,
+    node_color="team",
+    node_style=styles.progress_card("done"),
+    layout="snake",
+    height=320,
+)""",
 ]
 
 
 def cell(index: int, source: str) -> dict:
-    kind = "markdown" if index in (0, 2, 4, 7, 9, 11) else "code"
+    kind = "markdown" if index in (0, 2, 4, 7, 9, 11, 13) else "code"
     extra = {} if kind == "markdown" else {"execution_count": None, "outputs": []}
     return {
         "cell_type": kind,
