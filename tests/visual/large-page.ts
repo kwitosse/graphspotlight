@@ -82,7 +82,8 @@ const api = {
     engine.setInteractionState({ hoveredNodeId: id }),
   drag: (id: number, x: number, y: number) =>
     engine.updateNodePosition(id, { x, y }),
-  draws: () => draws.splice(0)
+  draws: () => draws.splice(0),
+  first: () => draws[0]
 }
 declare global {
   interface Window {

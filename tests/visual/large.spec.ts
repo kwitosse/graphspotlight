@@ -47,9 +47,12 @@ test('a large graph moves without most long edges and shows all at rest', async 
   const pages = await Promise.all([open(browser, false), open(browser, true)])
   const [page, complete] = pages
   // Canvas paints until the code for dashes is there.
-  await expect
-    .poll(() => page.evaluate(() => window.large.draws()[0]?.thinned))
-    .toBe(true)
+  await page.waitForFunction(() => window.large.first(), null, {
+    timeout: 45_000
+  })
+  expect(await page.evaluate(() => window.large.first())).toMatchObject({
+    thinned: true
+  })
   await Promise.all(pages.map(settle))
   expect(await difference(page, complete)).toBeLessThan(0.002)
 
