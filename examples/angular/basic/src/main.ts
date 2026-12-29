@@ -10,10 +10,14 @@ import {
   ViewContainerRef
 } from '@angular/core'
 import { bootstrapApplication } from '@angular/platform-browser'
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createConnectionsQuestion
+} from '@graphspotlight/analytics'
 import type { GraphEngine } from '@graphspotlight/engine'
 import type { RawGraph } from '@graphspotlight/core'
 import {
+  GraphAnalysisComponent,
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
@@ -634,6 +638,16 @@ class Example {
     table.setInput('labels', { nodes: 'All services' })
 
     const { instance: compared } = versions
+    const analysis = outlet.createComponent(GraphAnalysisComponent)
+    analysis.setInput('engine', engine)
+    analysis.setInput('position', 'bottom-right')
+    analysis.setInput('questions', [createConnectionsQuestion()])
+    analysis.setInput('defaultQuestion', null)
+    analysis.setInput('zoom', 1.4)
+    analysis.setInput('openGroups', true)
+    analysis.setInput('labels', { group: 'Ask about services' })
+
+    const { instance: asked } = analysis
     const { instance: way } = finder
     const { instance: rows } = table
     const { instance: callers } = expand
@@ -692,6 +706,10 @@ class Example {
     compared.next()
     compared.previous()
     compared.setVersion('after')
+    asked.answerChange.subscribe(({ questionId }) =>
+      this.explored.set(`Answered ${questionId ?? 'nothing'}`)
+    )
+    asked.ask(null)
     // Closed again at once, because this page shows only that it is there.
     way.open({ sourceId: null, targetId: null, moreIds: [] })
     way.close()
@@ -716,6 +734,7 @@ class Example {
           rows.engine() === engine &&
           callers.engine() === engine &&
           compared.engine() === engine &&
+          asked.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
         `${field.maxResults()} results, zoom ${field.zoom()}`,
@@ -782,7 +801,11 @@ class Example {
           !callers.doubleClick() &&
           !callers.fitToView() &&
           callers.makeRoom() &&
-          `${callers.labels()?.show} ${callers.pageSize()} at a time, buttons ${callers.buttons()}`
+          `${callers.labels()?.show} ${callers.pageSize()} at a time, buttons ${callers.buttons()}`,
+        asked.openGroups() &&
+          asked.defaultQuestion() === null &&
+          asked.getQuestion() === null &&
+          `${asked.labels()?.group} at ${asked.position()}, ${asked.questions().length} question, zoom ${asked.zoom()}`
       ]
         .filter(Boolean)
         .join(' · ')
@@ -837,6 +860,7 @@ class Example {
       () => new GraphDescriptionComponent(),
       () => new GraphChangesComponent(),
       () => new GraphTableComponent(),
+      () => new GraphAnalysisComponent(),
       () => new GraphNodeDirective(),
       () => new GraphRowDirective()
     ])
@@ -892,6 +916,8 @@ class Example {
       'ɵfac' in GraphChangesComponent && GraphChangesComponent.ɵfac,
       'ɵcmp' in GraphTableComponent && GraphTableComponent.ɵcmp,
       'ɵfac' in GraphTableComponent && GraphTableComponent.ɵfac,
+      'ɵcmp' in GraphAnalysisComponent && GraphAnalysisComponent.ɵcmp,
+      'ɵfac' in GraphAnalysisComponent && GraphAnalysisComponent.ɵfac,
       'ɵdir' in GraphNodeDirective && GraphNodeDirective.ɵdir,
       'ɵfac' in GraphNodeDirective && GraphNodeDirective.ɵfac,
       'ɵdir' in GraphRowDirective && GraphRowDirective.ɵdir,

@@ -5,12 +5,17 @@ import {
   provideZonelessChangeDetection,
   signal
 } from '@angular/core'
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createConnectionsQuestion,
+  createConnectorsQuestion
+} from '@graphspotlight/analytics'
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
   getExpandMenuItems,
   getGroupMenuItems,
   getHideMenuItems,
+  GraphAnalysisComponent,
   GraphComponent,
   GraphContextMenuComponent,
   GraphControlsComponent,
@@ -35,6 +40,7 @@ import {
   GraphTableComponent,
   GraphTimelineComponent,
   injectGraphEngine,
+  type GraphAnalysisChange,
   type GraphContextMenuEvent,
   type GraphFilterRanges,
   type GraphGroupField,
@@ -302,6 +308,7 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
   standalone: true,
   imports: [
     CenterButton,
+    GraphAnalysisComponent,
     GraphComponent,
     GraphContextMenuComponent,
     GraphControlsComponent,
@@ -640,6 +647,24 @@ const machineFacets: GraphFilterFacet<Machine>[] = [
     <output aria-label="Path">{{ path() }}</output>
     <output aria-label="Current step">{{ step() }}</output>
 
+    <h2>Ask about the graph</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="team" ariaLabel="Teams with questions">
+        <graphspotlight-analysis
+          #analysis
+          [questions]="questions"
+          defaultQuestion="connectors"
+          [zoom]="1.2"
+          [labels]="{ group: 'Ask about the teams' }"
+          (answerChange)="reportAnswer($event)"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="mostPeople(analysis)">
+      Most people, or no question
+    </button>
+    <output aria-label="Answer">{{ answer() }}</output>
+
     <h2>Live data, clicks and menus</h2>
     <div class="graph">
       <!-- New data keeps every position. The app hears about each action. -->
@@ -760,6 +785,19 @@ class Example {
     if (!saved) return
     history.setState(saved)
     history.goTo(saved.current)
+  }
+
+  readonly questions = [
+    createConnectorsQuestion({ question: 'Who connects the teams?' }),
+    createConnectionsQuestion({ question: 'Who works with the most people?' })
+  ]
+  readonly answer = signal('None')
+  reportAnswer({ answer }: GraphAnalysisChange): void {
+    this.answer.set(answer?.meaning ?? 'None')
+  }
+  mostPeople(analysis: GraphAnalysisComponent): void {
+    const isAsked = analysis.getQuestion() === 'connections'
+    analysis.ask(isAsked ? null : 'connections')
   }
 
   readonly machines = machines

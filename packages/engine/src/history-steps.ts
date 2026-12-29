@@ -8,6 +8,7 @@ import { nodeName } from './graph-items.js'
 import type { LegendPart } from './graph-legend.js'
 import type { NeighborsPart } from './graph-expand.js'
 import type { GraphNeighborhoodFocus } from './graph-neighborhood.js'
+import type { AnalysisPart } from './graph-analysis.js'
 import type { PathPart } from './graph-path-finder.js'
 import type { GraphHiddenItems } from './hidden-items.js'
 
@@ -15,7 +16,8 @@ import type { GraphHiddenItems } from './hidden-items.js'
  * What a person can change while exploring. `groups` are closed groups and
  * branches, `neighbors` are opened nodes of a `GraphExpand`, `grouping` is by
  * what they grouped the nodes, `filter` also covers a legend and a timeline,
- * `focus` is a neighborhood, and `changes` is the choice of a version.
+ * `focus` is a neighborhood, `changes` is the choice of a version, and
+ * `analysis` is the question that a `GraphAnalysis` answers.
  */
 export type GraphHistoryPart =
   | 'groups'
@@ -25,6 +27,7 @@ export type GraphHistoryPart =
   | 'focus'
   | 'path'
   | 'changes'
+  | 'analysis'
   | 'hidden'
   | 'selection'
   | 'camera'
@@ -41,7 +44,7 @@ export interface GraphHistoryChange {
   /**
    * Names of the first groups, nodes, edges or values, at most 10. For a path,
    * its two ends. For `changes`, the version: `before`, `both` or `after`. For
-   * the camera, nothing.
+   * an analysis, the question. For the camera, nothing.
    */
   readonly names: readonly string[]
   /** How many groups, nodes, edges or values changed. */
@@ -253,6 +256,11 @@ export function describeChange<N, E>(
       String
     )
   }
+  if (kind === 'analysis') {
+    const now = after as AnalysisPart
+    const { question } = now ?? (before as NonNullable<AnalysisPart>)
+    return list(now ? 'on' : 'off', [question], String)
+  }
   if (kind === 'hidden') {
     const toList = ({ nodeIds, edgeIds }: GraphHiddenItems) => [
       ...nodeIds.map((id) => `n${id}`),
@@ -310,6 +318,8 @@ export function stepName({
         : `Path from ${first} to ${second}${count > 2 ? ` and ${count - 2} more` : ''}`
     case 'changes':
       return first ? `Version: ${first}` : 'Changed how unchanged items look'
+    case 'analysis':
+      return action === 'off' ? 'Closed the analysis' : first
     case 'hidden':
       return `${action === 'off' ? 'Showed' : 'Hid'} ${what('items')}`
     case 'selection':

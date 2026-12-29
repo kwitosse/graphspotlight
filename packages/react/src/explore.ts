@@ -1,6 +1,7 @@
 import * as React from 'react'
 import {
   attachGraphChanges,
+  attachGraphAnalysis,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
@@ -20,6 +21,8 @@ import {
   type GraphChangesHandle,
   type GraphChangesOptions,
   type GraphChangesVersion,
+  type GraphAnalysisHandle,
+  type GraphAnalysisOptions,
   type GraphContextMenuOptions,
   type GraphDescriptionOptions,
   type GraphDetailsOptions,
@@ -993,3 +996,91 @@ export function GraphTable<NodeData = unknown, EdgeData = unknown>({
     React.createElement('div', { ref: element })
   )
 }
+
+export interface GraphAnalysisProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<
+  GraphAnalysisOptions<NodeData, EdgeData>,
+  keyof GraphItemControlOptions | 'onError'
+> {
+  /**
+   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
+   * it, for example next to another control in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+export interface GraphAnalysisRef {
+  /** Asks the question with this ID. Null takes the answer away. */
+  ask(questionId: string | null): void
+  /** The question that has an answer or is being answered. */
+  getQuestion(): string | null
+}
+
+export type GraphAnalysisComponent = <NodeData = unknown, EdgeData = unknown>(
+  props: GraphAnalysisProps<NodeData, EdgeData> &
+    React.RefAttributes<GraphAnalysisRef>
+) => React.ReactElement | null
+
+function GraphAnalysisInner<NodeData, EdgeData>(
+  {
+    position = 'top-left',
+    view,
+    className,
+    style,
+    ...options
+  }: GraphAnalysisProps<NodeData, EdgeData>,
+  ref: React.ForwardedRef<GraphAnalysisRef>
+): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  const handle = useControl<
+    NodeData,
+    EdgeData,
+    GraphAnalysisOptions<NodeData, EdgeData>,
+    GraphAnalysisHandle<NodeData, EdgeData>
+  >(view, options, (engine, connected) =>
+    attachGraphAnalysis(element.current!, engine, connected)
+  )
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      ask: (questionId) => handle.current?.ask(questionId),
+      getQuestion: () => handle.current?.getQuestion() ?? null
+    }),
+    []
+  )
+  // A long answer scrolls. The buttons in the other corners stay free.
+  const inside = position !== 'static' && view === undefined
+  return placed(element, {
+    position,
+    view,
+    className,
+    style: inside
+      ? {
+          zIndex: 100,
+          display: 'flex',
+          maxHeight: 'max(50%, 100% - 160px)',
+          maxWidth: 'calc(100% - 108px)',
+          ...style
+        }
+      : style
+  })
+}
+
+/**
+ * A menu of questions about the graph, such as which nodes connect the others.
+ * The answer colors or sizes the graph, with a legend, one sentence that explains
+ * it, and a list that leads to the first ten. It counts only what filters leave
+ * visible. Put it inside `Graph`. Works with every renderer.
+ */
+export const GraphAnalysis = /* @__PURE__ */ React.forwardRef(
+  GraphAnalysisInner
+) as GraphAnalysisComponent

@@ -18,7 +18,7 @@ editor. Nobody has tested it with a real screen reader.
 
 - **Automated rules:** axe-core with all its WCAG 2.0 to 2.2 A and AA rules, in the light and dark theme.
   It covers the [item list](./accessibility-and-input.md#built-in-item-list),
-  zoom buttons, minimap, groups, timeline, companion list, table, version changes, search, filter, details and
+  zoom buttons, minimap, groups, timeline, companion list, table, version changes, questions, search, filter, details and
   context menu in React.
 - **Keyboard:** browser tests that use only key presses to find a node by its name,
   follow its connections, select and move one or several nodes, zoom, open and close

@@ -191,6 +191,7 @@ export { GraphPanelComponent, type GraphPanelPosition } from './panel.js'
 export { GraphTimelineComponent } from './timeline.js'
 export {
   GraphChangesComponent,
+  GraphAnalysisComponent,
   GraphContextMenuComponent,
   GraphDescriptionComponent,
   GraphDetailsComponent,
@@ -244,6 +245,9 @@ export type {
   GraphChangesVersion,
   GraphPathFinderChange,
   GraphPopoverSide,
+  GraphAnalysisAnswer,
+  GraphAnalysisChange,
+  GraphAnalysisQuestion,
   GraphStyleChoice,
   GraphGroupField,
   GraphGroupingChoice,

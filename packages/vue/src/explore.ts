@@ -10,6 +10,7 @@ import {
 } from 'vue'
 import {
   attachGraphChanges,
+  attachGraphAnalysis,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
@@ -31,6 +32,10 @@ import {
   type GraphChangesOptions,
   type GraphChangesTexts,
   type GraphChangesVersion,
+  type GraphAnalysisChange,
+  type GraphAnalysisHandle,
+  type GraphAnalysisOptions,
+  type GraphAnalysisTexts,
   type GraphContextMenuOptions,
   type GraphContextMenuTexts,
   type GraphDescriptionOptions,
@@ -105,6 +110,7 @@ type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
 type TableOptions = GraphTableOptions<any, any>
+type AnalysisOptions = GraphAnalysisOptions<any, any>
 
 const viewProp = {
   /**
@@ -1288,5 +1294,85 @@ export const GraphTable = /* @__PURE__ */ defineComponent({
       (engine, options, element) => attachGraphTable(element, engine, options)
     )
     return () => h('div', { style: 'height:100%' }, h('div', { ref: host }))
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphAnalysisExpose {
+  /** Asks the question with this ID. Null takes the answer away. */
+  ask(questionId: string | null): void
+  /** The question that has an answer or is being answered. */
+  getQuestion(): string | null
+}
+
+/**
+ * A menu of questions about the graph, such as which nodes connect the others.
+ * The answer colors or sizes the graph, with a legend, one sentence that explains
+ * it, and a list that leads to the first ten. It counts only what filters leave
+ * visible. Put it in the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphAnalysis = /* @__PURE__ */ defineComponent({
+  name: 'GraphAnalysis',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /**
+     * What people can ask, for example `createConnectorsQuestion()` of
+     * `@graphspotlight/analytics`. Keep the list outside the template.
+     */
+    questions: {
+      type: Array as unknown as PropType<AnalysisOptions['questions']>,
+      required: true
+    },
+    /** ID of the question that is answered at first. */
+    defaultQuestion: { type: String as PropType<string | null> },
+    /** Zooms in to at least this value on the way to a single item. Defaults to 1. */
+    zoom: { type: Number },
+    /**
+     * A press on a node in a closed group opens the group. Otherwise it leads to
+     * the closed group.
+     */
+    openGroups: { type: Boolean, default: false },
+    /** Translate the texts. The questions have their own. */
+    labels: { type: Object as PropType<GraphAnalysisTexts> }
+  },
+  emits: {
+    /** Each new answer, also when the graph has changed. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    answerChange: (_change: GraphAnalysisChange) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<AnalysisOptions, GraphAnalysisHandle>(
+      props,
+      () => ({
+        questions: props.questions,
+        defaultQuestion: props.defaultQuestion,
+        zoom: props.zoom,
+        openGroups: props.openGroups,
+        labels: props.labels,
+        onAnswerChange: (change) => emit('answerChange', change)
+      }),
+      (engine, options, element) =>
+        attachGraphAnalysis(element, engine, options)
+    )
+    expose({
+      ask: (questionId) => current()?.ask(questionId),
+      getQuestion: () => current()?.getQuestion() ?? null
+    } satisfies GraphAnalysisExpose)
+    // A long answer scrolls. The buttons in the other corners stay free.
+    return () =>
+      placed(
+        host,
+        props.position,
+        props.view,
+        'display:flex;max-height:max(50%, 100% - 160px);max-width:calc(100% - 108px)'
+      )
   }
 })

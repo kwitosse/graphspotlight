@@ -423,6 +423,10 @@ In Angular:
 - `<GraphChanges before={earlier} />` and `<graphspotlight-changes [before]="earlier" />`
   show what changed since an earlier version. They have `next()`, `previous()` and
   `setVersion()`. `onchangesChange` and `(changesChange)` report the IDs.
+- `<GraphAnalysis {questions} />` and `<graphspotlight-analysis [questions]="questions" />`
+  offer questions such as which nodes connect the others, and show the answer in the
+  graph. `onanswerChange` and `(answerChange)` report it, and `ask(questionId)` asks from
+  your own button.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own

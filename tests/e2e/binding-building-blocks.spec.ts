@@ -343,6 +343,46 @@ for (const framework of ['vue', 'svelte', 'angular'])
     expect(errors).toEqual([])
   })
 
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} answers questions about the graph`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Teams with questions"]')
+    const panel = graph.getByRole('group', {
+      name: 'Ask about the teams',
+      exact: true
+    })
+    const question = panel.getByRole('combobox', {
+      name: 'Ask about the teams'
+    })
+    const answer = page.getByLabel('Answer', { exact: true })
+    await expect(question.locator(':checked')).toHaveText(
+      'Who connects the teams?'
+    )
+    await expect(answer).toContainText('shortest routes')
+    await expect(panel).toContainText('Exact · All 10 nodes')
+
+    await page
+      .getByRole('button', { name: 'Most people, or no question' })
+      .click()
+    await expect(answer).toContainText('how many other nodes')
+    const first = panel.getByRole('listitem').first()
+    await expect(first).toHaveText('Ben4')
+    await first.getByRole('button').click()
+    await expect(
+      graph.getByRole('option', { name: /^Ben/, selected: true })
+    ).toBeAttached()
+
+    await page
+      .getByRole('button', { name: 'Most people, or no question' })
+      .click()
+    await expect(answer).toHaveText('None')
+    await question.selectOption({ label: 'Who connects the teams?' })
+    await expect(answer).toContainText('shortest routes')
+    expect(errors).toEqual([])
+  })
+
 for (const framework of ['svelte', 'angular'])
   test(`${framework} live data, selection, clicks and menus`, async ({
     page

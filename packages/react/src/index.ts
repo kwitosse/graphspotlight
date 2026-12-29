@@ -47,6 +47,7 @@ export { GraphLegend } from './legend.js'
 export type { GraphLegendProps } from './legend.js'
 export {
   GraphChanges,
+  GraphAnalysis,
   GraphContextMenu,
   GraphDescription,
   GraphDetails,
@@ -67,6 +68,8 @@ export {
 export type {
   GraphChangesProps,
   GraphChangesRef,
+  GraphAnalysisProps,
+  GraphAnalysisRef,
   GraphContextMenuProps,
   GraphDescriptionProps,
   GraphDetailsProps,
@@ -124,6 +127,9 @@ export type {
   GraphChangesVersion,
   GraphPathFinderChange,
   GraphPopoverSide,
+  GraphAnalysisAnswer,
+  GraphAnalysisChange,
+  GraphAnalysisQuestion,
   GraphStyleChoice,
   GraphGroupField,
   GraphGroupingChoice,

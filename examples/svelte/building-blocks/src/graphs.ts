@@ -1,4 +1,8 @@
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createConnectionsQuestion,
+  createConnectorsQuestion
+} from '@graphspotlight/analytics'
 import type { Snippet } from 'svelte'
 import type { GraphNode, RawGraph } from '@graphspotlight/core'
 import type { GraphEngine, GraphStyleRules } from '@graphspotlight/engine'
@@ -13,6 +17,7 @@ import {
   getGroupMenuItems,
   getHideMenuItems,
   Graph,
+  GraphAnalysis,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
@@ -71,6 +76,8 @@ import {
   type GraphPathFinderProps,
   type GraphPopoverProps,
   type GraphSearchExports,
+  type GraphAnalysisExports,
+  type GraphAnalysisProps,
   type GraphSearchProps,
   type GraphProps,
   type GraphStylePickerExports,
@@ -82,6 +89,7 @@ import {
 
 export const parts = {
   Graph,
+  GraphAnalysis,
   GraphDescription,
   GraphHistory,
   GraphChanges,
@@ -712,6 +720,27 @@ export const callTable = (engine: GraphEngine | null): GraphTableProps => ({
   style: 'font-weight: 400',
   labels: { nodes: 'Services', edges: 'Calls' }
 })
+export const teamGraph: GraphProps = {
+  graph: team,
+  ariaLabel: 'Teams with questions'
+}
+const questions = [
+  createConnectorsQuestion({ question: 'Who connects the teams?' }),
+  createConnectionsQuestion({ question: 'Who works with the most people?' })
+]
+export const teamQuestions = (report: Report): GraphAnalysisProps => ({
+  questions,
+  defaultQuestion: 'connectors',
+  zoom: 1.2,
+  labels: { group: 'Ask about the teams' },
+  onanswerChange: ({ answer }) => report(answer?.meaning ?? 'None')
+})
+/** Next to a graph, in a panel of the app. */
+export const sideQuestions = (
+  engine: GraphEngine | null
+): GraphAnalysisProps => ({ engine, position: 'static', questions })
+export const mostPeople = (analysis: GraphAnalysisExports) =>
+  analysis.ask(analysis.getQuestion() === 'connections' ? null : 'connections')
 /** The controls also work next to the graph, with its engine. */
 export const sidePath = (engine: GraphEngine | null): GraphPathFinderProps => ({
   engine,
@@ -859,7 +888,7 @@ export const outsideLoading = (
 ): GraphLoadingProps => ({ engine })
 
 /** Every team has six people. Four of them come first, the others later. */
-export const teamGraph: GraphProps = {
+export const growingTeam: GraphProps = {
   graph: { nodes: [{ id: 'team', label: 'Team' }], edges: [] },
   ariaLabel: 'Growing team'
 }

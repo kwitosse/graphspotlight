@@ -1,4 +1,8 @@
-import { connectNodes } from '@graphspotlight/analytics'
+import {
+  connectNodes,
+  createConnectionsQuestion,
+  createConnectorsQuestion
+} from '@graphspotlight/analytics'
 import { computed, createApp, defineComponent, h, shallowRef } from 'vue'
 import type { GraphId, GraphNode, RawGraph } from '@graphspotlight/core'
 import type {
@@ -16,6 +20,7 @@ import {
   getGroupMenuItems,
   getHideMenuItems,
   Graph,
+  GraphAnalysis,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
@@ -41,6 +46,8 @@ import {
   useGraphView,
   type GraphExpandExpose,
   type GraphExpandTexts,
+  type GraphAnalysisChange,
+  type GraphAnalysisExpose,
   type GraphExpose,
   type GraphFilterExpose,
   type GraphFilterRanges,
@@ -889,6 +896,54 @@ const PathGraph = defineComponent(() => {
   ]
 })
 
+const questions = [
+  createConnectorsQuestion({ question: 'Who connects the teams?' }),
+  createConnectionsQuestion({ question: 'Who works with the most people?' })
+]
+const questionTexts = { group: 'Ask about the teams' }
+
+const QuestionGraph = defineComponent(() => {
+  const analysis = shallowRef<GraphAnalysisExpose | null>(null)
+  const answer = shallowRef('None')
+  return () => [
+    h('h2', 'Ask about the graph'),
+    h(
+      Graph,
+      {
+        graph: team,
+        ariaLabel: 'Teams with questions',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphAnalysis, {
+          ref: analysis,
+          questions,
+          defaultQuestion: 'connectors',
+          zoom: 1.2,
+          labels: questionTexts,
+          onAnswerChange: (change: GraphAnalysisChange) => {
+            answer.value = change.answer?.meaning ?? 'None'
+          }
+        })
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          analysis.value?.ask(
+            analysis.value.getQuestion() === 'connections'
+              ? null
+              : 'connections'
+          )
+      },
+      'Most people, or no question'
+    ),
+    h('output', { 'aria-label': 'Answer' }, answer.value)
+  ]
+})
+
 const kitchen = ['Oven', 'Sink', 'Fridge', 'Shelf'].map((id) => ({
   id,
   label: id
@@ -1038,6 +1093,7 @@ createApp(() => [
   h(PopoverGraph),
   h(PathGraph),
   h(ChangesGraph),
+  h(QuestionGraph),
   h(PinnedGraph),
   h(NeighborGraph)
 ]).mount('#app')

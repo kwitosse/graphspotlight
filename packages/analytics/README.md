@@ -71,6 +71,23 @@ Examples:
 - `examples/vanilla/bounded-traversal/`: direction, hop/result limits, path table
   and Canvas highlights with explicit partial-result explanations
 
+## Questions for people
+
+```ts
+import {
+  createConnectorsQuestion,
+  createGroupsQuestion
+} from '@graphspotlight/analytics'
+
+const questions = [createConnectorsQuestion(), createGroupsQuestion()]
+// <GraphAnalysis questions={questions} /> inside <Graph />, or in code:
+const answer = await questions[0]!.run(snapshot, { signal })
+```
+
+Each question has an ID, a text in plain words and a `run` that keeps the page responsive.
+There are eight, from the most connections to nodes that must not fail. See
+[the guide](../../docs/guides/explore.md#ask-questions-about-the-graph).
+
 ## Groups and key nodes in color
 
 ```ts
