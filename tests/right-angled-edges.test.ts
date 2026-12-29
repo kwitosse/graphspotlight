@@ -253,3 +253,96 @@ describe('right-angled edges', () => {
     )
   })
 })
+
+describe('moving a straight part', () => {
+  it('takes its neighbors along in one undo step', () => {
+    const view = open()
+    expect(
+      view.handles().map(({ kind, direction }) => [kind, direction])
+    ).toEqual([
+      ['segment', 'horizontal'],
+      ['segment', 'vertical'],
+      ['segment', 'horizontal']
+    ])
+    view.drag(1, { x: 60, y: 25 })
+    expect(view.line()).toEqual([
+      [-200, 0],
+      [60, 0],
+      [60, 100],
+      [200, 100]
+    ])
+    expect(view.edits).toEqual([
+      { kind: 'bend-move', itemType: 'edge', id: 'ab' }
+    ])
+    view.history.undo()
+    expect(view.bends()).toBeUndefined()
+    view.close()
+  })
+
+  it('keeps a short piece at the node when the part ends there', () => {
+    const view = open()
+    view.drag(0, { x: 0, y: -50 })
+    const line = view.line()
+    expect(line[0]).toEqual([-200, 0])
+    // 40 of the node, and 16 more.
+    expect(line.slice(1, 4)).toEqual([
+      [-144, 0],
+      [-144, -50],
+      [0, -50]
+    ])
+    expect(isSquare(line)).toBe(true)
+    view.close()
+  })
+
+  it('bends a line that is one straight part', () => {
+    const view = open({ target: { x: 200, y: 0 } })
+    view.drag(0, { x: 0, y: 70 })
+    expect(view.line()).toEqual([
+      [-200, 0],
+      [-144, 0],
+      [-144, 70],
+      [144, 70],
+      [144, 0],
+      [200, 0]
+    ])
+    view.close()
+  })
+
+  it('does not change the edge on a click, and goes back on a double click', () => {
+    const view = open()
+    const { point } = view.handles()[1]
+    view.pointer('pointerdown', point)
+    view.pointer('pointerup', point)
+    expect(view.bends()).toBeUndefined()
+    view.drag(1, { x: 60, y: 0 })
+    view.pointer('dblclick', view.handles()[1].point)
+    expect(view.bends()).toBeUndefined()
+    view.close()
+  })
+
+  it('works with the keyboard', () => {
+    const view = open()
+    view.button('Part 1 of 3')!.focus()
+    // Along the line, there is nothing to move.
+    view.press('ArrowRight')
+    expect(view.bends()).toBeUndefined()
+    view.press('ArrowDown')
+    view.press('ArrowDown')
+    view.press('Enter')
+    expect(view.line().slice(1, 4)).toEqual([
+      [-144, 0],
+      [-144, 20],
+      [0, 20]
+    ])
+    // The moved part has another number now and keeps the focus.
+    expect(document.activeElement?.getAttribute('aria-label')).toMatch(
+      /^Part \d of \d/
+    )
+    view.press('ArrowDown')
+    view.press('Enter')
+    expect(view.line()[2]).toEqual([-144, 30])
+    view.press('Delete')
+    expect(view.bends()).toBeUndefined()
+    view.close()
+  })
+})
