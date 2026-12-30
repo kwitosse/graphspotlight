@@ -10,6 +10,7 @@ import {
   passages,
   portsOf,
   rankAt,
+  type Frame,
   type Obstacle,
   type RankedBox,
   type RankedEdge,
@@ -20,6 +21,8 @@ import { isDue, type Work } from './slices.js'
 
 /** What a route accepts to save one sideways step, in world units. */
 const STEP_COST = 150
+/** What it costs to cross a group that an edge has nothing to do with. */
+const FRAME_COST = 5_000
 /** Prefers the gap next to the node with more edges, where they share a line. */
 const LATE_COST = 1
 /** An edge this close to a straight line leaves its node beside the middle. */
@@ -383,10 +386,12 @@ export function* routeOrthogonalEdges(
   function straighten(
     places: number[],
     rankOfPlace: (at: number) => number,
-    { sourceGroup, targetGroup }: RankedEdge,
+    edge: RankedEdge,
     source: { readonly half: number },
     target: { readonly half: number }
   ): void {
+    const { sourceGroup, targetGroup } = edge
+    const foreign = foreignFrames(frames, edge)
     const end = places.length - 1
     const move = (at: number, to: number): boolean => {
       if (at === 0 || at === end) {
@@ -398,8 +403,16 @@ export function* routeOrthogonalEdges(
       } else {
         const rank = rankOfPlace(at)
         const own = used[rank].indexOf(places[at])
+        const { start, end: stop } = ranks[rank]
         if (
           !gaps[rank].some(({ low, high }) => low <= to && to <= high) ||
+          foreign.some(
+            (frame) =>
+              frame.start < stop &&
+              frame.end > start &&
+              to > frame.low &&
+              to < frame.high
+          ) ||
           used[rank].some(
             (other, index) =>
               index !== own && Math.abs(other - to) < spacing - 1e-6
@@ -446,6 +459,12 @@ export function* routeOrthogonalEdges(
     const { points, sourceKey, targetKey } = edge
     const foreign = foreignFrames(frames, edge)
     const direction = first < last ? 1 : -1
+    /** The groups that a line across the gap between two ranks could cross. */
+    const framesBetween = (one: number, other: number) => {
+      const from = ranks[Math.min(one, other)].end
+      const to = ranks[Math.max(one, other)].start
+      return foreign.filter(({ start, end }) => start < to && end > from)
+    }
     const late =
       degree.get(sourceKey)! >= degree.get(targetKey)! ? LATE_COST : -LATE_COST
     let stepCost = STEP_COST
@@ -457,9 +476,10 @@ export function* routeOrthogonalEdges(
       first !== last && index !== last;
       index += direction
     ) {
+      const between = framesBetween(index - direction, index)
       for (const to of line?.get(index) ?? []) {
         if (to.direction !== direction) continue
-        const way = cheapest(ways, to.across, stepCost)
+        const way = cheapest(ways, to.across, stepCost, between)
         const cost = way.cost + to.rest * SHARED_COST
         if (!join || cost < join.cost - 1e-6)
           join = { cost, way, rank: index, to }
@@ -486,13 +506,24 @@ export function* routeOrthogonalEdges(
       const places = new Set(outside.length > 0 ? outside : free)
       if (places.size === 0) places.add(reserved ?? end)
       ways = [...places]
-        .map((across) => cheapest(ways, across, stepCost))
-        .sort((a, b) => a.cost - b.cost)
+        .map((across) => cheapest(ways, across, stepCost, between))
+        .sort(
+          (a, b) =>
+            a.cost +
+            Math.abs(a.across - end) -
+            b.cost -
+            Math.abs(b.across - end)
+        )
         .slice(0, 12)
       stepCost += late
     }
     const passed: number[] = []
-    const alone = cheapest(ways, end, stepCost)
+    const alone = cheapest(
+      ways,
+      end,
+      stepCost,
+      first === last ? [] : framesBetween(last - direction, last)
+    )
     // Sharing is the wish, so an edge accepts a small detour for it.
     const joins = join !== undefined && join.cost <= alone.cost + STEP_COST / 3
     let way = (joins ? join!.way : alone).before
@@ -610,12 +641,24 @@ interface Way {
   readonly before: Way | undefined
 }
 
-function cheapest(ways: readonly Way[], across: number, stepCost: number): Way {
+function cheapest(
+  ways: readonly Way[],
+  across: number,
+  stepCost: number,
+  frames: readonly Frame[]
+): Way {
   let best = ways[0]
   let cost = Infinity
   for (const way of ways) {
     const aside = Math.abs(across - way.across)
-    const next = way.cost + aside + (aside > 1e-6 ? stepCost : 0)
+    let next = way.cost + aside + (aside > 1e-6 ? stepCost : 0)
+    if (next >= cost) continue
+    for (const { low, high } of frames)
+      if (
+        Math.min(across, way.across) < high &&
+        Math.max(across, way.across) > low
+      )
+        next += FRAME_COST
     if (next < cost) {
       best = way
       cost = next

@@ -6,6 +6,8 @@ import {
   type RoutingBudget
 } from './routing-grid.js'
 
+type Sides = Pick<RoutingBox, 'left' | 'right' | 'top' | 'bottom'>
+
 /** A slanted line is looked at in parts of this many mean box sides. */
 const PART = 2
 
@@ -65,7 +67,7 @@ export function isClearPath(
 }
 
 /** Whether a line goes through the inside of a box. Its sides are free. */
-function crossesBox(a: Point, b: Point, box: RoutingBox): boolean {
+export function crossesBox(a: Point, b: Point, box: Sides): boolean {
   const part = partInBox(a, b, box)
   return part !== undefined && part[1] - part[0] > 1e-9
 }
@@ -74,7 +76,7 @@ function crossesBox(a: Point, b: Point, box: RoutingBox): boolean {
 export function partInBox(
   a: Point,
   b: Point,
-  box: RoutingBox
+  box: Sides
 ): readonly [start: number, end: number] | undefined {
   let start = 0,
     end = 1
