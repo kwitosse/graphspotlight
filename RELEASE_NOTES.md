@@ -1,11 +1,14 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.8`. All 25 SDK packages share this
+The current npm alpha is `0.1.0-alpha.9`. All 26 SDK packages share this
 version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
-## Unreleased
+## 0.1.0-alpha.9
+
+Published on December 30, 2026. All 26 packages carry an npm provenance
+attestation.
 
 This is the largest update so far. It has 26 packages. The new one is
 `@graphspotlight/event-timeline`.
