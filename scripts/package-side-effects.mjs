@@ -44,8 +44,7 @@ const contract = {
   'renderer-webgl': false,
   editing: false,
   spatial: false,
-  // Starts a layout when a worker loads it.
-  standalone: ['./dist/graphspotlight.js'],
+  standalone: false,
   svelte: false
 }
 

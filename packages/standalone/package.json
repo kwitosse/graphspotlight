@@ -6,9 +6,7 @@
   "types": "./dist/index.d.ts",
   "unpkg": "./dist/graphspotlight.js",
   "jsdelivr": "./dist/graphspotlight.js",
-  "sideEffects": [
-    "./dist/graphspotlight.js"
-  ],
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
