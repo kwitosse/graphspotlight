@@ -1,15 +1,15 @@
 {
-  "archive_sha256": "bdff11507ab94a2c3043d39d1e52d51590d9c487f0f7acc2d8608a4658d4ed6c",
-  "export_bytes": 177952350,
-  "export_entries": 4968,
-  "export_manifest_sha256": "2c449eb6189f8e679f4a66c1aa492d7afecd6103e44334c72ebfd00ae1981173",
-  "export_sha256": "b97135f015ae33244103f335c04d674e445bd9a7799ad183ab374c856e73f88b",
+  "archive_sha256": "f44ce3db2d6ec822989cf37f9782d8f0bd609873046324a73bd557e504cc3ee4",
+  "export_bytes": 168805561,
+  "export_entries": 5845,
+  "export_manifest_sha256": "51da7a4c9f1aca22dc9e993f104bf221bec14a464ac64a1a9dd4efde3db129f3",
+  "export_sha256": "75527f062b11b041ed4e7de82bfd88f6ecac2f1dbb48003482bce25c1f818b0a",
   "indexing": "launch",
-  "license_inventory_sha256": "c64746e5f9de5e6ed7a7dbb6935a393eb1d093fa20673f43df77b2373dd5035d",
-  "manifest_sha256": "eee66aac8d27edb8fcec58475810f4f2d2e7184bd25494818360a45b625bb0fa",
+  "license_inventory_sha256": "755da6f45c5c0ec24236d9eee5b60cadb8219a807ab25d7bbc0a7f86d2c1981f",
+  "manifest_sha256": "b0297432aa888c920367c3e4e1dd76c470781ea2980dcf81357830f6228a3adb",
   "origin": "https://graphspotlight.dev",
   "preview_sha256": "a2924bccbd5862f6a299b0ea4d5b2803cca2b15e8cf13ed374a9c6625f09079e",
   "profile": "compact-v1",
-  "revision": "13692bf8bd203ecff987d3b1ba614daa405ba5fa",
-  "sealed_sha256": "7f46dc14c7b366c8205ad56aacf1e7d99beb150e9f364aa29ffce318d9f01262"
+  "revision": "34bdaeb56a03b4d84d1bf890035dd2e62b98e299",
+  "sealed_sha256": "57456d48239aff667cc3d5d5fdae8802e16504792d0941fcfd1bf86d302286bf"
 }
