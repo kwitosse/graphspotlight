@@ -60,7 +60,8 @@ export function createChangesPanel<NodeData, EdgeData>(
   let changes: readonly Item[] = []
   let comparedWith: readonly unknown[] = []
   let current: string | null = null
-  let isOpen = options.defaultOpen === true
+  let isOpen =
+    options.defaultOpen === true && !tools.isOnNarrowGraph(engine, element)
   let rowCount = ROWS
   let hides = false
   /** A layout runs and needs every item. */

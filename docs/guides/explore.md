@@ -135,17 +135,17 @@ values. It shows while one of them is on. An item without a value always shows.
 Hidden nodes keep their place and come back there. The filter works together with
 `viewFilters` and the [timeline](./timeline.md).
 
-| Option            | What it does                                                       |
-| ----------------- | ------------------------------------------------------------------ |
-| `facets`          | The lists. `formatValue` changes the text of a value.              |
-| `others`          | `fade` keeps filtered items pale. Defaults to `hide`.              |
-| `hideUnconnected` | Also filters nodes that lose all of their edges through the filter |
-| `defaultRanges`   | Ranges that start limited, such as `{ Amount: [100, null] }`       |
-| `onRangesChange`  | Reports the limited ranges. Save them to restore them.             |
-| `defaultHidden`   | Values that start switched off, such as `{ Team: ['Shop'] }`       |
-| `defaultOpen`     | Shows the lists from the start                                     |
-| `onHiddenChange`  | Reports the values that are off. Save them to restore them.        |
-| `labels`          | Translates the texts                                               |
+| Option            | What it does                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `facets`          | The lists. `formatValue` changes the text of a value.                                 |
+| `others`          | `fade` keeps filtered items pale. Defaults to `hide`.                                 |
+| `hideUnconnected` | Also filters nodes that lose all of their edges through the filter                    |
+| `defaultRanges`   | Ranges that start limited, such as `{ Amount: [100, null] }`                          |
+| `onRangesChange`  | Reports the limited ranges. Save them to restore them.                                |
+| `defaultHidden`   | Values that start switched off, such as `{ Team: ['Shop'] }`                          |
+| `defaultOpen`     | Shows the lists from the start. On a narrow graph such as on a phone it starts closed |
+| `onHiddenChange`  | Reports the values that are off. Save them to restore them.                           |
+| `labels`          | Translates the texts                                                                  |
 
 In Vue, Svelte and Angular, a ref has `getHidden()`, `setHidden()`, `getRanges()` and
 `setRanges()`. A graph can have one filter.
@@ -1029,15 +1029,15 @@ const fields = (item: GraphItem<Service>) =>
   item.type === 'node' ? { servers: item.node.data?.servers } : null
 ```
 
-| Option             | What it does                                                           |
-| ------------------ | ---------------------------------------------------------------------- |
-| `fields`           | The values to compare and to show. Define it outside of the component. |
-| `formatValue`      | Your own text for a value, for example a date or a price               |
-| `defaultVersion`   | `before`, `both` or `after`. Defaults to `both`.                       |
-| `defaultUnchanged` | `show`, `fade` or `hide` for everything unchanged. Defaults to `fade`. |
-| `openGroups`       | Going to a node opens the closed groups around it. Off by default.     |
-| `defaultOpen`      | Shows the list from the start                                          |
-| `labels`           | Translates the texts                                                   |
+| Option             | What it does                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `fields`           | The values to compare and to show. Define it outside of the component.               |
+| `formatValue`      | Your own text for a value, for example a date or a price                             |
+| `defaultVersion`   | `before`, `both` or `after`. Defaults to `both`.                                     |
+| `defaultUnchanged` | `show`, `fade` or `hide` for everything unchanged. Defaults to `fade`.               |
+| `openGroups`       | Going to a node opens the closed groups around it. Off by default.                   |
+| `defaultOpen`      | Shows the list from the start. On a narrow graph such as on a phone it starts closed |
+| `labels`           | Translates the texts                                                                 |
 
 `onChangesChange` reports the IDs of all differences. A ref has `next()`, `previous()` and
 `setVersion()` for your own buttons. To compare in your own code without a picture, use
@@ -1319,15 +1319,15 @@ const layouts: readonly (GraphLayoutName | GraphLayoutChoice)[] = [
 export const ServiceLayouts = () => <GraphLayoutPicker layouts={layouts} />
 ```
 
-| Option           | What it does                                                            |
-| ---------------- | ----------------------------------------------------------------------- |
-| `layouts`        | The list. `layout` can load code, such as `() => import(...)`           |
-| `defaultChoice`  | The layout to start with, for example one that you stored               |
-| `onChoiceChange` | Reports the ID of the new layout, or `null` for the original one        |
-| `layoutOptions`  | How a layout runs. `{ animate: false }` puts the nodes in place at once |
-| `defaultOpen`    | Shows the list from the start                                           |
-| `labels`         | Translates the texts                                                    |
-| `onError`        | Receives the error of a layout that failed. The graph stays as it was   |
+| Option           | What it does                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| `layouts`        | The list. `layout` can load code, such as `() => import(...)`                        |
+| `defaultChoice`  | The layout to start with, for example one that you stored                            |
+| `onChoiceChange` | Reports the ID of the new layout, or `null` for the original one                     |
+| `layoutOptions`  | How a layout runs. `{ animate: false }` puts the nodes in place at once              |
+| `defaultOpen`    | Shows the list from the start. On a narrow graph such as on a phone it starts closed |
+| `labels`         | Translates the texts                                                                 |
+| `onError`        | Receives the error of a layout that failed. The graph stays as it was                |
 
 A ref has `getChoice()` and `setChoice(id)`, for buttons of your own.
 <a href="../../storybook/?path=/story/react-building-blocks--layout-picker" target="_self">Try
@@ -1389,15 +1389,15 @@ filter, a path or an analysis. It does not hold your data:
 The chosen view has **Update**, **Rename** and **Delete**. After a view opens, **Go back**
 shows the graph as it was before. With `GraphHistory`, opening a view is one step.
 
-| Option          | What it does                                                            |
-| --------------- | ----------------------------------------------------------------------- |
-| `defaultViews`  | The views to start with                                                 |
-| `defaultViewId` | Opens this view once the graph is there, for example from a link        |
-| `onViewsChange` | Reports all views after each change, as plain JSON                      |
-| `readOnly`      | People can open views, but not change them                              |
-| `positions`     | With `false`, nodes stay where they are, and a new view is much smaller |
-| `defaultOpen`   | Shows the list from the start                                           |
-| `labels`        | Translates the texts                                                    |
+| Option          | What it does                                                                         |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `defaultViews`  | The views to start with                                                              |
+| `defaultViewId` | Opens this view once the graph is there, for example from a link                     |
+| `onViewsChange` | Reports all views after each change, as plain JSON                                   |
+| `readOnly`      | People can open views, but not change them                                           |
+| `positions`     | With `false`, nodes stay where they are, and a new view is much smaller              |
+| `defaultOpen`   | Shows the list from the start. On a narrow graph such as on a phone it starts closed |
+| `labels`        | Translates the texts                                                                 |
 
 A ref has `save(name)`, `open(id)`, `getViews()` and `setViews(views)`, for example for
 views that come from your server later. With the places, a view of 1,000 nodes takes about
@@ -1458,18 +1458,18 @@ The notes belong to your app. `notes.subscribe` tells about every change, and
 [save notes with the view](../concepts/annotations.md#save-notes-with-the-view). Accounts and
 sharing are up to your app: pass the name of the person as `author`.
 
-| Option         | What it does                                                             |
-| -------------- | ------------------------------------------------------------------------ |
-| `types`        | Kinds of notes with an `id`, a `name` and a `color`                      |
-| `author`       | Name that new notes get                                                  |
-| `readOnly`     | People can read and shrink notes, but not change them                    |
-| `defaultState` | Starts with `open` or `done` notes instead of all                        |
-| `defaultSort`  | `number`, `newest`, `type` or `author`                                   |
-| `defaultOpen`  | Shows the list from the start                                            |
-| `openGroups`   | Going to a note opens the closed groups around its node                  |
-| `formatTime`   | Your own text for the time of a note                                     |
-| `layer`        | Your own layer, when the same notes are also used with the drawing tools |
-| `labels`       | Translates the texts                                                     |
+| Option         | What it does                                                                         |
+| -------------- | ------------------------------------------------------------------------------------ |
+| `types`        | Kinds of notes with an `id`, a `name` and a `color`                                  |
+| `author`       | Name that new notes get                                                              |
+| `readOnly`     | People can read and shrink notes, but not change them                                |
+| `defaultState` | Starts with `open` or `done` notes instead of all                                    |
+| `defaultSort`  | `number`, `newest`, `type` or `author`                                               |
+| `defaultOpen`  | Shows the list from the start. On a narrow graph such as on a phone it starts closed |
+| `openGroups`   | Going to a note opens the closed groups around its node                              |
+| `formatTime`   | Your own text for the time of a note                                                 |
+| `layer`        | Your own layer, when the same notes are also used with the drawing tools             |
+| `labels`       | Translates the texts                                                                 |
 
 A ref has `goTo(id)` and `add(anchor)`, for example for an entry in a context menu.
 <a href="../../storybook/?path=/story/react-building-blocks--notes" target="_self">Try

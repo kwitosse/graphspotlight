@@ -342,6 +342,19 @@ export const graphSurface = <N, E>(
   engine: GraphEngine<N, E>
 ): HTMLElement | null => engine['state'].mountOwner?.container ?? null
 
+/** On a narrower graph, a list inside of it would cover too much. */
+const WIDE = 480
+
+/** Whether the element lies on a graph that is as narrow as a phone. */
+export function isOnNarrowGraph<N, E>(
+  engine: GraphEngine<N, E>,
+  element: HTMLElement
+): boolean {
+  const surface = graphSurface(engine)
+  const width = surface?.contains(element) ? surface.clientWidth : 0
+  return width > 0 && width < WIDE
+}
+
 /** Keys arrive at the surface or at the hidden list of its items. */
 export const isGraphKey = (
   surface: HTMLElement,
