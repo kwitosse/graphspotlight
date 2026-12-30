@@ -11,7 +11,27 @@ function dimensions(path: string, maxBytes: number) {
   return [png.readUInt32BE(16), png.readUInt32BE(20)]
 }
 
-test('README opens with the npm explorer in both color schemes and sizes', () => {
+test('README opens with the update clip and a still for reduced motion', () => {
+  const [clip] =
+    /<picture>(?:(?!<\/picture>)[\s\S])*stable-update[\s\S]*?<\/picture>/.exec(
+      readme
+    ) ?? []
+  expect(clip).toContain(
+    '<source media="(prefers-reduced-motion: reduce)" srcset=".github/media/stable-update.png"'
+  )
+  expect(clip).toContain('the other 12 stay where they were')
+  expect(readme.indexOf('stable-update.gif')).toBeLessThan(
+    readme.indexOf('## Get started')
+  )
+  expect(dimensions('.github/media/stable-update.png', 250_000)).toEqual([
+    960, 540
+  ])
+  const gif = readFileSync(new URL('.github/media/stable-update.gif', root))
+  expect(gif.subarray(0, 6).toString()).toBe('GIF89a')
+  expect(gif.length).toBeLessThan(1_000_000)
+})
+
+test('README shows the npm explorer in both color schemes and sizes', () => {
   const [hero] =
     /<a href="https:\/\/graphspotlight\.dev\/react\/npm-explorer\/">\s*<picture>[\s\S]*?<\/picture>/.exec(
       readme
