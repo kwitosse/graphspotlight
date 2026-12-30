@@ -94,12 +94,12 @@ export function validateGeometryForSnapshot<NodeData, EdgeData>(
   const frozen = freezeLayoutGeometrySnapshot(geometry)
   if (frozen.provenance.graphVersion !== snapshot.version) {
     throw new Error(
-      `Layout geometry graph version ${frozen.provenance.graphVersion} does not match current graph version ${snapshot.version}.`
+      `Layout geometry is of graph version ${frozen.provenance.graphVersion}, not ${snapshot.version}.`
     )
   }
   if (!sameViewIdentity(frozen.provenance.view, view)) {
     throw new Error(
-      'Layout geometry view provenance does not match the current graph view.'
+      'Layout geometry is of another graph view.'
     )
   }
 

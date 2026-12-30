@@ -137,7 +137,7 @@ function validateOptionalAttributes(
   }
   issues.push({
     code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
-    message: `${itemType === 'node' ? 'Node' : 'Edge'} at index ${index} attributes must contain only string, number, boolean, null, array, or plain-object values without cycles.`,
+    message: `${itemType === 'node' ? 'Node' : 'Edge'} at index ${index} attributes must be plain JSON values without cycles.`,
     itemType,
     itemId,
     field: 'attributes'

@@ -889,7 +889,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
           ) {
             throwInvalid(
               'edge',
-              'Restoring a generated edge ID requires a supplied generated ID.',
+              'A restored generated edge ID needs an id.',
               'id',
               itemId
             )

@@ -39,7 +39,7 @@ export function validateGeometryAwareBounds<NodeData, EdgeData>(
   )
   if (leavesPositionedNode) {
     throw new Error(
-      'A geometry-aware layout result cannot use null bounds while active nodes remain positioned.'
+      'Layout result bounds must not be null while nodes have positions.'
     )
   }
 }
