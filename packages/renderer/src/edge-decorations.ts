@@ -402,12 +402,20 @@ export function plainArrowhead(
   if (
     style.startMarker !== undefined ||
     style.endMarker !== undefined ||
+    style.arrow.both ||
     !(size > 0 && size < MAX_PLAIN_ARROW)
   )
     return null
   const direction = unitDirection(from, tip)
   return direction && triangleBack(tip, direction, size)
 }
+
+/** Whether the style asks for the usual arrowhead at the end of the edge. */
+export const hasArrowhead = ({
+  style,
+  directed
+}: Pick<RenderEdge, 'style' | 'directed'>): boolean =>
+  style.arrow.both === true || (directed && style.arrow.end)
 
 /** Whether an edge can have markers at all, before anything is computed. */
 export function hasEdgeMarkers(
@@ -421,8 +429,7 @@ export function hasEdgeMarkers(
     (style.startMarker !== undefined ||
       style.endMarker !== undefined ||
       (style.strokeWidth > 0 &&
-        directed &&
-        style.arrow.end &&
+        hasArrowhead({ style, directed }) &&
         style.arrow.size !== 0))
   )
 }
@@ -440,10 +447,19 @@ export function resolveEdgeMarkerGeometries(
     marker: ResolvedEdgeMarkerStyle
     legacy: boolean
   }[] = []
-  if (edge.style.startMarker !== undefined)
+  const { arrow, strokeWidth } = edge.style
+  const startMarker =
+    edge.style.startMarker ??
+    (arrow.both
+      ? (edge.style.endMarker ??
+        (strokeWidth > 0
+          ? ({ shape: 'triangle', size: arrow.size } as const)
+          : undefined))
+      : undefined)
+  if (startMarker !== undefined)
     definitions.push({
       endpoint: 'start',
-      marker: normalizeEdgeMarker(edge.style.startMarker),
+      marker: normalizeEdgeMarker(startMarker),
       legacy: false
     })
   if (edge.style.endMarker !== undefined)
@@ -452,12 +468,8 @@ export function resolveEdgeMarkerGeometries(
       marker: normalizeEdgeMarker(edge.style.endMarker),
       legacy: false
     })
-  else if (
-    edge.style.strokeWidth > 0 &&
-    edge.directed &&
-    edge.style.arrow.end
-  ) {
-    const size = edge.style.arrow.size
+  else if (strokeWidth > 0 && hasArrowhead(edge)) {
+    const { size } = arrow
     if (!Number.isFinite(size) || size < 0)
       throw new RangeError('Legacy arrow size must be finite and nonnegative.')
     definitions.push({

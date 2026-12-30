@@ -74,6 +74,47 @@ function harness() {
   return { engine, frame: () => frame }
 }
 
+describe('arrowheads at both ends', () => {
+  const both = { arrow: { end: false, both: true, size: 9 } }
+  const ends = (item: RenderEdge) =>
+    resolveEdgeMarkerGeometries(item, line).map(({ endpoint, shape, tip }) => [
+      endpoint,
+      shape,
+      tip.x
+    ])
+
+  it('show with and without a direction', () => {
+    const expected = [
+      ['start', 'triangle', 0],
+      ['end', 'triangle', 100]
+    ]
+    expect(ends(edge(both))).toEqual(expected)
+    expect(ends(edge(both, false))).toEqual(expected)
+    expect(ends(edge({ ...both, strokeWidth: 0 }))).toEqual([])
+    expect(resolveEdgeMarkerGeometries(edge(both), line, false)).toEqual([])
+  })
+
+  it('look like an own marker at the end', () => {
+    const endMarker = { shape: 'diamond', size: 8 } as const
+    const startMarker = { shape: 'none', size: 0 } as const
+    expect(ends(edge({ ...both, endMarker }))).toEqual([
+      ['start', 'diamond', 0],
+      ['end', 'diamond', 100]
+    ])
+    expect(ends(edge({ ...both, startMarker }))).toEqual([
+      ['end', 'triangle', 100]
+    ])
+  })
+
+  it('come from the style of an edge', () => {
+    const { arrow } = resolveEdgeStyle({
+      id: 'e',
+      attributes: { [GRAPHORA_STYLE_ATTRIBUTE]: { arrow: { both: true } } }
+    })
+    expect(arrow).toEqual({ ...DEFAULT_RENDER_THEME.edge.arrow, both: true })
+  })
+})
+
 describe('bounded numeric dashes and marker styling', () => {
   it('copies/freeze patterns and normalizes odd-pattern phase identically', () => {
     const input = [12, 6, 2]

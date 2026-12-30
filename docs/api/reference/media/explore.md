@@ -475,12 +475,30 @@ const lines = (
 )
 ```
 
+When most connections go both ways, such as mails or calls, `bothWays` draws one line for
+both directions, with two arrowheads. A selected line lists its edges with their direction
+in `GraphDetails`, and your label can count each direction:
+
+```tsx
+const calls = (
+  <GraphMergedEdges
+    bothWays
+    label={({ edges }) => {
+      const first = edges[0].source
+      const there = edges.filter(({ source }) => source === first).length
+      return `${there} there, ${edges.length - there} back`
+    }}
+  />
+)
+```
+
 | Option           | What it does                                                                       |
 | ---------------- | ---------------------------------------------------------------------------------- |
 | `by`             | Edges with different values get a line of their own, for example one for each kind |
 | `amount`         | What the width stands for. Defaults to the number of edges.                        |
 | `label`          | Your own text from `{ edges, amount, value }`, or `false` for none                 |
 | `data`           | The `data` of a line, for your style rules, the details and the tooltip            |
+| `bothWays`       | One line for both directions, with an arrowhead at each end that an edge leads to  |
 | `minEdges`       | Fewer edges than this stay on their own. Defaults to 2.                            |
 | `showAmount`     | `false` draws all lines in the same width                                          |
 | `doubleClick`    | `false` turns the double click off                                                 |
@@ -494,6 +512,9 @@ const lines = (
   `engine.viewSnapshot().mergedEdges.get(id)?.edges`.
 - A line has no style of its edges, because they can differ. Give it one with `data` or a
   style rule. The width comes from the merging unless `showAmount` is `false`.
+- A line that leads both ways has `directed: false` in the view, so highlights follow it from
+  both nodes. Path search and analysis read your graph and see each edge with its own
+  direction.
 - A line to a closed group shows its number and width as well. It opens with the group. A
   saved view does not keep which lines are open.
 - A ref has `open(edgeId)`, `close(edgeId)` and `getOpened()`.

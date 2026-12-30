@@ -496,6 +496,12 @@ export interface ResolvedEdgeStyle {
 export interface RenderArrowStyle {
   readonly end: boolean
   /**
+   * Arrowheads at both ends, for an edge that leads both ways. This also counts
+   * for edges with `directed: false`, whatever `end` says. An `endMarker` shows
+   * at both ends then, unless there is a `startMarker`.
+   */
+  readonly both?: boolean
+  /**
    * Length in CSS pixels. By default 8, and on wider lines three times the
    * stroke width, up to 24.
    */

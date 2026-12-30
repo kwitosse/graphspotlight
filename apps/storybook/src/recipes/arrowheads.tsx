@@ -57,6 +57,8 @@ const relations = {
     startMarker: none,
     endMarker: { points: swallowtail, size: 18, hollow: true }
   },
+  // The usual arrowhead at both ends.
+  'exchanges with': { arrow: { both: true } },
   stores: { startMarker: none, endMarker: { points: square, size: 9 } },
   controls: {
     startMarker: { points: square, size: 10, hollow: true },
@@ -83,7 +85,8 @@ const diagrams = {
     ['Sensor', 'Gateway', 'reports', 'reports'],
     ['Gateway', 'Archive', 'stores', 'stores'],
     ['Pump', 'Archive', 'logs', 'logs'],
-    ['Gateway', 'Display', 'controls', 'controls']
+    ['Gateway', 'Display', 'controls', 'controls'],
+    ['Display', 'Archive', 'exchanges', 'exchanges with']
   ]
 } satisfies Record<string, readonly Row[]>
 const places = [

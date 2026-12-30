@@ -1044,7 +1044,10 @@ function createLineWriter(
       last = style
       color = colors(style.stroke)
       alpha = color[3] * Math.min(1, style.opacity)
-      hasArrow = arrows && style.arrow.end && style.arrow.size !== 0
+      hasArrow =
+        arrows &&
+        style.arrow.size !== 0 &&
+        (style.arrow.end || style.arrow.both === true)
       isPlain =
         style.visible &&
         alpha > 0 &&
@@ -1060,7 +1063,7 @@ function createLineWriter(
       target = ends[place * 2 + 1]
     if (
       !isPlain ||
-      (hasArrow && edge.directed) ||
+      (hasArrow && (edge.directed || style.arrow.both)) ||
       source === target ||
       edge.route !== undefined ||
       edge.sourceAnchor !== undefined ||

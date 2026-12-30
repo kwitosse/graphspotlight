@@ -274,6 +274,102 @@ describe('edges between the same two nodes', () => {
   })
 })
 
+describe('one line for both directions', () => {
+  const heads = (engine: GraphEngine<unknown, Payment>) =>
+    drawn(engine).edges.map(
+      ({ directed, sourceKey, targetKey, style: { arrow } }) =>
+        `${arrow.both ? '<' : ''}${directed ? '>' : ''} ${sourceKey} ${targetKey}`
+    )
+
+  it('has an arrowhead at each end that an edge leads to', () => {
+    const { engine, merged } = show({ bothWays: true })
+    expect(lines(engine)).toEqual(['ada>ben pays ×4', 'ben>cem pays'])
+    expect(heads(engine)).toEqual(['< ada ben', '> ben cem'])
+    const line = lineOf(engine, 'back')
+    expect(line.edges.map(({ id }) => id)).toEqual(['p1', 'p2', 'back', 'p3'])
+    // It keeps its id when only one direction is left, also the other one.
+    engine.store.removeEdge('back')
+    expect(heads(engine)[0]).toBe('> ada ben')
+    engine.store.applyBatch([
+      ...['p1', 'p2', 'p3'].map((id) => ({
+        type: 'remove-edge' as const,
+        id
+      })),
+      ...['b1', 'b2'].map((id) => ({
+        type: 'add-edge' as const,
+        edge: pay(id, 'ben', 'ada', 'card', 1)
+      }))
+    ])
+    expect(heads(engine)).toContain('> ben ada')
+    expect(lineOf(engine, 'b1').id).toBe(line.id)
+    merged.update({})
+    expect(lineOf(engine, 'b1').id).not.toBe(line.id)
+  })
+
+  it('works with values, amounts and labels for each direction', () => {
+    const { engine } = show({
+      bothWays: true,
+      by: (edge) => edge.data?.kind,
+      amount: (edge) => edge.data?.sum,
+      label: ({ edges }) =>
+        ['ada', 'ben']
+          .map((id) => edges.filter(({ source }) => source === id).length)
+          .join(' / ')
+    })
+    expect(lines(engine)).toEqual([
+      'ada>ben 2 / 1',
+      'ada>ben 1 / 0',
+      'ben>cem 0 / 1'
+    ])
+    expect(lineOf(engine, 'back').amount).toBe(25)
+    expect(heads(engine)).toEqual(['< ada ben', '> ada ben', '> ben cem'])
+  })
+
+  it('opens into edges with their own direction', () => {
+    const { engine, merged } = show({ bothWays: true })
+    merged.open('back')
+    expect(heads(engine)).toEqual([
+      '> ada ben',
+      '> ada ben',
+      '> ben ada',
+      '> ada ben',
+      '> ben cem'
+    ])
+    merged.close('p1')
+    expect(heads(engine)).toHaveLength(2)
+  })
+
+  it('joins the lines of a closed group', () => {
+    const { engine } = show({ bothWays: true })
+    engine.setViewGroups({
+      groups: [{ id: 'rest', nodeIds: ['ben', 'cem'] }],
+      collapsedGroupIds: ['rest']
+    })
+    const rest = groupViewNodeId('rest')
+    expect(heads(engine)).toEqual([`< ada ${rest}`])
+    const { edges, provenance } = engine.viewSnapshot()
+    expect(edges[0]!.label).toBe('pays ×4')
+    expect(provenance.edges[0]!.sourceEdgeKeys).toEqual([
+      'p1',
+      'p2',
+      'p3',
+      'back'
+    ])
+  })
+
+  it('says in the details where each edge leads', () => {
+    const { engine } = show({ bothWays: true })
+    const panel = document.createElement('div')
+    attachGraphDetails(panel, engine)
+    engine.setInteractionState({
+      selectedEdgeIds: [lineOf(engine, 'back').id]
+    })
+    engine.render()
+    expect(panel.textContent).toContain('Ben → Ada · card · 5')
+    expect(panel.textContent).toContain('Ada → Ben · transfer · 80')
+  })
+})
+
 describe('together with other parts', () => {
   it('leaves filtered edges out', () => {
     const { engine } = show()

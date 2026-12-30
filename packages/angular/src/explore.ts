@@ -1775,6 +1775,11 @@ export class GraphMergedEdgesComponent {
   readonly label = input<MergeOptions['label']>()
   /** The `data` of a line, for your style rules, the details and the tooltip. */
   readonly data = input<MergeOptions['data']>()
+  /**
+   * One line for both directions, with an arrowhead at each end that an edge
+   * leads to.
+   */
+  readonly bothWays = input(false)
   /** Fewer edges than this stay on their own. Defaults to 2. */
   readonly minEdges = input<number>()
   /** Wider lines for larger amounts. */
@@ -1794,6 +1799,7 @@ export class GraphMergedEdgesComponent {
       amount: this.amount(),
       label: this.label(),
       data: this.data(),
+      bothWays: this.bothWays(),
       minEdges: this.minEdges(),
       showAmount: this.showAmount(),
       doubleClick: this.doubleClick(),

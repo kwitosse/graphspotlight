@@ -1819,6 +1819,7 @@ class GraphMergedEdgesComponent {
     readonly amount: import("@angular/core").InputSignal<((edge: import("@graphspotlight/core").GraphEdge<any>) => number | null | undefined) | undefined>;
     readonly label: import("@angular/core").InputSignal<((merged: import("@graphspotlight/engine").GraphMergedEdge<any>) => string | undefined) | false | undefined>;
     readonly data: import("@angular/core").InputSignal<((merged: import("@graphspotlight/engine").GraphMergedEdge<any>) => any) | undefined>;
+    readonly bothWays: import("@angular/core").InputSignal<boolean>;
     readonly minEdges: import("@angular/core").InputSignal<number | undefined>;
     readonly showAmount: import("@angular/core").InputSignal<boolean>;
     readonly doubleClick: import("@angular/core").InputSignal<boolean>;
@@ -1831,6 +1832,11 @@ class GraphMergedEdgesComponent {
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphMergedEdgesComponent, "graphspotlight-merged-edges", never, {
         "amount": {
             "alias": "amount";
+            "isSignal": true;
+            "required": false;
+        };
+        "bothWays": {
+            "alias": "bothWays";
             "isSignal": true;
             "required": false;
         };
