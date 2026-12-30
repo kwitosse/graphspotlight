@@ -315,7 +315,11 @@ the renderer provides no footprint, the measured body remains authoritative.
 This does not measure arbitrary HTML or text.</li>
 <li><code>wheelAction</code> defaults to <code>'zoom'</code>. <code>'pan'</code> moves the graph and <code>'page'</code> lets the
 page scroll. Pinching and Ctrl or Command with the wheel zoom in every mode.
-<code>'auto'</code> moves the graph for a trackpad and zooms for a mouse wheel, by a guess.</li>
+<code>'auto'</code> moves the graph for a trackpad and zooms for a mouse wheel, by a guess.
+A list that can scroll inside an HTML card gets the wheel first.</li>
+<li><code>pinchZoomSensitivity</code> defaults to 0.01, so that the graph follows the fingers on a
+trackpad. One event zooms by a factor of at most 1.28, because Ctrl with a mouse
+wheel sends the same event in large steps.</li>
 <li><code>snapDrag</code> defaults to false. With <code>true</code> or options, dragged nodes line up with
 visible neighbors, keep equal gaps or land on a <code>grid</code>, and lines show why.
 Holding Ctrl or Command moves freely. <code>attachGraphInput</code> draws the lines; with

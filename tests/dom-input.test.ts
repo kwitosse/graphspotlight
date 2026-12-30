@@ -159,6 +159,24 @@ describe('DOM graph input lifecycle', () => {
     }
   })
 
+  it('opens the menu after a click and a right-button pan', () => {
+    const menu = vi.fn()
+    const input = setup({ onContextMenu: menu, rightButtonPan: true })
+    const left = { button: 0, pointerType: 'mouse', buttons: 1 }
+    const right = { button: 2, pointerType: 'mouse', buttons: 2 }
+    input.send('pointerdown', left)
+    input.send('pointerup', { ...left, buttons: 0 })
+    // The pan captures the same pointer as the click before it.
+    input.send('pointerdown', right)
+    input.send('pointermove', { ...right, clientX: 150 })
+    input.send('pointerup', { ...right, buttons: 0, clientX: 150 })
+    input.send('pointerdown', right)
+    input.send('contextmenu', right)
+    input.send('pointerup', { ...right, buttons: 0 })
+    expect(menu).toHaveBeenCalledOnce()
+    input.dispose()
+  })
+
   it('reserves an early secondary menu and emits only a short press', () => {
     const menu = vi.fn()
     const input = setup({ onContextMenu: menu, rightButtonPan: true })

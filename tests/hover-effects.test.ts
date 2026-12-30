@@ -72,26 +72,31 @@ function attach(options: GraphDomInputOptions) {
         bubbles: true
       })
     )
+  /** Puts an item under the pointer without moving the pointer. */
+  const aim = (id: string | null) => {
+    const { nodes, edges } = engine.viewSnapshot()
+    const node = nodes.find((entry) => entry.id === id)
+    const edge = edges.find((entry) => entry.id === id)
+    const at = { screenPoint: point, worldPoint: point }
+    target = (node
+      ? { type: 'node', nodeId: node.id, nodeKey: node.key, node, ...at }
+      : edge
+        ? {
+            type: 'edge',
+            edgeId: edge.id,
+            edgeKey: edge.key,
+            edge: { ...edge, sourceId: edge.source, targetId: edge.target },
+            ...at
+          }
+        : { type: 'canvas', ...at }) as unknown as PickResult
+  }
   return {
     engine,
     input,
     pointer,
+    aim,
     hover(id: string | null) {
-      const { nodes, edges } = engine.viewSnapshot()
-      const node = nodes.find((entry) => entry.id === id)
-      const edge = edges.find((entry) => entry.id === id)
-      const at = { screenPoint: point, worldPoint: point }
-      target = (node
-        ? { type: 'node', nodeId: node.id, nodeKey: node.key, node, ...at }
-        : edge
-          ? {
-              type: 'edge',
-              edgeId: edge.id,
-              edgeKey: edge.key,
-              edge: { ...edge, sourceId: edge.source, targetId: edge.target },
-              ...at
-            }
-          : { type: 'canvas', ...at }) as unknown as PickResult
+      aim(id)
       pointer('pointermove')
     }
   }
@@ -390,6 +395,114 @@ it('keeps the neighbors of the selected node highlighted on request', () => {
 
   select()
   expect(highlighted()).toEqual([])
+  input()
+  engine.destroy()
+})
+
+it('decides the hover again when the graph has moved under a resting mouse', () => {
+  const changes: unknown[] = []
+  const { engine, hover, aim, pointer, input } = attach({
+    onHoverChange: (pick) =>
+      changes.push(pick?.type === 'node' ? pick.nodeId : null)
+  })
+  engine.mount(surface)
+  const hovered = () => engine.getInteractionState().hoveredNodeId
+  const move = (x: number) => {
+    engine.updateNodePosition('c', { x, y: 0 })
+    vi.advanceTimersByTime(20)
+  }
+  hover('a')
+  const picks = vi.mocked(engine.pick)
+  picks.mockClear()
+  aim('b')
+  for (let x = 0; x < 5; x++) move(x)
+  // Not with every frame.
+  expect(picks).not.toHaveBeenCalled()
+  expect(hovered()).toBe('a')
+  vi.advanceTimersByTime(100)
+  expect(picks).toHaveBeenCalledTimes(1)
+  expect(hovered()).toBe('b')
+  expect(changes).toEqual(['a', 'b'])
+
+  // What the app hovers stays.
+  engine.setInteractionState({
+    ...engine.getInteractionState(),
+    hoveredNodeId: 'c'
+  })
+  move(10)
+  vi.advanceTimersByTime(200)
+  expect(hovered()).toBe('c')
+
+  // A pointer that has left hovers nothing.
+  pointer('pointerleave')
+  aim('a')
+  move(20)
+  vi.advanceTimersByTime(200)
+  expect(hovered()).toBe(null)
+  input()
+  engine.destroy()
+})
+
+it('updates the hover in a graph that never stands still', () => {
+  const { engine, hover, aim, input } = attach({})
+  engine.mount(surface)
+  const clock = vi.spyOn(Date, 'now')
+  let now = 1000
+  clock.mockImplementation(() => now)
+  hover('a')
+  aim('b')
+  for (let step = 0; step < 60; step++) {
+    engine.updateNodePosition('c', { x: step, y: 0 })
+    vi.advanceTimersByTime(20)
+    now += 20
+  }
+  clock.mockRestore()
+  expect(engine.getInteractionState().hoveredNodeId).toBe('b')
+  input()
+  engine.destroy()
+})
+
+it('leaves the focus of the keyboard alone when the graph moves', () => {
+  const { engine, hover, aim, input } = attach({})
+  engine.mount(surface)
+  const list = attachGraphItemList(surface, engine, {})
+  hover('a')
+  surface.querySelector<HTMLElement>('[role=listbox]')!.focus()
+  aim('b')
+  engine.updateNodePosition('c', { x: 1, y: 0 })
+  vi.advanceTimersByTime(200)
+  expect(engine.getInteractionState().hoveredNodeId).toBe(null)
+  list()
+  input()
+  engine.destroy()
+})
+
+it('opens no menu when Windows asks for it after a drag', () => {
+  const onContextMenu = vi.fn(() => true)
+  const { engine, aim, input } = attach({ onContextMenu })
+  aim('a')
+  const send = (type: string, button: number, buttons: number) => {
+    const event = new PointerEvent(type, {
+      button,
+      buttons,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      bubbles: true,
+      cancelable: true
+    })
+    surface.dispatchEvent(event)
+    return event
+  }
+  send('pointerdown', 0, 1)
+  send('pointermove', 2, 3)
+  send('pointerup', 2, 0)
+  expect(send('contextmenu', 2, 0).defaultPrevented).toBe(true)
+  expect(onContextMenu).not.toHaveBeenCalled()
+
+  send('pointerdown', 2, 2)
+  send('contextmenu', 2, 2)
+  expect(onContextMenu).toHaveBeenCalledOnce()
   input()
   engine.destroy()
 })

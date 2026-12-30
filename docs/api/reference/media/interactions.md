@@ -256,7 +256,9 @@ The React, Vue, Svelte and Angular components show these cursors by default. Set
 | `'page'` | scrolls the page                 | a graph inside a longer page    |
 | `'auto'` | trackpad moves, mouse zooms      | people with either device       |
 
-Pinching and Ctrl or Command with the wheel zoom in every mode.
+Pinching and Ctrl or Command with the wheel zoom in every mode. The graph follows
+the fingers: a pinch to twice the size zooms to about twice. `pinchZoomSensitivity`
+makes that faster or slower than the default of 0.01.
 
 `'auto'` guesses the device from the size and direction of the steps, because
 browsers do not name it. Some mice report small, smooth steps and then move the
@@ -264,6 +266,22 @@ graph. Offer your users a setting if that matters.
 
 While a person holds a node or the background, the wheel does nothing, and the
 page does not scroll away under the pointer.
+
+### Lists inside cards
+
+An element inside an HTML card that can scroll, for example with `overflow: auto`,
+gets the wheel while it can move further in that direction. One movement of the wheel
+stays where it began. So a list that reaches its end does not suddenly zoom the graph,
+and zooming goes on when the pointer gets over a card. Ctrl or Command with the wheel
+and pinching always zoom the graph.
+
+## When the graph moves under the pointer
+
+A layout, live data or a camera move can put another node under a mouse that rests.
+When the movement ends, the graph decides again what is hovered, so highlight and
+tooltip belong to what is under the mouse. During a movement that does not end, it
+does so once a second. A custom host of `createGraphInputController` needs
+`onAnyLifecycle` for this, which the engine has.
 
 ## Let the graph glide on
 
