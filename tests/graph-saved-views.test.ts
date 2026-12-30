@@ -227,6 +227,26 @@ describe('attachGraphSavedViews', () => {
     expect(element.textContent).not.toContain('Go back')
   })
 
+  it('saves a view that someone names before the graph is ready', async () => {
+    engine.destroy()
+    engine = createEngine({ nodes: [], edges: [] })
+    const onViewsChange = vi.fn()
+    attach({ onViewsChange, defaultOpen: true })
+    ;[...element.querySelectorAll('button')]
+      .find(({ textContent }) => textContent === '+ Save view')!
+      .click()
+    element.querySelector('input')!.value = 'Early'
+    element
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    expect(onViewsChange).not.toHaveBeenCalled()
+    engine.store.loadGraph(services)
+    engine.render()
+    await settle()
+    expect(onViewsChange).toHaveBeenCalledOnce()
+    expect(views.getViews()).toMatchObject([{ name: 'Early' }])
+  })
+
   it('stops as soon as a person takes over', async () => {
     attach()
     const saved = views.save()!
