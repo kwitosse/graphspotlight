@@ -152,9 +152,6 @@ apps that use them.
 
 **Fixed**
 
-- Repeating `createTidyLayout` until it finds nothing better always comes to an end. In
-  rare graphs, a step removed a crossing that came back in the next one. `tidyWhenIdle`
-  stopped early in such a case, and now goes on to the better picture.
 
 **Faster**
 
