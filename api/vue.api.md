@@ -941,7 +941,7 @@ const GraphEdgeContent: import("vue").DefineComponent<import("vue").ExtractPropT
     fixedSize: boolean;
     keepLabel: boolean;
 }, SlotsType<{
-    default?: {
+    default: {
         edge: Edge;
     };
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -981,7 +981,7 @@ const GraphEdgeLine: import("vue").DefineComponent<import("vue").ExtractPropType
         type: PropType<(edge: Edge) => boolean>;
     };
 }>> & Readonly<{}>, {}, SlotsType<{
-    default?: {
+    default: {
         edge: Line;
     };
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -993,6 +993,9 @@ interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<Edg
     readonly targetPoint: WorldPoint;
     readonly middlePoint: WorldPoint;
 }
+
+// GraphEngine @experimental
+type GraphEngine<NodeData = unknown, EdgeData = unknown> = Engine<NodeData, EdgeData>;
 
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
@@ -3350,8 +3353,8 @@ type FilterOptions = GraphFilterOptions<any, any>;
 
 // GraphSlots
 type GraphSlots = SlotsType<{
-    default?: () => any;
-    node?: GraphNodeContent<any>;
+    default: any;
+    node: GraphNodeContent<any>;
 }>;
 
 // GraphTableColumnBase

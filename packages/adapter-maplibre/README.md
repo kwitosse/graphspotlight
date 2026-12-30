@@ -88,7 +88,8 @@ geo.dispose()
 ```
 
 The map must be exactly 6.19.0, north-up Mercator, pitch/bearing/roll 0, without
-terrain. Default `worldPolicy:'single'` requires world copies disabled. Unsupported capabilities hide the owned overlay and
+terrain. `worldPolicy` follows `renderWorldCopies` of the map at the time of `attach`.
+Unsupported capabilities hide the owned overlay, say why in the console and
 invalidate picks without rewriting the host state. The source and its topology
 camera stay canonical; only real host resizing updates ordinary engine viewport
 dimensions. Projected body/marker/label sizes are CSS pixels, with shared DPR.
@@ -101,12 +102,11 @@ schematic loops. Parallel paths can overlap: expose each original ID in an
 app-owned source list, as the relationships fixture does for three coincident
 nodes. No presentation offset changes anchors or source positions.
 
-For compact dateline fit, explicitly create the adapter with
-`worldPolicy:'nearest'` and the app-owned MapLibre map with
-`renderWorldCopies:true`. The adapter never changes the host setting. It
-projects anchors into the world nearest the camera, so bounds
+A map with `renderWorldCopies:true`, the default of MapLibre, gets
+`worldPolicy:'nearest'` and with it a compact dateline fit. The adapter never
+changes the host setting. It projects anchors into the world nearest the camera, so bounds
 `{west:179,east:-179,south:-1,north:2}` fit around180 with a short179→181 line.
-Default single-world mode rejects those crossing bounds without moving the
+Single-world mode rejects those crossing bounds without moving the
 camera. Presentation edge limits count emitted segments; identity limits also
 count additional segment/cut keys. First segments reuse original keys without
 a second identity charge. A crossing edge consumes two segment slots. Both modes reject spans>=180; a whole-world fit is not inferred.

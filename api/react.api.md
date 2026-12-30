@@ -320,6 +320,9 @@ interface GraphEdgeLineProps<NodeData = unknown, EdgeData = unknown> extends Gra
     readonly view?: GraphRef<NodeData, EdgeData> | null;
 }
 
+// GraphEngine
+type GraphEngine<NodeData = unknown, EdgeData = unknown> = Engine<NodeData, EdgeData>;
+
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
     readonly extent?: 'positions' | 'rendered';

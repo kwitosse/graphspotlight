@@ -476,6 +476,9 @@ export class SlimCanvasGraphRenderer<
     }
 
     canvas.style.display = 'block'
+    // With a percentage, the canvas claims no width in a grid or flex layout.
+    // Otherwise the graph could grow with the window, but never shrink again.
+    canvas.style.maxWidth = 'calc(100% + 1px)'
     canvas.style.width = `${this.size.width}px`
     canvas.style.height = `${this.size.height}px`
     canvas.setAttribute('data-graphora-renderer', 'canvas-2d')
