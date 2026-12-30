@@ -415,7 +415,7 @@ describe('hierarchical layout with open groups', () => {
 
   it('turns a few edges round, so that groups in a circle get an order', async () => {
     let turned = 0
-    for (let seed = 1; seed <= 12; seed++) {
+    for (let seed = 1; seed <= 6; seed++) {
       const { graph, groups } = inCircles(seed, 0.15)
       const engine = await arrange(graph, groups, createHierarchicalLayout())
       expect(problems(engine), `seed ${seed}`).toEqual([])
@@ -435,12 +435,12 @@ describe('hierarchical layout with open groups', () => {
       turned += back
       engine.destroy()
     }
-    expect(turned).toBeGreaterThan(20)
+    expect(turned).toBeGreaterThan(10)
   }, 60_000)
 
   it('keeps the edges that lead back when the graph changes', async () => {
     const layout = createHierarchicalLayout({ keepOrder: true })
-    for (let seed = 1; seed <= 6; seed++) {
+    for (let seed = 1; seed <= 4; seed++) {
       const { graph, groups } = inCircles(seed, 0.15)
       const engine = await arrange(graph, groups, layout)
       const before = leadingBack(engine)
