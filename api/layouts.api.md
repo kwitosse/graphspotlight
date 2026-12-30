@@ -1566,7 +1566,7 @@ interface RadialLayoutDiagnostics {
 interface RadialLayoutOptions extends StructuralLayoutOptions {
     readonly rootId?: GraphId;
     readonly traversal?: RadialTraversal;
-    readonly placement?: 'even' | 'subtree';
+    readonly placement?: 'even' | 'links' | 'subtree';
     readonly siblingOrder?: SiblingOrder;
     readonly ringGap?: number;
     readonly startAngle?: number;

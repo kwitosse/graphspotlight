@@ -33,7 +33,7 @@ Read distance with care. Tickets sits right next to Orders and has no link to it
 
 Rings put one node in the center and every other node on a ring by its number of steps. Around Orders there are 5 nodes at one step, 9 at two and 3 at three. This suits questions with a starting point, such as "what is close to this table?".
 
-Upstream and downstream now share a ring: Shop feeds Orders, Revenue uses it, and both are one step away. The drawing also belongs to its center. Mark another node in the demo and nearly everything moves. Our version sorts each ring by ID and does not try to avoid crossings, so the outer links get tangled.
+Upstream and downstream now share a ring: Shop feeds Orders, Revenue uses it, and both are one step away. The drawing also belongs to its center. Mark another node in the demo and nearly everything moves. Within a ring, position has no meaning, so the layout is free to put linked nodes close together. That leaves almost no crossings here. The faint circles are drawn by the demo.
 
 ## Circle: is there an order to go around?
 
@@ -142,7 +142,7 @@ The moving version respects the reduced motion setting. If a node is removed whi
 
 ## What no layout fixes
 
-**Too many links.** We put 80 random links between the same 18 nodes. The best of the five layouts still had 355 crossings. Filter the links, group nodes, or use a matrix, which GraphSpotlight does not draw.
+**Too many links.** We put 80 random links between the same 18 nodes, 20 times over. The best of the five layouts still had between 255 and 328 crossings. Filter the links, group nodes, or use a matrix, which GraphSpotlight does not draw.
 
 **The order of your data.** We listed the pipeline in 200 random orders. The force layout ended up with between 0 and 25 crossings, the hierarchy with between 2 and 7. Only the rings came out the same every time. The same input gives the same picture, so sort your data before you pass it in. A force layout also starts from positions the nodes already have, so running it after another layout can give a different result.
 
