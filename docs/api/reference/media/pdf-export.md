@@ -87,7 +87,7 @@ export async function printablePdfs(graph: GraphPdfSource) {
 Pages follow each other row by row. `columns` and `rows` in the result say how many there are.
 More than 100 pages are an error. A larger `scale` moves the nodes further apart,
 and names and lines keep their size. The drawing itself stays within
-`maxDimension`, at most 8,192 CSS pixels per side. Print with 100 % size, not
+`maxDimension`, 4,096 CSS pixels per side unless you raise it. Print with 100 % size, not
 "fit to page", so that the pages match.
 
 ## Fonts

@@ -6,6 +6,7 @@ import type { GraphEngine } from './graph-engine.js'
 import {
   create,
   graphSurface,
+  isOnNarrowGraph,
   keepAttributes,
   paintPanel,
   PANEL_STYLE,
@@ -80,7 +81,7 @@ export interface GraphFilterOptions<NodeData = unknown, EdgeData = unknown> {
    * that had none before stay.
    */
   readonly hideUnconnected?: boolean
-  /** Shows the lists from the start. */
+  /** Shows the lists from the start, unless it would cover a graph on a phone. */
   readonly defaultOpen?: boolean
   /** Translate the texts. */
   readonly labels?: GraphFilterTexts
@@ -145,7 +146,7 @@ export function attachGraphFilter<NodeData, EdgeData>(
   let active = true
   let suspended = false
   let filtered = false
-  let isOpen = options.defaultOpen === true
+  let isOpen = options.defaultOpen === true && !isOnNarrowGraph(engine, element)
   let hidden = new Map<string, Set<string>>()
   let ranges = new Map<string, GraphFilterRange>()
   const rangeViews = new Map<string, ReturnType<typeof createRangeView>>()

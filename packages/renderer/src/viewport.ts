@@ -933,7 +933,7 @@ function validateZoomRange(minZoom: number, maxZoom: number): void {
 }
 
 function validateFiniteNumber(value: number, label: string): void {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
+  if (!Number.isFinite(value)) {
     throw new Error(`${label} must be a finite number.`)
   }
 }

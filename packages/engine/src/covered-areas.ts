@@ -6,11 +6,14 @@ import {
 } from '@graphspotlight/renderer/internal'
 
 import {
+  boxItem,
+  layerBoxes,
   repeatLastFit,
   sceneExtentItems,
   visibleNodeKeys
 } from './engine-camera.js'
 import type { GraphEngineFitOptions } from './engine-options.js'
+import { createRenderSnapshot } from './engine-render-snapshot.js'
 import type { EngineState } from './engine-state.js'
 import type { GraphEngine } from './graph-engine.js'
 import { arrangePanelsAround, stackPanel } from './panel-stack.js'
@@ -126,11 +129,18 @@ export function fitClearOfCovers<NodeData, EdgeData>(
   let best = first
   const areas = coveredAreas(runtime)
   if (areas.length === 0) return best
-  const items = sceneExtentItems(
+  const { nodeIds } = options
+  const scene = createRenderSnapshot(runtime)
+  const items: SceneExtentItem[] = sceneExtentItems(
     runtime,
-    options.nodeIds && visibleNodeKeys(runtime, options.nodeIds),
-    result
+    nodeIds && visibleNodeKeys(runtime, nodeIds),
+    result,
+    scene
   )
+  // An open group has its title and its button along the top.
+  if (!nodeIds)
+    for (const box of layerBoxes(runtime, scene, result))
+      items.push(boxItem({ ...box, height: 0 }))
   const { width, height } = runtime.viewport
   let reserved = options
   const covering = (viewport: ViewportState) =>

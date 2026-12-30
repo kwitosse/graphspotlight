@@ -52,7 +52,8 @@ export function createNotesPanel<NodeData, EdgeData>(
 
   let options = host.options
   let registry = options.notes
-  let isOpen = options.defaultOpen === true
+  let isOpen =
+    options.defaultOpen === true && !tools.isOnNarrowGraph(engine, element)
   let typeFilter = ''
   let stateFilter: GraphNoteState | '' = options.defaultState ?? ''
   let sort: GraphNotesSort = options.defaultSort ?? 'number'

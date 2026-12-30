@@ -52,10 +52,7 @@ export class RegionSelectionError extends Error {
 }
 const EPSILON = 1e-7
 function key(id: GraphId): string {
-  if (
-    typeof id !== 'string' &&
-    (typeof id !== 'number' || !Number.isFinite(id))
-  )
+  if (typeof id !== 'string' && !Number.isFinite(id))
     throw new RegionSelectionError('id', 'Invalid region owner ID.')
   return String(id)
 }

@@ -6,6 +6,8 @@ import type { ScreenBounds } from './spatial-scene.js'
 
 export const MAX_BITMAP_EXPORT_DIMENSION = 8192
 export const MAX_BITMAP_EXPORT_PIXELS = 32_000_000
+/** A drawing of shapes takes no memory for its pixels. */
+export const MAX_VECTOR_EXPORT_DIMENSION = 1_000_000
 export interface ResolvedImageExportOptions extends GraphImageExportOptions {
   readonly scope: 'viewport' | 'graph' | 'selection'
   readonly pixelRatio: number
@@ -17,7 +19,9 @@ export interface ResolvedImageExportOptions extends GraphImageExportOptions {
 }
 export function resolveImageExportOptions(
   options: GraphImageExportOptions,
-  ratio: number
+  ratio: number,
+  largestSide = MAX_BITMAP_EXPORT_DIMENSION,
+  mostPixels = MAX_BITMAP_EXPORT_PIXELS
 ): ResolvedImageExportOptions {
   const scope = options.scope ?? 'viewport',
     pixelRatio = options.pixelRatio ?? ratio,
@@ -53,10 +57,10 @@ export function resolveImageExportOptions(
   if (
     !Number.isSafeInteger(maxDimension) ||
     maxDimension < 1 ||
-    maxDimension > MAX_BITMAP_EXPORT_DIMENSION ||
+    maxDimension > largestSide ||
     !Number.isSafeInteger(maxPixels) ||
     maxPixels < 1 ||
-    maxPixels > MAX_BITMAP_EXPORT_PIXELS
+    maxPixels > mostPixels
   )
     throw new RangeError(
       'Export limits exceed hard Canvas allocation ceilings.'
@@ -78,11 +82,7 @@ export function resolveImageExportOptions(
     if (
       ids !== undefined &&
       (!Array.isArray(ids) ||
-        ids.some(
-          (id) =>
-            (typeof id !== 'number' && typeof id !== 'string') ||
-            (typeof id === 'number' && !Number.isFinite(id))
-        ))
+        ids.some((id) => typeof id !== 'string' && !Number.isFinite(id)))
     )
       throw new Error('Export selection IDs must be finite numbers or strings.')
   return Object.freeze({

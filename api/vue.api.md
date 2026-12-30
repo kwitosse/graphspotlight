@@ -3275,6 +3275,7 @@ interface GraphSvgExport {
     readonly rasterVisualIds: readonly GraphSvgVisualReference[];
     readonly containsRasterImages: boolean;
     readonly fontFamilies: readonly string[];
+    readonly omittedLabelCount?: number;
     readonly labelPlacementBudget?: {
         readonly omittedCount: number;
         readonly reason: 'time' | 'work';
@@ -3289,6 +3290,7 @@ interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backdrop'
     readonly maxBytes?: number;
     readonly maxRasterPixels?: number;
     readonly includeLabelPlacementBudget?: boolean;
+    readonly includeOmittedLabelCount?: boolean;
 }
 
 // GraphTable @experimental

@@ -99,10 +99,7 @@ function fail(message: string): never {
   throw new GraphViewProjectionError('invalid', message)
 }
 function key(value: unknown): string {
-  if (
-    typeof value !== 'string' &&
-    (typeof value !== 'number' || !Number.isFinite(value))
-  )
+  if (typeof value !== 'string' && !Number.isFinite(value))
     fail('Projection IDs must be strings or finite numbers.')
   return String(value)
 }

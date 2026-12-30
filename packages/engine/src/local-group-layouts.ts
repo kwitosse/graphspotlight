@@ -105,8 +105,7 @@ export function createLocalGroupLayoutController<N = unknown, E = unknown>(
       values.length > 2000 ||
       values.some(
         (id) =>
-          !(typeof id === 'string' && id.length <= 4096) &&
-          !(typeof id === 'number' && Number.isFinite(id))
+          !(typeof id === 'string' && id.length <= 4096) && !Number.isFinite(id)
       )
     )
       throw new TypeError('Expected bounded valid node IDs.')
