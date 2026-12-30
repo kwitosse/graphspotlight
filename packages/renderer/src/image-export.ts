@@ -6,6 +6,8 @@ import type { ScreenBounds } from './spatial-scene.js'
 
 export const MAX_BITMAP_EXPORT_DIMENSION = 8192
 export const MAX_BITMAP_EXPORT_PIXELS = 32_000_000
+/** A drawing of shapes takes no memory for its pixels. */
+export const MAX_VECTOR_EXPORT_DIMENSION = 1_000_000
 export interface ResolvedImageExportOptions extends GraphImageExportOptions {
   readonly scope: 'viewport' | 'graph' | 'selection'
   readonly pixelRatio: number
@@ -17,7 +19,9 @@ export interface ResolvedImageExportOptions extends GraphImageExportOptions {
 }
 export function resolveImageExportOptions(
   options: GraphImageExportOptions,
-  ratio: number
+  ratio: number,
+  largestSide = MAX_BITMAP_EXPORT_DIMENSION,
+  mostPixels = MAX_BITMAP_EXPORT_PIXELS
 ): ResolvedImageExportOptions {
   const scope = options.scope ?? 'viewport',
     pixelRatio = options.pixelRatio ?? ratio,
@@ -53,14 +57,12 @@ export function resolveImageExportOptions(
   if (
     !Number.isSafeInteger(maxDimension) ||
     maxDimension < 1 ||
-    maxDimension > MAX_BITMAP_EXPORT_DIMENSION ||
+    maxDimension > largestSide ||
     !Number.isSafeInteger(maxPixels) ||
     maxPixels < 1 ||
-    maxPixels > MAX_BITMAP_EXPORT_PIXELS
+    maxPixels > mostPixels
   )
-    throw new RangeError(
-      'Export limits exceed hard Canvas allocation ceilings.'
-    )
+    throw new RangeError('Export limits are too large for a picture.')
   if (
     layers !== 'all' &&
     layers !== 'none' &&

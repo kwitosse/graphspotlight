@@ -42,6 +42,7 @@ import { traceEdgeCrossingDisplay } from './edge-paths.js'
 import {
   exportedLayerIds,
   fitImageExportScale,
+  MAX_VECTOR_EXPORT_DIMENSION,
   planImageExport,
   resolveImageExportOptions,
   selectImageExportSnapshot,
@@ -624,7 +625,12 @@ export class OnDemandCanvasGraphRenderer<
     const limits = resolveSvgLimits(options)
     const styleSample =
       this.styleTransitions?.capture(this.lastSnapshot) ?? null
-    const config = resolveImageExportOptions({ ...options, pixelRatio: 1 }, 1)
+    const config = resolveImageExportOptions(
+      { ...options, pixelRatio: 1 },
+      1,
+      MAX_VECTOR_EXPORT_DIMENSION,
+      MAX_VECTOR_EXPORT_DIMENSION ** 2
+    )
     const selected = selectImageExportSnapshot(current, config)
     if (
       selected.nodes.length + selected.edges.length + selected.labels.length >
@@ -775,7 +781,13 @@ export class OnDemandCanvasGraphRenderer<
           continue
         try {
           rasterPixels = largestPicture = lastDensity = 0
-          return paint(detail)
+          const file = paint(detail)
+          return options.includeOmittedLabelCount
+            ? Object.freeze({
+                ...file,
+                omittedLabelCount: native.labels.length - resolved.labels.length
+              })
+            : file
         } catch (error) {
           const isLast = detail === RASTER_DETAILS.at(-1)
           if (isLast || !isRasterized || !(error instanceof RangeError))

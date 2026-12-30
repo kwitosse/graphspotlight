@@ -43,8 +43,11 @@ world unit. For example, `{ scope: 'graph', scale: 0.3 }`
 draws 1,000 world units across 300 SVG units before strokes, labels and padding.
 The result reports the effective `scale`. Omitting the option uses the live zoom.
 Viewport scope always crops the live view and rejects an explicit scale. The
-same dimension and pixel limits apply, so reduce the requested scale if the
-export exceeds them. With auto [display detail](display-detail.md), graph and
+same defaults for dimension and pixels apply, so reduce the requested scale if the
+export exceeds them, or raise `maxDimension` up to 1,000,000 and `maxPixels` up to
+its square: a drawing takes no memory for its pixels. With
+`includeOmittedLabelCount: true`, `omittedLabelCount` in the result says how many visible labels are not in the file, most of them because
+they would overlap. A larger `scale` makes room for them. With auto [display detail](display-detail.md), graph and
 selection exports show every label and icon that the live view leaves out. If that
 exceeds a limit, they show what the live view does. The arrow setting and manual
 display-detail modes still apply. Label visibility rules still apply at the export scale. Graph scope

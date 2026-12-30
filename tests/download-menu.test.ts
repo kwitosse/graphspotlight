@@ -56,8 +56,76 @@ describe('getDownloadMenuItems', () => {
     ])
     for (const spy of [image, svg])
       expect(spy).toHaveBeenCalledWith(
-        expect.objectContaining({ scope: 'graph', scale: 'fit' })
+        expect.objectContaining({ scope: 'graph', padding: 24 })
       )
+  })
+
+  describe('makes room for all names', () => {
+    /** Leaves out `missing` names at each scale, or fails from a scale on. */
+    function drawings(missing: Record<number, number>, size = 1000) {
+      return vi
+        .spyOn(renderer, 'exportSvg')
+        .mockImplementation(({ scale } = {}) => {
+          if (scale === 'fit')
+            return { dataUrl: 'data:,fit', width: 9, height: 9 } as never
+          const omittedLabelCount = missing[scale!]
+          if (omittedLabelCount === undefined) throw new RangeError('Too large')
+          return {
+            dataUrl: `data:,${scale}`,
+            width: size * scale!,
+            height: size * scale!,
+            omittedLabelCount
+          } as GraphSvgExport
+        })
+    }
+    function save(type: 'png' | 'svg') {
+      getDownloadMenuItems(engine, background)[
+        type === 'png' ? 0 : 1
+      ]!.onSelect()
+      return saved.at(-1)!.href
+    }
+
+    it('with the smallest scale that shows them', () => {
+      const svg = drawings({ 1: 40, 1.5: 3, 2: 0, 3: 0 })
+      expect(save('svg')).toBe('data:,2')
+      expect(svg).toHaveBeenCalledTimes(3)
+    })
+
+    it('with the best scale that the limits allow', () => {
+      drawings({ 1: 40, 1.5: 3 })
+      expect(save('svg')).toBe('data:,1.5')
+      drawings({ 1: 40, 1.5: 3, 2: 3, 3: 3 })
+      expect(save('svg')).toBe('data:,1.5')
+      drawings({})
+      expect(save('svg')).toBe('data:,fit')
+    })
+
+    it('in a PNG, less sharp when it gets large', () => {
+      const image = vi
+        .spyOn(renderer, 'exportImage')
+        .mockReturnValue({ dataUrl: 'data:image/png,' } as GraphImageExport)
+      const call = () => {
+        save('png')
+        return image.mock.lastCall![0]
+      }
+      drawings({ 1: 1, 1.5: 0 })
+      expect(call()).toMatchObject({ pixelRatio: 2, scale: 1.5 })
+      drawings({ 1: 1, 1.5: 0 }, 3000)
+      expect(call()).toMatchObject({ pixelRatio: 1, scale: 1.5 })
+      drawings({ 1: 1, 1.5: 0 }, 9000)
+      expect(call()).toMatchObject({ pixelRatio: 1, scale: 'fit' })
+    })
+
+    it('and saves a smaller PNG when the browser cannot make a large one', () => {
+      drawings({ 1: 0 })
+      vi.spyOn(renderer, 'exportImage').mockImplementation(
+        ({ maxDimension } = {}) => {
+          if (maxDimension) throw new Error('Bitmap export failed.')
+          return { dataUrl: 'data:image/png,small' } as GraphImageExport
+        }
+      )
+      expect(save('png')).toBe('data:image/png,small')
+    })
   })
 
   it('saves a PDF with the name of the file as its title', async () => {
