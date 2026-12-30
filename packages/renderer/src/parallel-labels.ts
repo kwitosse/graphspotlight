@@ -16,6 +16,13 @@ const LABEL_GAP = 7
 const LOOP_LABEL_GAP = 4
 
 /**
+ * Whether more than five edges join the same two nodes. Their labels stay on
+ * their own lines, because next to such a fan one would stand alone.
+ */
+export const isCrowded = (lane: EdgeLane | undefined): boolean =>
+  lane !== undefined && lane.last > 2
+
+/**
  * The center of an edge label. The label of a routed loop lies outside it, not
  * on the node. Labels of parallel edges move just far enough to
  * clear each other: the outer ones away from the fan, the others along their
@@ -55,7 +62,7 @@ export function parallelLabelPoint(
   across = clamp(across, -size.height / 2, size.height / 2)
   const steep = Math.abs(dy),
     flat = Math.abs(dx)
-  if (rank === last) {
+  if (rank === last && !isCrowded(lane)) {
     // Two boxes on opposite sides, each this far out, never overlap if they
     // have the same height. Side by side on steep edges, else one above.
     const column = Math.max(size.width, size.height) + LABEL_GAP

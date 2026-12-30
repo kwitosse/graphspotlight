@@ -10,6 +10,7 @@ import { legacyLabelBorderWidth } from './label-box.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
 import { displayDetailAllowsLabel } from './display-detail.js'
 import {
+  edgeLane,
   renderNodesByKey,
   resolveEdgeGeometries,
   type EdgePathGeometry
@@ -56,7 +57,7 @@ import {
   parseOpaqueColor,
   readableInk
 } from './opaque-color.js'
-import { parallelLabelPoint } from './parallel-labels.js'
+import { isCrowded, parallelLabelPoint } from './parallel-labels.js'
 import {
   createScreenProjector,
   worldToScreen,
@@ -1196,7 +1197,10 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     const path = samplePath(geometry)
     const lengths = pathLengths(path)
     const total = lengths[lengths.length - 1]
-    const middle = pathFrame(path, lengths, total / 2)
+    // In a crowded fan the label is no longer at the middle of its edge.
+    const middle = isCrowded(edgeLane(geometry))
+      ? entry.point
+      : pathFrame(path, lengths, total / 2)
     for (const share of [kept ?? 0.5, ...EDGE_LABEL_SHARES]) {
       const { x, y } = pathFrame(path, lengths, total * share)
       const point = {

@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import { expect, test, type Page } from '@playwright/test'
 
 const open = async (page: Page, story: string) => {
@@ -61,6 +63,27 @@ test('opens lines from outside, with texts of the app', async ({ page }) => {
   ).toBeVisible()
   await page.getByRole('menuitem', { name: 'Alle zusammenfassen' }).click()
   await expect(opened).toHaveText('0')
+  expect(errors).toEqual([])
+})
+
+test('saves the graph as a file', async ({ page }) => {
+  const errors = await open(page, 'merged-edges')
+  const canvas = page
+    .getByRole('group', { name: 'Zahlungen', exact: true })
+    .locator('canvas')
+  for (const [entry, name, start] of [
+    ['Als PNG speichern', 'zahlungen.png', '\x89PNG'],
+    ['Als SVG speichern', 'zahlungen.svg', '<svg']
+  ] as const) {
+    await canvas.click({ button: 'right', position: { x: 8, y: 8 } })
+    const saved = page.waitForEvent('download')
+    await page.getByRole('menuitem', { name: entry }).click()
+    const file = await saved
+    expect(file.suggestedFilename()).toBe(name)
+    const content = await readFile(await file.path(), 'latin1')
+    expect(content.slice(0, 200)).toContain(start)
+    expect(content.length).toBeGreaterThan(5_000)
+  }
   expect(errors).toEqual([])
 })
 

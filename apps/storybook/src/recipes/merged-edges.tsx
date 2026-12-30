@@ -2,6 +2,7 @@ import type { GraphEdge, GraphId } from '@graphspotlight/core'
 import type { GraphEngine } from '@graphspotlight/engine'
 import {
   getMergeMenuItems,
+  getDownloadMenuItems,
   getSelectMenuItems,
   Graph,
   GraphContextMenu,
@@ -16,6 +17,8 @@ import {
   type GraphMergeMenuTexts,
   type GraphRef,
   type GraphSelectField,
+  type GraphDownloadMenuOptions,
+  type GraphDownloadMenuTexts,
   type GraphSelectMenuOptions,
   type GraphSelectMenuTexts
 } from '@graphspotlight/react'
@@ -92,7 +95,8 @@ const menu = (
 ) => [
   ...getMergeMenuItems(engine, target),
   'separator' as const,
-  ...getSelectMenuItems(engine, target)
+  ...getSelectMenuItems(engine, target),
+  ...getDownloadMenuItems(engine, target, { fileName: 'payments' })
 ]
 
 export function MergedPayments() {
@@ -159,6 +163,14 @@ const selectTexts: GraphSelectMenuTexts = {
   all: 'Alles auswählen',
   invert: 'Auswahl umkehren'
 }
+const downloadTexts: GraphDownloadMenuTexts = {
+  png: 'Als PNG speichern',
+  svg: 'Als SVG speichern'
+}
+const downloadOptions: GraphDownloadMenuOptions = {
+  fileName: 'zahlungen',
+  labels: downloadTexts
+}
 const fields: GraphSelectField<Account, Payment>[] = [
   { label: 'Land', nodeValue: ({ data }) => data?.country },
   { label: 'Art', nodeValue: ({ data }) => data?.kind, edgeValue: kindOf }
@@ -216,7 +228,8 @@ export function PaymentsInGerman() {
         <GraphContextMenu<Account, Payment>
           items={(target, engine) => [
             ...getMergeMenuItems(engine, target, lineTexts),
-            ...getSelectMenuItems(engine, target, selectOptions)
+            ...getSelectMenuItems(engine, target, selectOptions),
+            ...getDownloadMenuItems(engine, target, downloadOptions)
           ]}
         />
       </Graph>

@@ -70,7 +70,8 @@
   shows each edge. For a sum, pass `amount={(edge) => edge.data?.amount}`. Do not merge the
   edges in your data. Angular has `graphspotlight-merged-edges`.
 - To let people select everything with the same value, add
-  `getSelectMenuItems(engine, target)` to the `items` of `GraphContextMenu`.
+  `getSelectMenuItems(engine, target)` to the `items` of `GraphContextMenu`. To let them
+  save a picture as PNG or SVG, add `getDownloadMenuItems(engine, target)`.
 - To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
