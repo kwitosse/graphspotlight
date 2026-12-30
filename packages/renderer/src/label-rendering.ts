@@ -128,7 +128,8 @@ export interface NodeLabelPresentationOptions {
   /**
    * Total width in CSS pixels of the background-colored text halo that keeps
    * edges and outlines from running through glyphs. `0` disables it. Defaults
-   * to `max(4, fontSize / 2.4)` on node labels and `max(3, fontSize / 3)` on edge labels.
+   * to `max(4, fontSize / 2.4)` on node labels and `max(3, fontSize / 3)` on edge labels,
+   * and to more on edges wider than 2.
    */
   readonly haloWidth?: number
   /**
@@ -264,16 +265,24 @@ export function addWorldLabelFitZoomBreaks(
   }
 }
 
+/** Checks a length that an app can leave out. */
+export function optionalNonNegative(
+  value: number | undefined,
+  name: string
+): number | undefined {
+  if (value === undefined) return undefined
+  if (!Number.isFinite(value) || value < 0)
+    throw new RangeError(`${name} must be finite and nonnegative.`)
+  return value
+}
+
 /** Halo stroke width for a label; explicit option wins over the size default. */
 export function resolveLabelHaloWidth(
   label: Pick<RenderLabel, 'style' | 'ownerType'>,
   haloWidth?: number
 ): number {
-  if (haloWidth !== undefined) {
-    if (!Number.isFinite(haloWidth) || haloWidth < 0)
-      throw new RangeError('Label halo width must be finite and nonnegative.')
-    return haloWidth
-  }
+  if (optionalNonNegative(haloWidth, 'labels.haloWidth') !== undefined)
+    return haloWidth!
   const halo = label.ownerType === 'node' ? NODE_LABEL_HALO : EDGE_LABEL_HALO
   return Math.max(halo.minimum, label.style.fontSize / halo.divisor)
 }
@@ -353,16 +362,13 @@ function worldLabelSizer(
 ): LabelSizer | null {
   const { minPixels, maxPixels, minBackgroundStrokePixels } = options
   for (const value of [minPixels, maxPixels, minBackgroundStrokePixels])
-    if (value !== undefined && (!Number.isFinite(value) || value < 0))
-      throw new RangeError(
-        'Label world size limits must be finite and nonnegative.'
-      )
+    optionalNonNegative(value, 'labels.worldSize')
   if (
     maxPixels !== undefined &&
     (maxPixels <= 0 || maxPixels < (minPixels ?? 0))
   )
     throw new RangeError(
-      'Label world size requires a positive maximum at least as large as the minimum.'
+      'labels.worldSize needs maxPixels above 0 and minPixels.'
     )
   if (
     zoom === 1 &&
@@ -641,9 +647,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
   ),
   context: LabelPlacementContext = {}
 ): RenderLabelLayouts {
-  const gap = options.edgeLabelGap
-  if (gap !== undefined && (!Number.isFinite(gap) || gap < 0))
-    throw new RangeError('Edge label gap must be finite and nonnegative.')
+  const gap = optionalNonNegative(options.edgeLabelGap, 'labels.edgeLabelGap')
   const mode = options.mode ?? 'automatic'
   if (mode !== 'placement' && snapshot.labels.length === 0)
     return EMPTY_LABEL_LAYOUTS
@@ -685,15 +689,18 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
           })
     }
   }
-  const haloWidth = (label: RenderLabel) =>
-    isInsideNode(label) && options.haloWidth === undefined
-      ? 0
-      : resolveLabelHaloWidth(label, options.haloWidth)
-  if (
-    options.nodeGap !== undefined &&
-    (!Number.isFinite(options.nodeGap) || options.nodeGap < 0)
-  )
-    throw new RangeError('Node label gap must be finite and nonnegative.')
+  const haloWidth = (label: RenderLabel) => {
+    const width = resolveLabelHaloWidth(label, options.haloWidth)
+    if (options.haloWidth !== undefined) return width
+    if (isInsideNode(label)) return 0
+    // A thick line would show between two words, as if they were struck out.
+    const line =
+      label.ownerType === 'edge'
+        ? edgeOwner(label.ownerKey)?.style.strokeWidth
+        : 0
+    return line! > 2 ? Math.max(width, Math.min(line! + 3, 8)) : width
+  }
+  optionalNonNegative(options.nodeGap, 'labels.nodeGap')
   let edges: ReadonlyMap<string, RenderEdge<EdgeData>> | undefined
   let nodes: ReturnType<typeof renderNodesByKey<NodeData>> | undefined
   const nodeOwner = (key: string) =>

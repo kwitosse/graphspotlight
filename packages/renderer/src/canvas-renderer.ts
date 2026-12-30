@@ -12,6 +12,7 @@ import {
   type ResolvedCanvasVisuals
 } from './custom-visuals.js'
 import {
+  optionalNonNegative,
   addWorldLabelFitZoomBreaks,
   labelsUseEdges,
   resolveRenderLabelLayouts,
@@ -2606,16 +2607,6 @@ function resolveLabelOptions(
     ),
     sizeToNode: resolveNodeLabelSize(options?.sizeToNode) ?? undefined
   }
-}
-
-function optionalNonNegative(
-  value: number | undefined,
-  name: string
-): number | undefined {
-  if (value === undefined) return undefined
-  if (!Number.isFinite(value) || value < 0)
-    throw new RangeError(`${name} must be finite and nonnegative.`)
-  return value
 }
 
 function isFiniteNonNegative(value: number | undefined): value is number {
