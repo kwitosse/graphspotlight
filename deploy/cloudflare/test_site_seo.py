@@ -187,6 +187,7 @@ class SiteSeoTests(unittest.TestCase):
                               ("/react/npm-time-machine/", None),
                               ("/react/fraud-investigation/", None),
                               ("/react/dbt-lineage/", None),
+                              ("/react/graphify-viewer/", None),
                               ("/storybook/?path=/story/x", "noindex, nofollow"),
                               ("/blog/demos/stable-update/", "noindex, nofollow"),
                               ("/blog/missing", None), ("/react/npm-explorer/", None),
