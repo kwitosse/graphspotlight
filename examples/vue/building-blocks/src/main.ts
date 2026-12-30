@@ -995,6 +995,14 @@ const ViewsGraph = defineComponent(() => {
     const [first] = control.value?.getViews() ?? []
     if (first) control.value?.open(first.id)
   }
+  const keepSmall = () =>
+    control.value?.setViews(
+      control.value
+        .getViews()
+        .slice(0, 1)
+        // Without the places, a view is smaller.
+        .map((saved) => ({ ...saved, view: { ...saved.view, nodes: [] } }))
+    )
   return () => [
     h('h2', 'Save views'),
     h(
@@ -1020,6 +1028,7 @@ const ViewsGraph = defineComponent(() => {
       'Save the morning'
     ),
     h('button', { type: 'button', onClick: openFirst }, 'Open the first view'),
+    h('button', { type: 'button', onClick: keepSmall }, 'Keep the first view'),
     h('output', { 'aria-label': 'Saved views' }, saved.value)
   ]
 })

@@ -44,21 +44,39 @@ export function mountHarbor(
       report(`${views.length} views`),
     onError: (error) => report(String(error))
   }
-  const views: GraphSavedViewsHandle = attachGraphSavedViews(
+  let views: GraphSavedViewsHandle = attachGraphSavedViews(
     element,
     engine,
     options
   )
   return {
-    /** An author saves the stops. Visitors only open them. */
-    publish() {
+    addExample() {
       engine.setInteractionState({
         ...engine.getInteractionState(),
         selectedNodeIds: ['Crane']
       })
       views.save('At the crane')
-      views.update({ ...options, readOnly: true })
     },
+    /** Visitors get the stored views and start with the first one. */
+    publish() {
+      const stored = JSON.stringify(views.getViews())
+      views()
+      const defaultViews: readonly GraphNamedView[] = JSON.parse(stored)
+      views = attachGraphSavedViews(element, engine, {
+        ...options,
+        defaultViews,
+        defaultViewId: defaultViews[0]?.id,
+        readOnly: true
+      })
+      const size = JSON.stringify(defaultViews.map(({ view }) => view)).length
+      report(`${defaultViews.length} views in ${size} characters`)
+    },
+    openLast() {
+      const last = views.getViews().at(-1)
+      if (last) views.open(last.id)
+    },
+    editAgain: () => views.update({ ...options, readOnly: false }),
+    startOver: () => views.setViews([]),
     destroy() {
       views()
       input()

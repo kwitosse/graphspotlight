@@ -14,6 +14,7 @@ const bakery = (page: Page) => {
   return {
     graph,
     panel: graph.getByRole('group', { name: 'Views', exact: true }),
+    /** The button that closes a room. A closed one is a node. */
     room: (name: string) =>
       graph.getByRole('button', { name, exact: true }).first()
   }
@@ -30,7 +31,7 @@ test('saves a view and opens it after a reload', async ({ page }) => {
 
   await expect(room('Shop')).toHaveAttribute('aria-expanded', 'true')
   await room('Shop').click()
-  await expect(room('Shop')).toHaveAttribute('aria-expanded', 'false')
+  await expect(room('Shop')).toHaveCount(0)
   await panel.getByRole('button', { name: '+ Save view' }).click()
   await page.keyboard.type('Without the shop')
   await page.keyboard.press('Enter')
@@ -38,13 +39,13 @@ test('saves a view and opens it after a reload', async ({ page }) => {
   await panel.getByRole('button', { name: 'All rooms' }).click()
   await expect(room('Shop')).toHaveAttribute('aria-expanded', 'true')
   await panel.getByRole('button', { name: 'Go back' }).click()
-  await expect(room('Shop')).toHaveAttribute('aria-expanded', 'false')
+  await expect(room('Shop')).toHaveCount(0)
 
   await page.reload()
   await panel.getByRole('button', { name: 'All rooms' }).press('Enter')
   await expect(room('Shop')).toHaveAttribute('aria-expanded', 'true')
   await panel.getByRole('button', { name: 'Without the shop' }).press('Enter')
-  await expect(room('Shop')).toHaveAttribute('aria-expanded', 'false')
+  await expect(room('Shop')).toHaveCount(0)
 
   await panel.getByRole('button', { name: 'Delete' }).press('Enter')
   await expect(page.getByLabel('Stored views')).toHaveText('All rooms')
@@ -64,9 +65,10 @@ test('is one step of the history', async ({ page }) => {
   await expect(room('Shop')).toBeVisible()
   await page.getByRole('button', { name: 'Save without asking' }).click()
   await room('Shop').click()
+  await expect(room('Shop')).toHaveCount(0)
   await room('Storage').click()
   // The next steps wait until the graph has come to rest.
-  await expect(room('Storage')).toHaveAttribute('aria-expanded', 'false')
+  await expect(room('Storage')).toHaveCount(0)
   await page.waitForTimeout(600)
   await panel.getByRole('button', { name: 'View 1', exact: true }).click()
   await expect(room('Shop')).toHaveAttribute('aria-expanded', 'true')
@@ -75,8 +77,8 @@ test('is one step of the history', async ({ page }) => {
     'Opened the view View 1'
   )
   await graph.getByRole('button', { name: 'Back', exact: true }).click()
-  await expect(room('Shop')).toHaveAttribute('aria-expanded', 'false')
-  await expect(room('Storage')).toHaveAttribute('aria-expanded', 'false')
+  await expect(room('Shop')).toHaveCount(0)
+  await expect(room('Storage')).toHaveCount(0)
 })
 
 test('publishes views that visitors only open', async ({ page }) => {
@@ -84,11 +86,14 @@ test('publishes views that visitors only open', async ({ page }) => {
   const panel = page.getByRole('group', { name: 'Views', exact: true })
   await expect(panel.getByRole('button', { name: '+ Save view' })).toBeVisible()
   await expect(async () => {
-    await page.getByRole('button', { name: 'Publish' }).click()
+    await page.getByRole('button', { name: 'Add an example' }).click()
     await expect(page.getByLabel('State')).toHaveText('1 views', {
       timeout: 500
     })
   }).toPass()
+  await page.getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByLabel('State')).toContainText('1 views in')
+  await expect(panel.locator('[aria-current]')).toHaveText('At the crane')
   await panel.getByRole('button', { name: 'At the crane' }).click()
   await expect(panel).toContainText('Opened At the crane')
   await expect(panel.getByRole('button', { name: 'Delete' })).toHaveCount(0)

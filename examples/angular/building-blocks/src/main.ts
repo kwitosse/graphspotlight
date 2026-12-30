@@ -850,6 +850,9 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     <button type="button" (click)="openFirst(views)">
       Open the first view
     </button>
+    <button type="button" (click)="keepSmall(views)">
+      Keep the first view
+    </button>
     <output aria-label="Saved views">{{ saved() }}</output>
 
     <h2>Ask about the graph</h2>
@@ -1054,6 +1057,14 @@ class Example {
     const [first] = views.getViews()
     if (first) views.open(first.id)
   }
+  /** Without the places, a view is smaller. */
+  readonly keepSmall = (views: GraphSavedViewsComponent) =>
+    views.setViews(
+      views
+        .getViews()
+        .slice(0, 1)
+        .map((saved) => ({ ...saved, view: { ...saved.view, nodes: [] } }))
+    )
   readonly goToFirst = (notes: GraphNotesComponent) => notes.goTo('slow')
   readonly writeAboutShop = (notes: GraphNotesComponent) =>
     notes.add({ type: 'node', id: 'web' })

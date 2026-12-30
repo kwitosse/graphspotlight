@@ -883,8 +883,20 @@ export const SavedViewsWithoutReact = {
             <div ref={panel} />
           </div>
         </div>
+        <button type="button" onClick={() => harbor.current?.addExample()}>
+          Add an example
+        </button>{' '}
         <button type="button" onClick={() => harbor.current?.publish()}>
           Publish
+        </button>{' '}
+        <button type="button" onClick={() => harbor.current?.openLast()}>
+          Open the last view
+        </button>{' '}
+        <button type="button" onClick={() => harbor.current?.editAgain()}>
+          Edit again
+        </button>{' '}
+        <button type="button" onClick={() => harbor.current?.startOver()}>
+          Start over
         </button>{' '}
         <output aria-label="State">{state}</output>
         <Source source={engineSavedViewsSource} />

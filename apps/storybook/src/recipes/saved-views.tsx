@@ -80,11 +80,19 @@ export function BakeryViews() {
   const panel = useRef<GraphSavedViewsRef>(null)
   const [stored] = useState(readStored)
   const [views, setViews] = useState(stored)
+  const openLast = () => {
+    const last = panel.current?.getViews().at(-1)
+    if (last) panel.current?.open(last.id)
+  }
+  const size = JSON.stringify(views.map(({ view }) => view)).length
   return (
     <>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         <button type="button" onClick={() => panel.current?.save()}>
           Save without asking for a name
+        </button>
+        <button type="button" onClick={openLast}>
+          Open the newest view
         </button>
         <button type="button" onClick={() => panel.current?.setViews([])}>
           Forget all views
@@ -99,6 +107,7 @@ export function BakeryViews() {
       >
         <GraphSavedViews
           ref={panel}
+          position="top-left"
           defaultViews={stored}
           onViewsChange={(next) => {
             setViews(next)
@@ -113,6 +122,7 @@ export function BakeryViews() {
       <output aria-label="Stored views">
         {views.map(({ name }) => name).join(', ') || 'No views stored'}
       </output>
+      {views.length > 0 && <p>They take {(size / 1000).toFixed(1)} KB.</p>}
     </>
   )
 }
