@@ -99,6 +99,9 @@ Continue with the [React guide](docs/getting-started/react.md) or the
   timeline, plus groups people can close, and export as PNG, SVG and PDF.
 - **Not tied to React.** The engine, Canvas renderer and layouts work without a
   framework. Bindings for Vue, Svelte and Angular are experimental.
+- **Also in Jupyter.** `pip install graphspotlight` draws NetworkX, igraph, pandas and
+  Polars data in a notebook. It is an early alpha.
+  [Python guide](docs/getting-started/python.md)
 
 New in `0.1.0-alpha.9`:
 

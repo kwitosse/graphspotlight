@@ -91,7 +91,8 @@ the AdventureWorks database schema (MIT, Microsoft), the packages behind
   a graphics card it can happen inside the script or after it. A change that costs more than twice
   as much through a prop is a fault.
 - `memory` counts JavaScript objects, elements of the page and arrays. "heap" is
-  only the first of them.
+  only the first of them. The code of a library counts too. Therefore every page
+  is a bundle of its own and loads only what it uses of a library, as an app does.
 - All libraries of `browser` show the same picture. React Flow gets its nodes as
   props and is without `hover`, because it marks nodes with CSS alone. vis-network,
   force-graph and cosmos.gl run without their simulation. react-force-graph draws

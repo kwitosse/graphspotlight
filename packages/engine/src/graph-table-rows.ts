@@ -192,7 +192,10 @@ export function tableText<N, E>(
 ): string {
   const encode = (value: GraphTableValue) => {
     let text = valueText(value)
-    if (typeof value !== 'number' && /^\s*[=+@\-＝＋＠－]|^[\t\r\n]/.test(text))
+    if (
+      typeof value !== 'number' &&
+      /^\s*[=+@\-\uFF1D\uFF0B\uFF20\uFF0D]|^[\t\r\n]/.test(text)
+    )
       text = `'${text}`
     return text.includes(separator) || /["\r\n]/.test(text)
       ? `"${text.replaceAll('"', '""')}"`
