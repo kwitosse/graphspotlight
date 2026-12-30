@@ -194,7 +194,7 @@ describe('engine-owned measured rectangle bodies', () => {
       engine.createLayoutGeometry({ metricsRevision: 'fonts-v1' }).provenance
         .metricsRevision
     ).not.toBe(first.provenance.metricsRevision)
-    expect(() => engine.setLayoutGeometry(first)).toThrow('preserve measured')
+    expect(() => engine.setLayoutGeometry(first)).toThrow('keep the measured')
     engine.setViewFilters([
       { id: 'hide', kind: 'node-filter', predicate: (node) => node.id !== 'a' }
     ])

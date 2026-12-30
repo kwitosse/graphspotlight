@@ -148,6 +148,18 @@ describe('attachGraphLayoutPicker', () => {
   beforeEach(() => createEngine())
   afterEach(() => engine.destroy())
 
+  it.each([
+    [800, 'true'],
+    [360, 'false']
+  ])('with a width of %i, defaultOpen opens it: %s', (width, isOpen) => {
+    size = { width, height: 600 }
+    host.append(element)
+    attach({ defaultOpen: true })
+    expect(element.querySelector('button')!.getAttribute('aria-expanded')).toBe(
+      isOpen
+    )
+  })
+
   it('offers a few layouts and says which one is chosen', () => {
     attach()
     const [toggle] = element.querySelectorAll('button')

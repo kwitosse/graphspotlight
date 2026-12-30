@@ -788,6 +788,46 @@
       ]
     },
     {
+      "id": "react-graphify-viewer",
+      "title": "Read a large code graph",
+      "section": "react",
+      "task": "explore",
+      "description": "Open a graph.json made by graphify and explore thousands of functions, files and links by folder or by linked code.",
+      "features": [
+        "react-wrapper",
+        "canvas-renderer",
+        "directed-graph",
+        "composable-filters",
+        "style-rules",
+        "fit-to-view",
+        "theme"
+      ],
+      "path": "examples/react/graphify-viewer",
+      "sourcePath": "examples/react/graphify-viewer/src/graph-view.tsx",
+      "previewPath": "../react/graphify-viewer/index.html",
+      "buildScript": "examples:build:react-graphify-viewer",
+      "qa": {
+        "canvas": true,
+        "interaction": true
+      },
+      "guidePath": "/docs/guides/graphify-viewer.html",
+      "prompt": "Click a group to open it, or open your own graph.json.",
+      "dataContext": {
+        "kind": "sample-or-local-input",
+        "description": "Starts with a saved graph of this library's core package. Your own file is read in the browser and never leaves it."
+      },
+      "apiLinks": [
+        {
+          "label": "React API",
+          "path": "/docs/api/reference/modules/_graphspotlight_react.html"
+        },
+        {
+          "label": "Analysis API",
+          "path": "/docs/api/reference/modules/_graphspotlight_analytics.html"
+        }
+      ]
+    },
+    {
       "id": "react-agent-replay",
       "title": "Watch an AI agent work",
       "section": "react",

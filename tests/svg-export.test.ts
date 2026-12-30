@@ -292,6 +292,32 @@ it('puts a plain label on the baseline that Canvas draws it on', () => {
   expect(baseline('edge', em) - baseline('edge')).toBe(9 - 4)
 })
 
+it('says how many names are not in the file, and has room for more', () => {
+  const { renderer } = mounted()
+  const label = fixture().labels[0]!
+  const labels = Array.from({ length: 3 }, (_, index) => ({
+    ...label,
+    id: `node:${index}`,
+    position: { x: index * 5, y: 0 }
+  }))
+  renderer.render({ ...fixture(), labels })
+  const count = (scale: number) =>
+    renderer.exportSvg({
+      scope: 'graph',
+      scale,
+      includeOmittedLabelCount: true,
+      maxDimension: 1_000_000,
+      maxPixels: 1e12
+    }).omittedLabelCount
+  expect(count(1)).toBeGreaterThan(0)
+  expect(count(400)).toBe(0)
+  expect(() => renderer.exportSvg({ maxDimension: 1_000_001 })).toThrow(
+    RangeError
+  )
+  expect(() => renderer.exportImage({ maxDimension: 8193 })).toThrow(RangeError)
+  renderer.destroy()
+})
+
 describe('SVG label budget', () => {
   function expectLegacyKeys(result: GraphSvgExport) {
     // The legacy JS host validates the complete unextended Canvas result shape.

@@ -380,10 +380,7 @@ export function resolveEdgeCrossings<N, E>(
     const edge = snapshot.edges[order]
     if (
       typeof edge.key !== 'string' ||
-      !(
-        typeof edge.id === 'string' ||
-        (typeof edge.id === 'number' && Number.isFinite(edge.id))
-      ) ||
+      !(typeof edge.id === 'string' || Number.isFinite(edge.id)) ||
       !Number.isFinite(edge.style.strokeWidth) ||
       !Number.isFinite(edge.style.opacity)
     ) {

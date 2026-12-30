@@ -12,6 +12,7 @@ import {
   create,
   fieldName,
   graphSurface,
+  isOnNarrowGraph,
   listName,
   keepAttributes,
   markRow,
@@ -122,7 +123,7 @@ export interface GraphChangesOptions<
    * to the closed group.
    */
   readonly openGroups?: boolean
-  /** Shows the list of all changes from the start. */
+  /** Shows the list of all changes from the start, unless it would cover a graph on a phone. */
   readonly defaultOpen?: boolean
   /**
    * The values to compare and to show, by their name. Leave out what changes all
@@ -173,6 +174,7 @@ const TOOLS = {
   fieldName,
   getGraphLayers,
   graphSurface,
+  isOnNarrowGraph,
   groupViewNodeId,
   listName,
   keepFitsClearOf,

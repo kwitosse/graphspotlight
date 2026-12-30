@@ -170,6 +170,47 @@ describe('framing after a layout', () => {
     expect(moved.getViewport().center.x).toBe(900)
     moved.destroy()
   })
+
+  /** Lays out a graph in a host without a size, such as in a hidden tab. */
+  const showHidden = async (graph: RawGraph) => {
+    const engine = show(graph, 0, 0)
+    const framing = frameInitialGraph(engine, { afterLayout: true })
+    await engine.startLayout(createHierarchicalLayout()).finished
+    return { engine, framing }
+  }
+
+  it('frames the result once a hidden host gets its size', async () => {
+    const visible = show(longNames(), 600, 200)
+    frameInitialGraph(visible, { afterLayout: true })
+    await visible.startLayout(createHierarchicalLayout()).finished
+
+    const { engine, framing } = await showHidden(longNames())
+    expect(framing.pending).toBe(true)
+    engine.resize({ width: 600, height: 200 })
+    expect(framing.pending).toBe(false)
+    expect(engine.getViewport()).toEqual(visible.getViewport())
+    // Later sizes are up to the reader.
+    engine.setViewport({ zoom: 2 })
+    engine.resize({ width: 300, height: 200 })
+    expect(engine.getViewport().zoom).toBe(2)
+    engine.destroy()
+    visible.destroy()
+  })
+
+  it('leaves the camera of a hidden host where nothing is cut off', async () => {
+    const { engine } = await showHidden(pairs('a>b'))
+    const { center, zoom } = engine.getViewport()
+    engine.resize({ width: 600, height: 400 })
+    expect(engine.getViewport()).toMatchObject({ center, zoom })
+    engine.destroy()
+
+    const moved = await showHidden(longNames())
+    moved.engine.setViewport({ center: { x: 900, y: 0 } })
+    expect(moved.framing.pending).toBe(false)
+    moved.engine.resize({ width: 600, height: 200 })
+    expect(moved.engine.getViewport().center.x).toBe(900)
+    moved.engine.destroy()
+  })
 })
 
 describe('hierarchical layout order', () => {

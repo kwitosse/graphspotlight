@@ -103,13 +103,16 @@ test('publishes views that visitors only open', async ({ page }) => {
 test.describe('on a phone', () => {
   const { viewport, userAgent, hasTouch } = devices['Pixel 7']
   test.use({ viewport, userAgent, hasTouch })
-  test('gets out of the way after a choice', async ({ page }) => {
+  test('starts closed and gets out of the way after a choice', async ({
+    page
+  }) => {
     await open(page, 'saved-views')
     const { panel, room } = bakery(page)
     await expect(room('Shop')).toBeVisible()
     await page.getByRole('button', { name: 'Save without asking' }).tap()
     const title = panel.getByRole('button', { name: /^Views/ })
-    await expect(title).toHaveAttribute('aria-expanded', 'true')
+    await expect(title).toHaveAttribute('aria-expanded', 'false')
+    await title.tap()
     await panel.getByRole('button', { name: 'View 1', exact: true }).tap()
     await expect(title).toHaveAttribute('aria-expanded', 'false')
     await expect(title).toContainText('View 1')

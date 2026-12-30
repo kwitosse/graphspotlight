@@ -94,6 +94,8 @@ export interface GraphSvgExportOptions extends Pick<
   readonly maxRasterPixels?: number
   /** Include an omission warning if the final label pass runs out of budget. Defaults to false. */
   readonly includeLabelPlacementBudget?: boolean
+  /** Report how many labels are not in the file. Defaults to false. */
+  readonly includeOmittedLabelCount?: boolean
 }
 export interface GraphSvgVisualReference {
   readonly ownerType: 'node' | 'edge'
@@ -120,6 +122,11 @@ export interface GraphSvgExport {
   readonly rasterVisualIds: readonly GraphSvgVisualReference[]
   readonly containsRasterImages: boolean
   readonly fontFamilies: readonly string[]
+  /**
+   * Present only when requested. Visible labels that are not in the file because they would overlap others or
+   * are too small for the label options. A larger `scale` makes room for them.
+   */
+  readonly omittedLabelCount?: number
   /** Present only when requested and the final SVG placement pass omitted labels due to a budget. */
   readonly labelPlacementBudget?: {
     /** Work is the placement-check limit. Time is the elapsed placement limit. */

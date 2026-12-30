@@ -84,9 +84,7 @@ export function validatePoint(point: Point | ScreenPoint, label: string): void {
   if (
     typeof point !== 'object' ||
     point === null ||
-    typeof point.x !== 'number' ||
     !Number.isFinite(point.x) ||
-    typeof point.y !== 'number' ||
     !Number.isFinite(point.y)
   ) {
     throw new Error(`${label} must contain finite x and y numbers.`)
@@ -94,7 +92,7 @@ export function validatePoint(point: Point | ScreenPoint, label: string): void {
 }
 
 export function validateFiniteNumber(value: number, label: string): void {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
+  if (!Number.isFinite(value)) {
     throw new Error(`${label} must be a finite number.`)
   }
 }
@@ -103,7 +101,6 @@ export function validateViewportZoom(viewport: ViewportState): void {
   if (
     typeof viewport !== 'object' ||
     viewport === null ||
-    typeof viewport.zoom !== 'number' ||
     !Number.isFinite(viewport.zoom) ||
     viewport.zoom <= 0
   ) {

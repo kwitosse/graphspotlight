@@ -538,8 +538,8 @@ export interface GraphProps<
    * in place and moves nothing.
    *
    * It runs inside your component, so state and context work as usual. Closed
-   * groups stay drawn nodes. An exported image shows the edges without the
-   * cards. Needs the Canvas renderer.
+   * groups stay drawn nodes. An exported image shows a box with the name of the
+   * node in place of a card. Needs the Canvas renderer.
    *
    * The camera frames the cards at the start and after a layout, unless you
    * pass `viewport`, `defaultViewport` or `fitToViewOnLayout={false}`.

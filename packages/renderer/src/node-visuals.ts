@@ -134,8 +134,7 @@ function nodeVisual<N, E>(
   })
 }
 
-const isNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value)
+const isNumber = (value: unknown): value is number => Number.isFinite(value)
 
 function shareOf(value: unknown, min: number, max: number): number | null {
   return isNumber(value) && max > min

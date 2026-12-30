@@ -1,0 +1,82 @@
+/* Layout of the viewer. Colors, type and controls are in shared/example-app.css. */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 480px;
+}
+/* The site frame starts at the same edge as the app. */
+body[data-example-id] .example-introduction {
+  --frame-gutter: 16px;
+}
+/* The site adds its own bar above and links below an example. */
+body[data-example-id] .example-task,
+body[data-example-id] .chapter-footer {
+  display: none;
+}
+#root {
+  flex: 1;
+  min-height: 0;
+}
+.app {
+  height: 100%;
+}
+.app {
+  display: flex;
+  flex-direction: column;
+}
+.app[data-over] {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.title {
+  flex: 1;
+  min-width: 220px;
+}
+.title h1 {
+  font-size: 18px;
+}
+.title p,
+.note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.tabs label {
+  height: 36px;
+}
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--critical-text);
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+}
+.graph {
+  width: 100%;
+  height: 100%;
+}
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+}
+.note a {
+  color: var(--accent);
+}

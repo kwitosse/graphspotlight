@@ -57,17 +57,20 @@ test('goes through the changes with the keyboard and switches versions', async (
 test.describe('on a phone', () => {
   const { viewport, hasTouch, isMobile } = devices['Pixel 7']
   test.use({ viewport, hasTouch, isMobile })
-  test('closes the list when a change is chosen', async ({ page }) => {
+  test('starts closed and closes the list when a change is chosen', async ({
+    page
+  }) => {
     const errors = await open(page, 'changes')
     const graph = page.getByRole('group', { name: 'Services of the shop' })
     const panel = graph.getByRole('group', { name: 'Changes', exact: true })
+    const title = panel.getByRole('button', { name: /^Changes, / })
+    await expect(title).toHaveAttribute('aria-expanded', 'false')
+    await title.tap()
     await panel
       .getByRole('button', { name: /Reviews$/ })
       .first()
       .tap()
-    await expect(
-      panel.getByRole('button', { name: /^Changes, / })
-    ).toHaveAttribute('aria-expanded', 'false')
+    await expect(title).toHaveAttribute('aria-expanded', 'false')
     await expect(panel.getByRole('heading')).toHaveText('Reviews')
     expect(errors).toEqual([])
   })

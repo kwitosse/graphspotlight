@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:2c210ac615a7c1dcae2141b7d45b05bced23c92c0b39b4db0e25a0c69ae084b3",
+    "revision": "sha256:efa81b55714a015382aad72b93fa57e9edffef333749fe49d03d8b3555457241",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -56,8 +56,8 @@
       "id": "graph-library/docs/concepts/graph-data.md",
       "title": "Graph data",
       "category": "concepts",
-      "bytes": 9385,
-      "sha256": "f0f561badf530b8994f6502d93c4a61d665a7acc78345a3cb200fc56a989490c",
+      "bytes": 9493,
+      "sha256": "6109c03f515681fcc302e238bee6e3365d03b2dcc5986e2b6ad74366312e06cc",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -128,12 +128,12 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 4577,
-      "sha256": "dc99fb5159bfce93b0b477134f39f43f00c43127d65a0454312c644fc3942783",
+      "bytes": 4459,
+      "sha256": "97037684086f2a21122ce92a9d01681ec2754a1fea3bb245d45a79686b614490",
       "exclusions": {
         "external": 5,
         "unsupported": 3,
-        "outsideCurated": 18
+        "outsideCurated": 17
       }
     },
     {

@@ -236,6 +236,8 @@ export const STILL: CanvasVisualFrame = Object.freeze({ timeMs: 0 })
 /** Internal per-renderer registry/cache. No listeners, resources or global state. */
 export class CanvasVisualRuntime<N, E> {
   private options: CanvasVisualsOptions<N, E> = Object.freeze({})
+  /** Nodes that stand for a card in a file, drawn like any other node. */
+  readonly cardPictures = new WeakSet<object>()
   private callbackActive = false
   private frame: CanvasVisualFrame = STILL
   private cached: {
@@ -403,7 +405,12 @@ export class CanvasVisualRuntime<N, E> {
         nodes.set(node.key, known)
         continue
       }
-      if (!node.style.visible || node.style.opacity <= 0) continue
+      if (
+        !node.style.visible ||
+        node.style.opacity <= 0 ||
+        this.cardPictures.has(node)
+      )
+        continue
       const resolved = this.call(() => this.options.node!(node, seen))
       const chosen = reduced(snapshot, 'node', node.id)
         ? resolved?.simplified

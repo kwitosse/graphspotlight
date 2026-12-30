@@ -30,7 +30,8 @@ const engines: GraphEngine[] = []
 function engineWith(
   positions: readonly (readonly [number, number])[],
   origin = { left: 0, top: 0 },
-  shown: { width: number; height: number } = size
+  shown: { width: number; height: number } = size,
+  layerBounds: object[] = []
 ) {
   const engine = createGraphEngine({
     graph: {
@@ -46,6 +47,7 @@ function engineWith(
       unmount: vi.fn(),
       render: vi.fn(),
       resize: vi.fn(),
+      getLayerBounds: () => layerBounds,
       pick: vi.fn(() => null),
       destroy: vi.fn()
     } as never
@@ -250,6 +252,20 @@ describe('elements above the graph', () => {
     }
     engine.fitToView(fit)
     for (const area of areas) expect(covered(engine, area)).toEqual([])
+  })
+
+  it('keeps the title of an open group clear', () => {
+    const frame = { x: -60, y: -60, width: 720, height: 420 }
+    const engine = engineWith([[300, 150]], undefined, size, [frame])
+    engine.fitToView(fit)
+    const before = worldToScreen(engine.getViewport(), frame)
+    const area = { left: 0, top: 0, width: 160, height: 80 }
+    expect(before.x).toBeLessThan(area.width)
+    expect(before.y).toBeLessThan(area.height)
+
+    keepFitsClearOf(engine, () => elementAt(area))
+    const after = worldToScreen(engine.fitToView(fit), frame)
+    expect(after.x >= area.width || after.y >= area.height).toBe(true)
   })
 
   it('covers a node rather than making the graph tiny', () => {

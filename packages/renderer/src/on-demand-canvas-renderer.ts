@@ -42,11 +42,13 @@ import { traceEdgeCrossingDisplay } from './edge-paths.js'
 import {
   exportedLayerIds,
   fitImageExportScale,
+  MAX_VECTOR_EXPORT_DIMENSION,
   planImageExport,
   resolveImageExportOptions,
   selectImageExportSnapshot,
   type ResolvedImageExportOptions
 } from './image-export.js'
+import { largeGraphTools } from './large-graphs.js'
 import { drawEdgeMarker } from './item-painter.js'
 import { resolveRenderLabelLayouts } from './label-rendering.js'
 import { PresentationEnvironment } from './presentation-environment.js'
@@ -405,7 +407,12 @@ export class OnDemandCanvasGraphRenderer<
     scope: GraphImageExportOptions['scope'],
     run: (snapshot: RenderSnapshot<NodeData, EdgeData> | null) => Result
   ): Result {
-    const live = this.lastSnapshot
+    const last = this.lastSnapshot
+    const live =
+      (last &&
+        this.visuals.hasResolvers() &&
+        largeGraphTools()?.withCardPictures(last, this.visuals)) ||
+      last
     const full =
       live && scope && scope !== 'viewport' ? withFullDetail(live) : live
     if (full === live) return run(live)
@@ -460,6 +467,7 @@ export class OnDemandCanvasGraphRenderer<
       .map((layer) => layer.id)
     const legacy =
       !this.resizePending &&
+      current === this.lastSnapshot &&
       config.scope === 'viewport' &&
       config.padding === 0 &&
       options.pixelRatio === undefined &&
@@ -626,7 +634,12 @@ export class OnDemandCanvasGraphRenderer<
     const limits = resolveSvgLimits(options)
     const styleSample =
       this.styleTransitions?.capture(this.lastSnapshot) ?? null
-    const config = resolveImageExportOptions({ ...options, pixelRatio: 1 }, 1)
+    const config = resolveImageExportOptions(
+      { ...options, pixelRatio: 1 },
+      1,
+      MAX_VECTOR_EXPORT_DIMENSION,
+      MAX_VECTOR_EXPORT_DIMENSION ** 2
+    )
     const selected = selectImageExportSnapshot(current, config)
     if (
       selected.nodes.length + selected.edges.length + selected.labels.length >
@@ -778,7 +791,13 @@ export class OnDemandCanvasGraphRenderer<
           continue
         try {
           rasterPixels = largestPicture = lastDensity = 0
-          return paint(detail)
+          const file = paint(detail)
+          return options.includeOmittedLabelCount
+            ? Object.freeze({
+                ...file,
+                omittedLabelCount: native.labels.length - resolved.labels.length
+              })
+            : file
         } catch (error) {
           const isLast = detail === RASTER_DETAILS.at(-1)
           if (isLast || !isRasterized || !(error instanceof RangeError))
@@ -938,12 +957,7 @@ function validateExportQuality(
     return undefined
   }
 
-  if (
-    typeof quality !== 'number' ||
-    !Number.isFinite(quality) ||
-    quality < 0 ||
-    quality > 1
-  ) {
+  if (!Number.isFinite(quality) || quality < 0 || quality > 1) {
     throw new Error(
       'CanvasGraphRenderer export quality must be a finite number from 0 to 1.'
     )

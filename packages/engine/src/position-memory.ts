@@ -907,7 +907,8 @@ function isWithin(small: NodeSize | undefined, large: NodeSize | undefined) {
 /** Room for a label in the default style below its node. */
 function labelRoom(text: string): NodeSize {
   const style = DEFAULT_RENDER_THEME.label
-  const lines = text.split('\n')
+  // Data without types can have a number here.
+  const lines = String(text).split('\n')
   const longest = lines.reduce((a, b) => (b.length > a.length ? b : a))
   const { width, height } = estimateNodeLabelBlock({ text: longest, style }, 0)
   return {
@@ -954,20 +955,11 @@ function normalizedKey(id: GraphId): string {
 }
 
 function isFinitePoint(value: unknown): value is Point {
-  return (
-    isRecord(value) &&
-    typeof value.x === 'number' &&
-    Number.isFinite(value.x) &&
-    typeof value.y === 'number' &&
-    Number.isFinite(value.y)
-  )
+  return isRecord(value) && Number.isFinite(value.x) && Number.isFinite(value.y)
 }
 
 function isGraphId(value: GraphAttributeValue): value is GraphId {
-  return (
-    typeof value === 'string' ||
-    (typeof value === 'number' && Number.isFinite(value))
-  )
+  return typeof value === 'string' || Number.isFinite(value)
 }
 
 function isRecord(

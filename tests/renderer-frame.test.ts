@@ -192,7 +192,7 @@ describe('single host renderer-frame scheduling', () => {
         renderScheduler: scheduled.scheduler
       })
       engine.mount(host)
-      expect(() => scheduled.step()).toThrow('must return a boolean')
+      expect(() => scheduled.step()).toThrow('must return true or false')
       expect(onError).toHaveBeenCalledTimes(1)
       expect(scheduled.callbacks.size).toBe(0)
       engine.invalidateRender()
@@ -219,7 +219,7 @@ describe('single host renderer-frame scheduling', () => {
       renderer: target,
       renderScheduler: scheduled.scheduler
     })
-    expect(() => engine.mount(host)).toThrow('frame capability')
+    expect(() => engine.mount(host)).toThrow('needsFrame and onError')
     expect(scheduled.callbacks.size).toBe(0)
     engine.destroy()
   })

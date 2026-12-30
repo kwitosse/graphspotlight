@@ -412,9 +412,6 @@ export function fitViewport<NodeData, EdgeData>(
   result: LayoutResult | null,
   { nodeIds, ...options }: GraphEngineFitOptions
 ): ViewportState {
-  const positions = new Map(
-    result?.positions.map((item) => [item.key, item.position])
-  )
   if (nodeIds) {
     const fit = { ...options, maxZoom: options.maxZoom ?? FIT_MAX_ZOOM }
     const scene = createRenderSnapshot(runtime)
@@ -456,17 +453,7 @@ export function fitViewport<NodeData, EdgeData>(
   }
   const bounds = boundsOfPoints(points)
   if (bounds) items.push(boxItem({ ...bounds, x: bounds.minX, y: bounds.minY }))
-  if (runtime.renderer?.getLayerBounds) {
-    // Layers read the places that the layout is about to give the nodes.
-    const nodes = result
-      ? scene.nodes.map((node) => ({
-          ...node,
-          position: positions.get(node.key) ?? node.position
-        }))
-      : scene.nodes
-    for (const box of runtime.renderer.getLayerBounds({ ...scene, nodes }))
-      items.push(boxItem(box))
-  }
+  items.push(...layerBoxes(runtime, scene, result).map(boxItem))
   if (items.length === 0 && result !== null)
     return fitBounds(viewport, result.bounds, options)
   const fit = fitSceneExtents(viewport, items, options)
@@ -482,7 +469,25 @@ export function fitViewport<NodeData, EdgeData>(
   return fit.zoom < tight.zoom * 0.75 ? tight : fit
 }
 
-const boxItem = ({
+/** The areas that layers draw, such as the frames of open groups. */
+export function layerBoxes<NodeData, EdgeData>(
+  { renderer }: EngineState<NodeData, EdgeData>,
+  scene: RenderSnapshot<NodeData, EdgeData>,
+  result: LayoutResult | null
+): readonly GraphLayerBounds[] {
+  if (!renderer?.getLayerBounds) return []
+  const places = new Map(
+    result?.positions.map(({ key, position }) => [key, position])
+  )
+  // Layers read the places that the layout is about to give the nodes.
+  const nodes = scene.nodes.map((node) => ({
+    ...node,
+    position: places.get(node.key) ?? node.position
+  }))
+  return renderer.getLayerBounds({ ...scene, nodes })
+}
+
+export const boxItem = ({
   x,
   y,
   width,
@@ -680,9 +685,11 @@ function fitOnceSized<NodeData, EdgeData>(
   // A host that opens with an animation can still be too small.
   if (!hasRoomFor(runtime.viewport, fit)) return
   runtime.fitWhenSized = null
+  const { when, ...options } = fit
+  if (when?.() === false) return
   if (runtime.layoutTransition) runtime.animation?.cancel()
   showHiddenItems(runtime)
-  runtime.viewport = fitAndRemember(runtime, runtime.viewport, null, fit)
+  runtime.viewport = fitAndRemember(runtime, runtime.viewport, null, options)
 }
 
 export function constrainCamera<NodeData, EdgeData>(

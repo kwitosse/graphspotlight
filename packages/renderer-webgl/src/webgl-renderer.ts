@@ -1162,14 +1162,14 @@ export class WebGLGraphRenderer<
       viewport.height
     )
     const { backgroundColor } = snapshot.theme
+    let texts = visible
     // Images and icons are on the canvas above, and belong under the labels.
     if (decorated.length === 0) {
-      const onGpu = this.paintSprites(visible, ratio, backgroundColor)
-      this.clearLabelCanvas(onGpu)
-      if (onGpu) return visible.length
+      texts = this.paintSprites(visible, ratio, backgroundColor) ?? visible
+      this.clearLabelCanvas(texts.length === 0)
       context.setTransform(ratio, 0, 0, ratio, 0, 0)
     }
-    painter.paint(visible, backgroundColor)
+    painter.paint(texts, backgroundColor)
     return visible.length
   }
 
@@ -1177,8 +1177,8 @@ export class WebGLGraphRenderer<
     labels: readonly PositionedRenderLabel[],
     ratio: number,
     backgroundColor: string
-  ): boolean {
-    if (labels.length < MIN_SPRITES || this.labelSprites === null) return false
+  ): PositionedRenderLabel[] | null {
+    if (labels.length < MIN_SPRITES || this.labelSprites === null) return null
     try {
       this.labelSprites ??= new LabelSprites(
         this.gl!,
@@ -1186,7 +1186,7 @@ export class WebGLGraphRenderer<
       )
     } catch {
       this.labelSprites = null
-      return false
+      return null
     }
     return this.labelSprites.paint(labels, ratio, backgroundColor)
   }

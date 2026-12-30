@@ -616,9 +616,7 @@ export function createSimulationController<N, E>(
   return handle
 }
 function validId(id: unknown): id is GraphId {
-  return (
-    typeof id === 'string' || (typeof id === 'number' && Number.isFinite(id))
-  )
+  return typeof id === 'string' || Number.isFinite(id)
 }
 function integer(
   value: number,

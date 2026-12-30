@@ -121,7 +121,7 @@ export function normalizeEdgeAggregation<N, E>(
   )
     fail(
       'invalid',
-      'Aggregation needs a nonempty id, a key callback and optional weight/label callbacks or label: false.'
+      'Aggregation needs an id and a key function. weight must be a function, label a function or false.'
     )
   return Object.freeze({ id, key, weight, label, ...budgets })
 }
@@ -248,14 +248,10 @@ export function readAggregationWeight<N, E>(
   const value = weight
     ? invokeAggregation('weight', edge.key, guard, () => weight(edge, context))
     : 1
-  if (
-    typeof value !== 'number' ||
-    !Number.isFinite(value) ||
-    Math.abs(value) > 1e12
-  )
+  if (!Number.isFinite(value) || Math.abs(value) > 1e12)
     fail(
       'invalid',
-      'Aggregation weight must be finite with magnitude at most 1e12.',
+      'Aggregation weight must be a number between -1e12 and 1e12.',
       edge.key,
       'weight'
     )
@@ -316,7 +312,7 @@ export function formatAggregationLabel(
   if (label !== undefined && (typeof label !== 'string' || label.length > 4096))
     fail(
       'invalid',
-      'An aggregation label must be a string of at most 4096 characters or undefined.',
+      'An aggregation label must be undefined or at most 4096 characters.',
       edgeKey,
       'label'
     )

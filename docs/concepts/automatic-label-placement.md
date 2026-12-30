@@ -194,6 +194,14 @@ it does not monitor application styles. The
 [routing and label example](../../vanilla/obstacle-routing/index.html) demonstrates
 placement, exact edge picking, rerouting after movement and refresh after zoom.
 
+## Long names
+
+A node name of more than 48 characters continues on the next line. It gets up to
+three lines, each about 18 times as wide as the font size, and ends with an
+ellipsis when there is more. The tooltip shows the full name. Layouts and the
+first fit make room for the lines. Set `maxWidth` or `maxLines` in the label
+style to decide yourself; `maxLines: 1` keeps every name on one line.
+
 ## Node label readability
 
 Every label is painted with a halo in the label backplate color, or the theme
