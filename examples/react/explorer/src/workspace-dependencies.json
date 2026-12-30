@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:1f61fb76d88b7cad5f58507fdb8a978186445ddbaa0012bc837c0ba855a97ee6",
+    "revision": "sha256:69e4031e54b6064050dd86dca13373988c77e6c5620b7ebb18af124b49a1285d",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -201,6 +201,14 @@
       "description": "GraphSpotlight: Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs",
       "manifestPath": "packages/spatial/package.json",
       "manifestSha256": "fd16c33d5553421935b7d71ba3dc739871dc96a8ebedb097a3b96308a2196e76"
+    },
+    {
+      "name": "@graphspotlight/standalone",
+      "version": "0.0.0",
+      "license": "MIT",
+      "description": "GraphSpotlight: Everything for a graph in one file, for pages without a build step",
+      "manifestPath": "packages/standalone/package.json",
+      "manifestSha256": "b68e6aaa8ebeef91a584b95c396abf83a32ce42e344c14f11c5e81eb19dc0941"
     },
     {
       "name": "@graphspotlight/svelte",
@@ -604,6 +612,48 @@
       "section": "dependencies",
       "range": "workspace:*",
       "manifestPath": "packages/spatial/package.json"
+    },
+    {
+      "source": "@graphspotlight/standalone",
+      "target": "@graphspotlight/analytics",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/standalone/package.json"
+    },
+    {
+      "source": "@graphspotlight/standalone",
+      "target": "@graphspotlight/core",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/standalone/package.json"
+    },
+    {
+      "source": "@graphspotlight/standalone",
+      "target": "@graphspotlight/engine",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/standalone/package.json"
+    },
+    {
+      "source": "@graphspotlight/standalone",
+      "target": "@graphspotlight/interactions",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/standalone/package.json"
+    },
+    {
+      "source": "@graphspotlight/standalone",
+      "target": "@graphspotlight/layouts",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/standalone/package.json"
+    },
+    {
+      "source": "@graphspotlight/standalone",
+      "target": "@graphspotlight/renderer",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/standalone/package.json"
     },
     {
       "source": "@graphspotlight/svelte",

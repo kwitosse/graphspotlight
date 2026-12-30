@@ -189,6 +189,7 @@ Sections, to search for when the file is too long to read at once: Before you wr
 - `@graphspotlight/adapter-csv`: import CSV tables. Also `adapter-graphml`, `adapter-gexf`.
 - `@graphspotlight/adapter-diagram`: open Mermaid flowcharts and Graphviz DOT files.
 - `@graphspotlight/event-timeline`: events over time in rows, next to the graph.
+- `@graphspotlight/standalone`: all of it in one file, for a page without a build step.
 - `@graphspotlight/layer-minimap`: an overview map.
 - `@graphspotlight/renderer-webgl`: WebGL drawing for very large graphs.
 

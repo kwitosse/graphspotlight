@@ -152,6 +152,7 @@ interface CanvasImageCacheOptions {
     readonly maxImagePixels?: number;
     readonly maxTotalPixels?: number;
     readonly rasterize?: boolean;
+    readonly withoutCors?: boolean;
     readonly load?: (url: string, signal: AbortSignal) => Promise<LoadedCanvasImage>;
     readonly onObserverError?: (error: unknown) => void;
 }
@@ -163,6 +164,13 @@ type CanvasImageState = {
     readonly status: 'error';
     readonly url: string;
 } | {
+    readonly exportReady: boolean;
+    readonly height: number;
+    readonly source: CanvasImageSource;
+    readonly status: 'ready';
+    readonly url: string;
+    readonly width: number;
+} | {
     readonly exportReady: false;
     readonly status: 'cancelled' | 'disposed';
     readonly url: string;
@@ -170,13 +178,6 @@ type CanvasImageState = {
     readonly exportReady: false;
     readonly status: 'loading';
     readonly url: string;
-} | {
-    readonly exportReady: true;
-    readonly height: number;
-    readonly source: CanvasImageSource;
-    readonly status: 'ready';
-    readonly url: string;
-    readonly width: number;
 };
 
 // CanvasImageVisualOptions
@@ -2321,6 +2322,7 @@ interface SlimCanvasGraphRendererOptions<NodeData = unknown, EdgeData = unknown>
     readonly worldInteractionNodeStroke?: WorldStrokeOptions;
     readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
     readonly images?: CanvasImageCache;
+    readonly imagesWithoutCors?: boolean;
 }
 
 // SparklineVisualOptions
