@@ -1,3 +1,4 @@
+import { findCircles } from './hierarchical-circles.js'
 import type { Branch, GroupOwners } from './hierarchical-group-layers.js'
 import type { GroupBranch } from './hierarchical-groups.js'
 import {
@@ -202,48 +203,4 @@ export function findPasses(
     }
   }
   return found
-}
-
-/** The same number for all that lead to each other (Tarjan). */
-function findCircles<Unit>(
-  units: readonly Unit[],
-  next: (unit: Unit) => Iterable<Unit>
-): Map<Unit, number> {
-  const circles = new Map<Unit, number>()
-  const seen = new Map<Unit, number>()
-  const lowest = new Map<Unit, number>()
-  const open: Unit[] = []
-  for (const first of units) {
-    if (seen.has(first)) continue
-    const path: { unit: Unit; rest: Iterator<Unit> }[] = []
-    const start = (unit: Unit): void => {
-      seen.set(unit, seen.size)
-      lowest.set(unit, seen.get(unit)!)
-      open.push(unit)
-      path.push({ unit, rest: next(unit)[Symbol.iterator]() })
-    }
-    start(first)
-    while (path.length > 0) {
-      const { unit, rest } = path[path.length - 1]
-      const step = rest.next()
-      if (!step.done) {
-        if (!seen.has(step.value)) start(step.value)
-        else if (!circles.has(step.value))
-          lowest.set(unit, Math.min(lowest.get(unit)!, seen.get(step.value)!))
-        continue
-      }
-      path.pop()
-      const parent = path[path.length - 1]?.unit
-      if (parent !== undefined)
-        lowest.set(parent, Math.min(lowest.get(parent)!, lowest.get(unit)!))
-      if (lowest.get(unit) !== seen.get(unit)) continue
-      const circle = seen.get(unit)!
-      let member: Unit
-      do {
-        member = open.pop()!
-        circles.set(member, circle)
-      } while (member !== unit)
-    }
-  }
-  return circles
 }
