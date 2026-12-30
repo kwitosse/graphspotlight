@@ -1277,13 +1277,13 @@ export function Services() {
 }
 ```
 
-| Choice         | Good for                                                             |
-| -------------- | -------------------------------------------------------------------- |
-| `'top-down'`   | What comes first and what follows, along the direction of the edges  |
-| `'left-right'` | The same from left to right, for long names                          |
-| `'rings'`      | How far everything is from one node: the selected one, or the middle |
-| `'circle'`     | Cycles, and who has the most connections                             |
-| `'organic'`    | Which nodes belong together                                          |
+| Choice         | Good for                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `'top-down'`   | What comes first and what follows, along the direction of the edges                         |
+| `'left-right'` | The same from left to right, for long names                                                 |
+| `'rings'`      | How far everything is from one node: the selected one, or the one with the most connections |
+| `'circle'`     | Cycles, and who has the most connections                                                    |
+| `'organic'`    | Which nodes belong together                                                                 |
 
 Each layout loads only when someone chooses it. **Organic** is in the list only when your
 graph has a `layout` of its own, because it is the automatic one. With more than 5,000 nodes,

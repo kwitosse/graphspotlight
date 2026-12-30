@@ -204,6 +204,30 @@ describe('attachGraphLayoutPicker', () => {
     expect(distance('web', 'orders')).toBeCloseTo(distance('web', 'stock'))
   })
 
+  it('keeps the middle of the rings when another node gets more edges', async () => {
+    attach()
+    const distances = (middle: string, ids: readonly string[]) =>
+      ids.map((id) => Math.hypot(x(middle) - x(id), y(middle) - y(id)))
+    await picker.setChoice('rings')
+    const neighbors = ['web', 'app', 'orders', 'stock']
+    const [first, ...rest] = distances('api', neighbors)
+    for (const distance of rest) expect(distance).toBeCloseTo(first!)
+    const added = ['a1', 'a2', 'a3', 'a4', 'a5']
+    engine.loadGraph({
+      nodes: [
+        ...services.nodes.map(({ id, label }) => ({ id, label })),
+        ...added.map((id) => ({ id }))
+      ],
+      edges: [
+        ...services.edges,
+        ...added.map((id) => ({ id, source: 'orders', target: id }))
+      ]
+    })
+    await startInitialLayout(engine)!.finished
+    const [next, ...others] = distances('api', neighbors)
+    for (const distance of others) expect(distance).toBeCloseTo(next!)
+  })
+
   it('brings back what people moved by hand', async () => {
     attach()
     engine.store.updateNodePosition('web', { x: -321, y: 45 })

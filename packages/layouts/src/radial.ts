@@ -28,6 +28,10 @@ import { placeByLinks, turnForNames } from './radial-links.js'
 
 export type RadialTraversal = 'undirected' | 'outgoing' | 'incoming'
 export interface RadialLayoutOptions extends StructuralLayoutOptions {
+  /**
+   * The node in the middle. By default, the one with the most neighbors, or with
+   * a direction, the first one that nothing leads to.
+   */
   readonly rootId?: GraphId
   readonly traversal?: RadialTraversal
   /**
@@ -378,7 +382,13 @@ function rootKey<N, E>(
   component: readonly string[],
   traversal: RadialTraversal
 ): string {
-  if (traversal === 'undirected') return component[0]
+  if (traversal === 'undirected') {
+    // The node with the most neighbors, so that few rings are needed.
+    const degree = (key: string) => graph.weak.get(key)!.length
+    return component.reduce((best, key) =>
+      degree(key) > degree(best) ? key : best
+    )
+  }
   const parents = traversal === 'outgoing' ? graph.incoming : graph.outgoing
   return (
     component.find((key) =>
