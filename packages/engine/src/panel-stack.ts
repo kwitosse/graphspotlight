@@ -1,3 +1,5 @@
+import { PANEL_ATTRIBUTE } from '@graphspotlight/renderer/internal'
+
 /** Room between two panels that would cover each other, in CSS pixels. */
 const GAP = 8
 /** A panel moves only where at least this much of it stays inside the graph. */
@@ -56,6 +58,7 @@ export function stackPanel(
   panel: HTMLElement,
   getEdge: () => 'top' | 'bottom' | null
 ): () => void {
+  panel.setAttribute(PANEL_ATTRIBUTE, '')
   const frame = panel.offsetParent ?? panel.parentElement
   if (!frame) return () => {}
   let stack = stacks.get(frame)

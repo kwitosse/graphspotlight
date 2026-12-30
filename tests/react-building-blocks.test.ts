@@ -316,6 +316,33 @@ describe('controls inside the graph', () => {
     expect(container.querySelector('.mine')!.textContent).toBe('Hi')
     expect(container.firstElementChild!.getAttribute('role')).toBe('group')
   })
+
+  it('ends the hover of a node when the pointer jumps onto a panel', async () => {
+    const onHoverChange = vi.fn()
+    await render({
+      onHoverChange,
+      children: React.createElement(GraphPanel, { className: 'mine' }, 'Hi')
+    })
+    const engine = ref.current!.getEngine()!
+    const { center, zoom, width, height } = engine.getViewport()
+    const { left, top } = container.firstElementChild!.getBoundingClientRect()
+    const move = (target: Element) =>
+      act(async () => {
+        target.dispatchEvent(
+          new PointerEvent('pointermove', {
+            bubbles: true,
+            pointerType: 'mouse',
+            clientX: left + width / 2 - center.x * zoom,
+            clientY: top + height / 2 - center.y * zoom
+          })
+        )
+      })
+    await move(container.querySelector('canvas')!)
+    expect(engine.getInteractionState().hoveredNodeId).toBe('web')
+    await move(container.querySelector('.mine')!)
+    expect(engine.getInteractionState().hoveredNodeId).toBeNull()
+    expect(onHoverChange).toHaveBeenLastCalledWith(null)
+  })
 })
 
 describe('groups as a prop', () => {
