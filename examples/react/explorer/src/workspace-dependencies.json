@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:69e4031e54b6064050dd86dca13373988c77e6c5620b7ebb18af124b49a1285d",
+    "revision": "sha256:8a439b782e3c9f9159213244ac45fc1cece07373ad34118d5d9f4b6db8ff86b8",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -208,7 +208,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Everything for a graph in one file, for pages without a build step",
       "manifestPath": "packages/standalone/package.json",
-      "manifestSha256": "b68e6aaa8ebeef91a584b95c396abf83a32ce42e344c14f11c5e81eb19dc0941"
+      "manifestSha256": "08de2e1cd6dfad171e79674772e89204e3c847ba5cc800371a979cc7daad5631"
     },
     {
       "name": "@graphspotlight/svelte",
