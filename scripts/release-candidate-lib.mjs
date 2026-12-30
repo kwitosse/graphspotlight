@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
-import { posix } from 'node:path'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import path, { posix } from 'node:path'
 import { gt, prerelease, valid } from 'semver'
 import {
   mitLicense,
@@ -253,6 +254,25 @@ export function pendingChangesets(ids, pre) {
   const pending = ids.filter((id) => !published.has(id))
   assert.ok(pending.length > 0, 'No unpublished changesets to release')
   return pending
+}
+
+/**
+ * Move the published changesets to the place where Changesets 3 expects them.
+ * `changeset version` does it too, but reads the changesets at the same time and
+ * stops when a file has moved in between.
+ */
+export async function movePublishedChangesets(directory) {
+  const file = path.join(directory, 'pre.json')
+  const { changesets, initialVersions, ...pre } = JSON.parse(
+    await readFile(file, 'utf8')
+  )
+  await mkdir(path.join(directory, 'pre'), { recursive: true })
+  for (const id of changesets ?? [])
+    await rename(
+      path.join(directory, `${id}.md`),
+      path.join(directory, 'pre', `${id}.md`)
+    )
+  await writeFile(file, JSON.stringify(pre, null, 2) + '\n')
 }
 
 /** Parse a changeset. Empty front matter marks a change that ships in no package. */
