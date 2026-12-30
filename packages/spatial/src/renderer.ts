@@ -1035,7 +1035,12 @@ export function createSpatialRenderer(
       return
     event.preventDefault()
     const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
-    setCameraInternal(zoomCamera(camera, Math.exp(-delta * 0.0015)))
+    // Browsers report a trackpad pinch as Ctrl with 1/100 per step. A mouse wheel
+    // with Ctrl sends the same event in large steps, which must not jump.
+    const change = event.ctrlKey
+      ? Math.max(-0.25, Math.min(0.25, delta / 100))
+      : delta * 0.0015
+    setCameraInternal(zoomCamera(camera, Math.exp(-change)))
   }
 
   const onKeyDown = (event: KeyboardEvent) => {

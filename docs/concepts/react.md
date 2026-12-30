@@ -324,6 +324,8 @@ cards without overlaps and ends the edges at their border:
 - Dragging, clicking, hovering and the wheel work on the whole card. Buttons,
   links, form fields and elements with `data-graphspotlight-control` keep the pointer
   for themselves. Text in a card cannot be selected.
+- The wheel scrolls a list with `overflow: auto` inside a card and zooms the graph
+  everywhere else. See [lists inside cards](interactions.md#lists-inside-cards).
 - Layouts get the measured size with a padding of 16. Pass `measureNodes` in
   `layoutOptions` for another one. The camera frames the cards at the start and
   after a layout, unless the app sets a `viewport`, a `defaultViewport` or

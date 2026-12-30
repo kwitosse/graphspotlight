@@ -170,6 +170,8 @@ const restarts = ref<Record<string, number>>({})
 - Dragging, clicking, hovering and the wheel work on the whole card. Buttons, links,
   form fields and elements with `data-graphspotlight-control` keep the pointer for
   themselves.
+- The wheel scrolls a list with `overflow: auto` inside a card and zooms the graph
+  everywhere else. See [lists inside cards](interactions.md#lists-inside-cards).
 - The graph measures each card, keeps the cards apart in the layout and ends the edges
   at their border. If a card changes its size, the edges follow. The layout does not
   run again for that.
