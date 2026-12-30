@@ -26,6 +26,7 @@ import {
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
+  attachGraphLayoutPicker,
   attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
@@ -91,6 +92,9 @@ import {
   type GraphNamedView,
   type GraphNotesHandle,
   type GraphNotesOptions,
+  type GraphLayoutPickerHandle,
+  type GraphLayoutPickerOptions,
+  type GraphLayoutPickerTexts,
   type GraphSavedViewsHandle,
   type GraphSavedViewsOptions,
   type GraphSavedViewsTexts,
@@ -143,6 +147,7 @@ type Item = GraphItem<any, any>
 type SearchOptions = GraphSearchControlOptions<any, any>
 type FilterOptions = GraphFilterOptions<any, any>
 type PickerOptions = GraphStylePickerOptions<any, any>
+type LayoutOptions = GraphLayoutPickerOptions<any, any>
 type GroupOptions = GraphGroupPickerOptions<any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
@@ -1203,6 +1208,77 @@ export const GraphNotes = /* @__PURE__ */ defineComponent({
       goTo: (id) => current()?.goTo(id),
       add: (anchor) => current()?.add(anchor)
     } satisfies GraphNotesExpose)
+    return () => placed(host, props.position, props.view)
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphLayoutPickerExpose {
+  /** The ID of the chosen layout, or null for the one of the graph itself. */
+  getChoice(): string | null
+  /**
+   * Arranges the graph with this layout. Null goes back to how the graph looked
+   * before. The current choice arranges the graph again.
+   */
+  setChoice(choice: string | null): Promise<void>
+}
+
+/**
+ * A list of layouts from which people choose how the graph is arranged, such as
+ * from top to bottom or in rings around the selected node. Nodes move to their
+ * new places, and `Original` brings back how the graph looked before. New data
+ * keeps the chosen layout. Each layout only loads when someone chooses it. Put it
+ * in the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphLayoutPicker = /* @__PURE__ */ defineComponent({
+  name: 'GraphLayoutPicker',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /** What people can choose besides the layout of the graph itself. */
+    layouts: { type: Array as PropType<LayoutOptions['layouts']> },
+    /** The layout to start with, for example one that you stored. Read once. */
+    defaultChoice: { type: String as PropType<string | null> },
+    /** Shows the list from the start. */
+    defaultOpen: { type: Boolean, default: false },
+    /** How a layout runs after someone chose it. */
+    layoutOptions: { type: Object as PropType<LayoutOptions['layoutOptions']> },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphLayoutPickerTexts> }
+  },
+  emits: {
+    /** Someone chose a layout. Null is the one of the graph. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    choiceChange: (_choice: string | null) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<
+      LayoutOptions,
+      GraphLayoutPickerHandle
+    >(
+      props,
+      () => ({
+        layouts: props.layouts,
+        defaultChoice: props.defaultChoice,
+        defaultOpen: props.defaultOpen,
+        layoutOptions: props.layoutOptions,
+        labels: props.labels,
+        onChoiceChange: (choice) => emit('choiceChange', choice)
+      }),
+      (engine, options, element) =>
+        attachGraphLayoutPicker(element, engine, options)
+    )
+    expose({
+      getChoice: () => current()?.getChoice() ?? null,
+      setChoice: (choice) => current()?.setChoice(choice) ?? Promise.resolve()
+    } satisfies GraphLayoutPickerExpose)
     return () => placed(host, props.position, props.view)
   }
 })

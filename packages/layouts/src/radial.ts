@@ -24,24 +24,37 @@ import {
 } from './structural.js'
 import { withOutward } from './utils.js'
 import { placeWedges, type WedgeOptions } from './radial-wedges.js'
+import { placeByLinks, turnForNames } from './radial-links.js'
 
 export type RadialTraversal = 'undirected' | 'outgoing' | 'incoming'
 export interface RadialLayoutOptions extends StructuralLayoutOptions {
+  /**
+   * The node in the middle. By default, the one with the most neighbors, or with
+   * a direction, the first one that nothing leads to.
+   */
   readonly rootId?: GraphId
   readonly traversal?: RadialTraversal
   /**
-   * Where the nodes of a ring go. `'even'` spreads them evenly. `'subtree'`
-   * keeps the nodes below a node together in one wedge, so that the edges of a
-   * tree do not cross. By default, a tree uses `'subtree'`, and any other graph
-   * uses `'even'`. Parts that are not connected decide for themselves.
+   * Where the nodes of a ring go. `'links'` puts them close to the nodes they
+   * are linked with, so that few edges cross. `'subtree'` keeps the nodes below
+   * a node together in one wedge, so that the edges of a tree do not cross.
+   * `'even'` spreads them evenly, in the order of `siblingOrder`. By default, a
+   * tree uses `'subtree'`, and any other graph uses `'links'`, or `'even'` if
+   * you set `siblingOrder`. Parts that are not connected decide for themselves.
    */
-  readonly placement?: 'even' | 'subtree'
+  readonly placement?: 'links' | 'even' | 'subtree'
   /**
    * `'id'` (default) sorts the nodes of a ring, or below the same node, by ID,
-   * and `p6` stands before `p10`. `'data'` takes the order of `nodes`.
+   * and `p6` stands before `p10`. `'data'` takes the order of `nodes`. With
+   * `placement: 'links'`, the edges decide.
    */
   readonly siblingOrder?: SiblingOrder
   readonly ringGap?: number
+  /**
+   * The angle of the first node on the inner ring. Default 0. With
+   * `placement: 'links'`, the default turns the picture so that few edges run
+   * through the names below the nodes.
+   */
   readonly startAngle?: number
   /** Same mathematical angle convention as CircularLayout. */
   readonly direction?: 'clockwise' | 'counterclockwise'
@@ -159,6 +172,105 @@ function placeRings<N, E>(
     })
   )
 }
+/**
+ * The angles of the nodes, if their positions come from these rings. Then the
+ * picture can stay calm after a small change.
+ */
+function findPreviousAngles<N, E>(
+  graph: StructuralGraph<N, E>,
+  rings: readonly RadialRingDiagnostic[],
+  multiplier: number
+): ReadonlyMap<string, number> | undefined {
+  const positionOf = (key: string) => graph.byKey.get(key)!.source.position
+  const center = positionOf(rings[0].nodeKeys[0])
+  if (!center) return undefined
+  const angles = new Map<string, number>()
+  let total = 0
+  let onRing = 0
+  rings.forEach(({ nodeKeys, radius }, level) => {
+    if (level === 0) return
+    const inner = (rings[level - 1].radius + radius) / 2
+    const outer = (radius + (rings[level + 1]?.radius ?? 2 * radius)) / 2
+    for (const key of nodeKeys) {
+      total++
+      const position = positionOf(key)
+      if (!position) continue
+      const x = position.x - center.x
+      const y = position.y - center.y
+      const distance = Math.hypot(x, y)
+      if (distance > inner && distance < outer) onRing++
+      angles.set(key, multiplier * Math.atan2(y, x))
+    }
+  })
+  return angles.size >= total / 2 && onRing >= 0.8 * angles.size
+    ? angles
+    : undefined
+}
+/** Rings on which every node is close to those that it is linked with. */
+function placeLinked<N, E>(
+  graph: StructuralGraph<N, E>,
+  rings: readonly Ring[],
+  options: RingOptions,
+  positions: Map<string, { x: number; y: number }>,
+  /** Whether the picture may turn to make room for names. */
+  turns: boolean,
+  ends: ReadonlySet<string>
+): readonly RadialRingDiagnostic[] {
+  // The radii do not depend on where the nodes of a ring are.
+  const records = placeRings(graph, rings, options, positions)
+  const ringOf = new Map(
+    rings.flatMap(({ keys }, level) => keys.map((key) => [key, level] as const))
+  )
+  const links = [...ringOf.keys()].flatMap((key) =>
+    graph.weak
+      .get(key)!
+      .filter((other) => compareKeys(key, other) < 0)
+      .map((other) => [key, other] as const)
+  )
+  const multiplier = options.direction === 'clockwise' ? -1 : 1
+  const { angles, isKept } = placeByLinks({
+    rings: rings.map(({ keys }) => keys),
+    radii: records.map(({ radius }) => radius),
+    links,
+    body: (key) => graph.byKey.get(key)!.radius,
+    nodeGap: options.common.nodeGap + STRUCTURAL_CLEARANCE,
+    previous: findPreviousAngles(graph, records, multiplier)
+  })
+  const { origin } = options.common
+  const place = (turn: number) => {
+    for (const [key, level] of ringOf) {
+      const angle = turn + multiplier * angles.get(key)!
+      const { radius } = records[level]
+      positions.set(
+        key,
+        structuralPoint(
+          origin.x + Math.cos(angle) * radius,
+          origin.y + Math.sin(angle) * radius
+        )
+      )
+    }
+  }
+  if (turns && isKept) {
+    place(0)
+    return records
+  }
+  const first = rings[1]?.keys[0]
+  const start =
+    options.startAngle -
+    (first === undefined ? 0 : multiplier * angles.get(first)!)
+  place(start)
+  if (turns) {
+    const root = rings[0].keys[0]
+    // The name of a node at the border goes outside.
+    place(
+      start +
+        turnForNames(positions, links, (key) =>
+          key === root ? 4 : ends.has(key) ? 0 : 1
+        )
+    )
+  }
+  return records
+}
 /** The radius at which this many nodes of one size fit on a ring. */
 function evenRadius(count: number, body: number, options: RingOptions): number {
   return count > 1
@@ -270,7 +382,13 @@ function rootKey<N, E>(
   component: readonly string[],
   traversal: RadialTraversal
 ): string {
-  if (traversal === 'undirected') return component[0]
+  if (traversal === 'undirected') {
+    // The node with the most neighbors, so that few rings are needed.
+    const degree = (key: string) => graph.weak.get(key)!.length
+    return component.reduce((best, key) =>
+      degree(key) > degree(best) ? key : best
+    )
+  }
   const parents = traversal === 'outgoing' ? graph.incoming : graph.outgoing
   return (
     component.find((key) =>
@@ -296,6 +414,9 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
   private readonly traversal: RadialTraversal
   private readonly siblingOrder: SiblingOrder
   private readonly placement: RadialLayoutOptions['placement']
+  /** The placement of a part that is not a tree. */
+  private readonly fallback: 'links' | 'even'
+  private readonly turns: boolean
   private diagnostics: RadialLayoutDiagnostics | null = null
   constructor(options: RadialLayoutOptions = {}) {
     this.rings = normalizeRings(options)
@@ -310,12 +431,15 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
       throw new TypeError('Invalid radial root or traversal.')
     this.siblingOrder = normalizeSiblingOrder(options.siblingOrder)
     this.placement = options.placement
+    this.fallback = options.siblingOrder ? 'even' : 'links'
+    this.turns = options.startAngle === undefined
     if (
       this.placement !== undefined &&
-      this.placement !== 'even' &&
-      this.placement !== 'subtree'
+      !['links', 'even', 'subtree'].includes(this.placement)
     )
-      throw new TypeError('Radial placement must be "even" or "subtree".')
+      throw new TypeError(
+        'Radial placement must be "links", "even" or "subtree".'
+      )
   }
   get configurationKey(): string {
     return JSON.stringify([
@@ -323,7 +447,9 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
       this.rootId,
       this.traversal,
       this.placement,
-      this.siblingOrder
+      this.siblingOrder,
+      this.fallback,
+      this.turns
     ])
   }
   getDiagnostics(): RadialLayoutDiagnostics | null {
@@ -405,14 +531,15 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
           unreachable: true
         })
       }
+      const placement =
+        this.placement ?? (isTree(graph, component) ? 'subtree' : this.fallback)
       records.push(
         Object.freeze({
           nodeKeys: Object.freeze([...component]),
           rootKey: root,
           rootId: graph.byKey.get(root)!.source.id,
           rings:
-            (this.placement ??
-              (isTree(graph, component) ? 'subtree' : 'even')) === 'subtree'
+            placement === 'subtree'
               ? placeSubtrees(
                   graph,
                   { root, children },
@@ -420,7 +547,16 @@ export class RadialLayout<N = unknown, E = unknown> implements GraphLayout<
                   this.rings,
                   positions
                 )
-              : placeRings(graph, ringList, this.rings, positions)
+              : placement === 'links'
+                ? placeLinked(
+                    graph,
+                    ringList,
+                    this.rings,
+                    positions,
+                    this.turns,
+                    ends
+                  )
+                : placeRings(graph, ringList, this.rings, positions)
         })
       )
     }

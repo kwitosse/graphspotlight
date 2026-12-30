@@ -3,9 +3,9 @@
   import type { GraphEngine } from '@graphspotlight/engine'
   import type { GraphEdgeContentItem, GraphEdgeLineItem, GraphEventTimelineExports, GraphItem, GraphMenuTarget, GraphProps } from '@graphspotlight/svelte'
   import CenterButton from './CenterButton.svelte'
-  import { advice, around, aroundPayments, backOrForward, bossNote, callButtons, callEvents, callLines, callTable, caption, changedGraph, clickableTeam, closeMenu, closePath, closePatterns, comparedTeams, connectedGraph, find, findDatabases, findPayments, firstPeriod, fixedChart, goBack, groupMenu, growingTeam, hallGraph, hallPicker, hideMenu, hidePeople, historyGraph, inSight, inWords, keepSmall, kindLegend, lastYear, leaderList, lineLegend, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, mergeMenu, mergePayments, mostPeople, moveOn, networkGraph, nextChange, noteCount, notedGraph, openFirst, openMenu, openMenuAt, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, outsideToolbar, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, ownedToolbar, panel, parts, pathFinder, paymentGraph, paymentLines, people, period, periodGraph, previousChange, reloadSteps, runbookMenu, saveMorning, serviceMap, showPayments, showPeople, sideChanges, sideDetails, sideFilter, sideGrid, sideGroups, sideMenu, sideNeighborhood, sideNote, sideNotes, sidePath, sidePatterns, sidePicker, sideQuestions, sideSearch, sideSteps, sideViews, sinceLastYear, steps, switchView, teamGraph, teamNotes, teamPatterns, teamQuestions, teamViews, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, twoPeople, viewedGraph, waiting, withMail, withoutCalls, writeNote } from './graphs'
+  import { advice, around, aroundPayments, backOrForward, bossNote, callButtons, callEvents, callLines, callTable, caption, changedGraph, clickableTeam, closeMenu, closePath, closePatterns, comparedTeams, connectedGraph, find, findDatabases, findPayments, firstPeriod, fixedChart, goBack, groupMenu, growingTeam, hallGraph, hallPicker, hideMenu, hidePeople, historyGraph, inSight, inWords, keepSmall, kindLegend, lastYear, layoutGraph, leaderList, lineLegend, lineOnOrOff, liveOrders, machineFilter, machineGraph, machineNote, machinePicker, mergeMenu, mergePayments, mostPeople, moveOn, networkGraph, nextChange, noteCount, notedGraph, openFirst, openMenu, openMenuAt, orders, orgChart, outsideControls, outsideLoading, outsideOverview, outsidePopover, outsideToolbar, overview, ownedDetails, ownedFilter, ownedGraph, ownedPopover, ownedSearch, ownedToolbar, panel, parts, pathFinder, paymentGraph, paymentLines, people, period, periodGraph, previousChange, reloadSteps, runbookMenu, saveMorning, serviceMap, showPayments, showPeople, sideChanges, sideDetails, sideFilter, sideGrid, sideGroups, sideLayouts, sideMenu, sideNeighborhood, sideNote, sideNotes, sidePath, sidePatterns, sidePicker, sideQuestions, sideSearch, sideSteps, sideViews, sinceLastYear, steps, switchView, teamGraph, teamLayouts, teamNotes, teamPatterns, teamQuestions, teamViews, timeline, toggleBusy, toggleColor, toggleHall, togglePlaying, toggleShop, twoPeople, viewedGraph, waiting, withMail, withoutCalls, writeNote } from './graphs'
 
-  const { Graph, GraphAnalysis, GraphChanges, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEdgeContent, GraphEdgeLine, GraphEventTimeline, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMergedEdges, GraphMinimap, GraphNeighborhood, GraphNotes, GraphPanel, GraphPathFinder, GraphPatternFinder, GraphPopover, GraphResultList, GraphSavedViews, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline, GraphToolbar } = parts
+  const { Graph, GraphAnalysis, GraphChanges, GraphContextMenu, GraphControls, GraphDescription, GraphDetails, GraphEdgeContent, GraphEdgeLine, GraphEventTimeline, GraphExpand, GraphFilter, GraphGrid, GraphGroupPicker, GraphHiddenNote, GraphHistory, GraphLegend, GraphLoading, GraphMergedEdges, GraphMinimap, GraphNeighborhood, GraphNotes, GraphPanel, GraphPathFinder, GraphPatternFinder, GraphPopover, GraphResultList, GraphLayoutPicker, GraphSavedViews, GraphSearch, GraphStylePicker, GraphTable, GraphTimeline, GraphToolbar } = parts
   let closedGroups = $state.raw<readonly string[]>(['data'])
   let closedTeams = $state.raw<readonly GraphId[]>(['Emil'])
   let engine = $state.raw<GraphEngine | null>(null)
@@ -52,6 +52,8 @@
   let places = $state('None')
   let notes = $state<ReturnType<typeof GraphNotes>>()
   let noted = $state('2')
+  let layouts = $state<ReturnType<typeof GraphLayoutPicker>>()
+  let chosenLayout = $state('rings')
   let views = $state<ReturnType<typeof GraphSavedViews>>()
   let savedViews = $state('None')
   $effect(() => noteCount((text) => (noted = text)))
@@ -208,6 +210,7 @@
 <GraphAnalysis {...sideQuestions(called)} />
 <GraphPatternFinder {...sidePatterns(called)} />
 <GraphNotes {...sideNotes(called)} />
+<GraphLayoutPicker {...sideLayouts(called)} />
 <GraphSavedViews {...sideViews(called)} />
 
 <h2>See what changed</h2>
@@ -296,6 +299,15 @@
 <button type="button" onclick={() => notes && bossNote(notes)}>Go to the first note</button>
 <button type="button" onclick={() => notes && writeNote(notes)}>Write about the shop</button>
 <output aria-label="Notes">{noted}</output>
+
+<h2>Choose the layout</h2>
+<div class="graph">
+  <Graph {...layoutGraph}>
+    <GraphLayoutPicker bind:this={layouts} {...teamLayouts((text) => (chosenLayout = text))} />
+  </Graph>
+</div>
+<button type="button" onclick={() => layouts && lineOnOrOff(layouts)}>Line on or off</button>
+<output aria-label="Chosen layout">{chosenLayout}</output>
 
 <h2>Save views</h2>
 <div class="graph">

@@ -4,7 +4,7 @@ import {
   standardFontName,
   standardFontWidth,
   winAnsiCode
-} from '@graphspotlight/renderer/internal'
+} from '@graphspotlight/renderer/pdf/internal'
 
 /** A font file for text in a picture that is made without a browser. */
 export interface GraphServerFont {

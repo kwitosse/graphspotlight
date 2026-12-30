@@ -25,6 +25,10 @@ export default defineConfig({
         './packages/renderer/src/internal.ts',
         import.meta.url
       ).pathname,
+      '@graphspotlight/renderer/pdf/internal': new URL(
+        './packages/renderer/src/pdf-internal.ts',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/renderer/pdf': new URL(
         './packages/renderer/src/pdf.ts',
         import.meta.url

@@ -26,7 +26,8 @@ export async function bundle(
         name: 'workspace-packages',
         setup: ({ onResolve }) =>
           onResolve({ filter: /^@graphspotlight\// }, ({ path: specifier }) => {
-            const [, folder, subpath] = specifier.split('/')
+            const [, folder, ...rest] = specifier.split('/')
+            const subpath = rest.join('/')
             const directory = path.join(packages, folder)
             const { exports } = JSON.parse(
               readFileSync(path.join(directory, 'package.json'), 'utf8')

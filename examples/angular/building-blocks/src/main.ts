@@ -39,6 +39,7 @@ import {
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphNotesComponent,
+  GraphLayoutPickerComponent,
   GraphSavedViewsComponent,
   GraphPanelComponent,
   GraphChangesComponent,
@@ -74,6 +75,8 @@ import {
   type GraphLegendScale,
   type GraphLegendSection,
   type GraphPanelPosition,
+  type GraphLayoutChoice,
+  type GraphLayoutName,
   type GraphNamedView,
   type GraphNeighborRequest,
   type GraphNeighbors,
@@ -102,7 +105,11 @@ import type {
   HoverTarget,
   SelectionStateInput
 } from '@graphspotlight/interactions'
-import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
+import {
+  createCircularLayout,
+  createTreeLayout,
+  type CustomGraphLayout
+} from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 
 const services: RawGraph = {
@@ -318,6 +325,18 @@ type Sections = ReturnType<GraphLegendComponent['sections']>
 const legendSections: Sections = [kindSection, lineSection]
 
 // Your own component inside the graph reaches the engine around it.
+/** A layout of the app: everything in one line. */
+const placeInLine: CustomGraphLayout = {
+  name: 'line',
+  run: ({ nodes }) => ({
+    positions: nodes.map(({ id, key }, index) => ({
+      id,
+      key,
+      position: { x: index * 120, y: 0 }
+    }))
+  })
+}
+
 @Component({
   selector: 'center-button',
   standalone: true,
@@ -392,6 +411,7 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     GraphAnalysisComponent,
     GraphNotesComponent,
     GraphResultListComponent,
+    GraphLayoutPickerComponent,
     GraphSavedViewsComponent,
     GraphComponent,
     GraphContextMenuComponent,
@@ -858,6 +878,26 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     </button>
     <output aria-label="Notes">{{ noted() }}</output>
 
+    <h2>Choose the layout</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="services"
+        ariaLabel="Services with layouts"
+      >
+        <graphspotlight-layout-picker
+          #layouts
+          [layouts]="fromThree"
+          [layoutOptions]="{ animate: false, fitToView: true }"
+          defaultChoice="rings"
+          [defaultOpen]="true"
+          [labels]="{ title: 'Team layout' }"
+          (choiceChange)="chosenLayout.set($event ?? 'original')"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="lineOnOrOff(layouts)">Line on or off</button>
+    <output aria-label="Chosen layout">{{ chosenLayout() }}</output>
+
     <h2>Save views</h2>
     <div class="graph">
       <graphspotlight-graph [graph]="services" ariaLabel="Services with views">
@@ -1124,6 +1164,14 @@ class Example {
   readonly noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
   readonly writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
   readonly noted = signal(2)
+  readonly chosenLayout = signal('rings')
+  readonly fromThree: readonly (GraphLayoutName | GraphLayoutChoice)[] = [
+    'top-down',
+    'rings',
+    { id: 'line', label: 'Line', layout: placeInLine }
+  ]
+  readonly lineOnOrOff = (layouts: GraphLayoutPickerComponent) =>
+    void layouts.setChoice(layouts.getChoice() === 'line' ? null : 'line')
   readonly saved = signal('None')
   readonly namesOf = (views: readonly GraphNamedView[]) =>
     views.map(({ name }) => name).join(', ')

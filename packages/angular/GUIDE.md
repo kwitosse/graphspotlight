@@ -76,11 +76,15 @@ Sections, to search for when the file is too long to read at once: Before you wr
   edges in your data. Angular has `graphspotlight-merged-edges`.
 - To let people select everything with the same value, add
   `getSelectMenuItems(engine, target)` to the `items` of `GraphContextMenu`. To let them
-  save a picture as PNG or SVG, add `getDownloadMenuItems(engine, target)`.
+  save a picture as PNG, SVG or PDF, add `getDownloadMenuItems(engine, target)`.
 - To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
   `graphspotlight-path-finder` and `graphspotlight-history`.
+- To let people choose the layout, put `GraphLayoutPicker` inside `Graph`. It brings its
+  layouts, moves the nodes and goes back to the original. Do not write a select with
+  `runLayout` for this. `layouts` changes the list. Angular has
+  `graphspotlight-layout-picker`.
 - To let people save how the graph looks under a name and open it again, put
   `GraphSavedViews defaultViews={stored} onViewsChange={store}` inside `Graph`. The views
   are plain JSON. `defaultViewId` opens one from a link. Do not store the camera or the
@@ -750,7 +754,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu, and `GraphToolbar` shows buttons at the selection. `GraphExpand` loads the neighbors of a node when someone opens it. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphMergedEdges` draws many edges between the same two nodes as one line, and `getSelectMenuItems` selects everything with the same value. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphChanges` shows what changed between two versions. `GraphAnalysis` offers questions such as which nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and mark them as done. `GraphSavedViews` saves how the graph looks under a name and opens it again. `GraphEventTimeline` shows when each edge happened. `GraphPopover` shows your own content at a node or edge, `GraphEdgeLine` and `GraphEdgeContent` let your components draw edges and stand on them, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu, and `GraphToolbar` shows buttons at the selection. `GraphExpand` loads the neighbors of a node when someone opens it. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphLayoutPicker` lets people arrange the graph in another way and go back. `GraphMergedEdges` draws many edges between the same two nodes as one line, and `getSelectMenuItems` selects everything with the same value. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphChanges` shows what changed between two versions. `GraphAnalysis` offers questions such as which nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and mark them as done. `GraphSavedViews` saves how the graph looks under a name and opens it again. `GraphEventTimeline` shows when each edge happened. `GraphPopover` shows your own content at a node or edge, `GraphEdgeLine` and `GraphEdgeContent` let your components draw edges and stand on them, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time
@@ -1074,7 +1078,7 @@ The background around the graph belongs to your page. The
 
 ### Download a PNG
 
-To let people save the graph from its context menu, add
+To let people save the graph from its context menu as PNG, SVG or PDF, add
 [`getDownloadMenuItems`](https://graphspotlight.dev/docs/guides/explore.html#context-menu). For your own button in React, use the view from `<Graph ref={view}>`:
 
 ```ts

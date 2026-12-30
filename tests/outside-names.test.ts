@@ -242,7 +242,7 @@ describe('names outside', () => {
 })
 
 describe('the radial layout of a tree', () => {
-  it('keeps branches together by itself, and other graphs as before', () => {
+  it('keeps branches together by itself, and linked nodes in other graphs', () => {
     const run = (
       graph: ReturnType<typeof ring>,
       options?: Parameters<typeof createRadialLayout>[0]
@@ -252,6 +252,9 @@ describe('the radial layout of a tree', () => {
     }
     expect(run(tree(60))).toEqual(run(tree(60), { placement: 'subtree' }))
     expect(run(tree(60))).not.toEqual(run(tree(60), { placement: 'even' }))
-    expect(run(ring(20))).toEqual(run(ring(20), { placement: 'even' }))
+    expect(run(ring(20))).toEqual(run(ring(20), { placement: 'links' }))
+    expect(run(ring(20), { siblingOrder: 'id' })).toEqual(
+      run(ring(20), { placement: 'even', siblingOrder: 'id' })
+    )
   })
 })

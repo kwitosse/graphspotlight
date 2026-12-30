@@ -174,6 +174,8 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
   let openings = 0
   /** The view that waits for the first layout. */
   let waiting: string | null = null
+  /** Someone gave a new view its name before the graph was ready. */
+  let isSaveAsked = false
   /** What the form names. Without an ID, it is a new view. */
   let naming: { readonly id?: string } | null = null
   let undo: { readonly text: string; run(): void } | null = null
@@ -323,8 +325,10 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
       focusedEdgeId: null
     })
     applyViewValues(engine, values, now, options)
+    const arranges = !isSameValue(values.layout, now.layout)
     const start = () => {
-      move(next, isInstant)
+      // A chosen layout already moves the nodes to about these places.
+      if (!arranges) move(next, isInstant)
       rest()
     }
     // A component closes and opens groups a moment later, which would end the
@@ -508,14 +512,18 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
     if (id === undefined) saveButton.focus({ preventScroll: true })
     else focusPart(`${id} rename`)
   }
-  form.addEventListener('submit', (event) => {
-    event.preventDefault()
+  function submitName(): void {
+    isSaveAsked = false
     const name = field.value.trim()
     if (!naming || name === '') return
     const { id } = naming
     if (id === undefined) {
       const saved = save(name)
-      if (!saved) return
+      if (!saved) {
+        // The first layout still runs, so there is nothing to keep yet.
+        isSaveAsked = true
+        return
+      }
       naming = null
       draw()
       return focusPart(saved.id)
@@ -523,6 +531,10 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
     naming = null
     replace(id, { name })
     focusPart(`${id} rename`)
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    submitName()
   })
   form.addEventListener('keydown', (event) => {
     // Escape in an input method only cancels its composition.
@@ -706,6 +718,7 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
     if (type === 'engine:destroyed') end()
     else if (type === 'render:after') {
       if (waiting !== null && isGraphReady(engine)) open(waiting, true)
+      if (isSaveAsked && isGraphReady(engine)) submitName()
       draw()
     }
   })

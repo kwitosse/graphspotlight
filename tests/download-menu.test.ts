@@ -45,10 +45,11 @@ describe('getDownloadMenuItems', () => {
     const entries = getDownloadMenuItems(engine, background)
     expect(entries.map(({ label }) => label)).toEqual([
       'Download as PNG',
-      'Download as SVG'
+      'Download as SVG',
+      'Download as PDF'
     ])
     expect(image).not.toHaveBeenCalled()
-    for (const { onSelect } of entries) onSelect()
+    for (const { onSelect } of entries.slice(0, 2)) onSelect()
     expect(saved).toEqual([
       { name: 'graph.png', href: 'data:image/png,1' },
       { name: 'graph.svg', href: 'data:image/svg+xml,2' }
@@ -57,6 +58,28 @@ describe('getDownloadMenuItems', () => {
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({ scope: 'graph', scale: 'fit' })
       )
+  })
+
+  it('saves a PDF with the name of the file as its title', async () => {
+    vi.spyOn(renderer, 'exportSvg').mockReturnValue({
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" width="40" height="20"><rect width="40" height="20" fill="#336699"/></svg>',
+      width: 40,
+      height: 20,
+      viewBox: { x: 0, y: 0, width: 40, height: 20 }
+    } as unknown as GraphSvgExport)
+    const files: Blob[] = []
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((file) => {
+      files.push(file as Blob)
+      return 'blob:1'
+    })
+    getDownloadMenuItems(engine, background, { fileName: 'services' })
+      .at(-1)!
+      .onSelect()
+    await vi.waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved).toEqual([{ name: 'services.pdf', href: 'blob:1' }])
+    const text = await files[0]!.text()
+    expect(text).toMatch(/^%PDF-/)
+    expect(text).toContain('/Title')
   })
 
   it('takes a file name and other texts', () => {

@@ -225,6 +225,7 @@ const ROW_ATTRIBUTE = "data-graphspotlight-row";
 interface ViewPart<Value = unknown> {
     read(): Value;
     write(value: Value): void;
+    nameOf?(value: Value): string;
     run?(): {
         isPlaying(): boolean;
         play(): void;
@@ -529,6 +530,7 @@ class EngineState<NodeData, EdgeData> {
     readonly engine: GraphEngine<NodeData, EdgeData>;
     renderer?: GraphRenderer<NodeData, EdgeData>;
     layout?: CustomGraphLayout<NodeData, EdgeData>;
+    chosenLayout?: CustomGraphLayout<NodeData, EdgeData>;
     renderScheduler: GraphEngineRenderScheduler;
     resizeObserverFactory: GraphEngineResizeObserverFactory | null;
     lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler;
