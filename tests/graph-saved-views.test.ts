@@ -287,9 +287,14 @@ describe('attachGraphSavedViews', () => {
     attach({ defaultOpen: true })
     const saved = views.save()!
     select('stock')
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      focusedNodeId: 'stock'
+    })
     engine.store.updateNodePosition('api', { x: 1, y: 2 })
     views.open(saved.id)
     await settle()
+    expect(engine.getInteractionState().focusedNodeId).toBeNull()
     expect(placeOf('api')).toEqual({ x: 300, y: 200 })
     button('Go back').click()
     await settle()

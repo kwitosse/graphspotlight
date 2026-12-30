@@ -316,6 +316,12 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
     // With a place, the nodes of an opened group need no layout.
     placeNodes(next, true)
     if (next.pins) engine.setPinnedNodeIds(next.pins)
+    // The ring of the keyboard would look like a part of the view.
+    engine.setInteractionState({
+      ...engine.getInteractionState(),
+      focusedNodeId: null,
+      focusedEdgeId: null
+    })
     applyViewValues(engine, values, now, options)
     const start = () => {
       move(next, isInstant)
