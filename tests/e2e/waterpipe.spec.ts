@@ -39,21 +39,23 @@ test('Waterpipe updates, follows the graph, picks the pipe and exports Canvas fi
   expect(await snapshot()).not.toBe(selected)
   // A partially used link retains capacity on both sides of the centered fill
   // along the entire route. A source-to-target prefix would fail one sample.
-  const channels = await canvas.evaluate((element, midpoint) => {
-    const canvas = element as HTMLCanvasElement
-    const rect = canvas.getBoundingClientRect()
-    const dpr = canvas.width / rect.width
-    const context = canvas.getContext('2d')!
-    return [-34, 34].map((offset) =>
-      [-4, 0, 4].map((dy) => {
-        const x = Math.round((midpoint.x - rect.left + offset) * dpr)
-        // Canvas pixel centers are at n + 0.5. Sample the containing row.
-        const y = Math.floor((midpoint.y - rect.top + dy) * dpr)
-        return [...context.getImageData(x, y, 1, 1).data].slice(0, 3)
-      })
-    )
-  }, wan)
-  expect(channels).toEqual(
+  const channels = () =>
+    canvas.evaluate((element, midpoint) => {
+      const canvas = element as HTMLCanvasElement
+      const rect = canvas.getBoundingClientRect()
+      const dpr = canvas.width / rect.width
+      const context = canvas.getContext('2d')!
+      return [-34, 34].map((offset) =>
+        [-4, 0, 4].map((dy) => {
+          const x = Math.round((midpoint.x - rect.left + offset) * dpr)
+          // Canvas pixel centers are at n + 0.5. Sample the containing row.
+          const y = Math.floor((midpoint.y - rect.top + dy) * dpr)
+          return [...context.getImageData(x, y, 1, 1).data].slice(0, 3)
+        })
+      )
+    }, wan)
+  // The colors blend for a moment after a change.
+  await expect.poll(channels).toEqual(
     Array.from({ length: 2 }, () => [
       [226, 232, 240],
       [8, 117, 146],
