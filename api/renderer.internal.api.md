@@ -90,22 +90,6 @@ interface FilledArea {
     readonly opacity?: number;
 }
 
-// FontFile
-class FontFile {
-    readonly family: string;
-    readonly weight: number;
-    readonly unitsPerEm: number;
-    readonly ascent: number;
-    readonly descent: number;
-    readonly middle: number;
-    readonly box: readonly number[];
-    readonly glyphOf: (code: number) => number;
-    readonly characterIds: readonly number[] | null;
-    static read(source: ArrayBuffer | Uint8Array): Promise<FontFile>;
-    widthOf(glyph: number): number;
-    subset(glyphs: Iterable<number>): FontProgram;
-}
-
 // GRAPHORA_STYLE_ATTRIBUTE
 const GRAPHORA_STYLE_ATTRIBUTE = "graphora:style";
 
@@ -646,15 +630,6 @@ const skippedItems: WeakMap<object, SkippedItems>;
 // smoothRings
 function smoothRings(rings: readonly (readonly Corner[])[]): GraphSvgPathCommand[];
 
-// splitFamilies
-function splitFamilies(value: string): string[];
-
-// standardFontName
-function standardFontName(families: readonly string[], weight: number): StandardFontName;
-
-// standardFontWidth
-function standardFontWidth(name: StandardFontName, code: number): number;
-
 // strokedEdgeGeometry
 function strokedEdgeGeometry(geometry: EdgePathGeometry, markers: readonly EdgeMarkerGeometry[], strokeWidth: number, scale?: number, opacity?: number): EdgePathGeometry;
 
@@ -682,9 +657,6 @@ function usesFont({ theme, labels }: Pick<RenderSnapshot, 'labels' | 'theme'>, n
 // warnOnce
 function warnOnce(message: string): void;
 
-// winAnsiCode
-function winAnsiCode(character: string): number | undefined;
-
 // worldToScreen
 function worldToScreen(viewport: ViewportState, point: WorldPoint): ScreenPoint;
 
@@ -710,9 +682,6 @@ interface Answers<A> {
     usedIn?: object;
 }
 
-// Bytes
-type Bytes = Uint8Array<ArrayBuffer>;
-
 // ComponentDrawing
 type ComponentDrawing<N, E> = Pick<CanvasGraphRendererOptions<N, E>, 'labels' | 'visuals'>;
 
@@ -735,12 +704,6 @@ interface FanPlace {
     readonly index: number;
     readonly count: number;
     readonly centerable: boolean;
-}
-
-// FontProgram
-interface FontProgram {
-    readonly bytes: Bytes;
-    readonly entry: 'FontFile2' | 'FontFile3';
 }
 
 // Item
@@ -830,7 +793,4 @@ interface RuleMemory<A> {
     readonly answers: readonly Answers<A>[];
     readonly byPrint: ReadonlyMap<string, Answers<A>>;
 }
-
-// StandardFontName
-type StandardFontName = 'Courier' | 'Courier-Bold' | 'Helvetica' | 'Helvetica-Bold' | 'Times-Bold' | 'Times-Roman';
 ```

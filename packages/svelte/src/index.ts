@@ -27,6 +27,7 @@ export { default as GraphGroupPicker } from './GraphGroupPicker.svelte'
 export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
 export { default as GraphNotes } from './GraphNotes.svelte'
+export { default as GraphLayoutPicker } from './GraphLayoutPicker.svelte'
 export { default as GraphSavedViews } from './GraphSavedViews.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
 export { default as GraphPatternFinder } from './GraphPatternFinder.svelte'
@@ -81,6 +82,8 @@ export type {
   GraphPanelProps,
   GraphNotesExports,
   GraphNotesProps,
+  GraphLayoutPickerExports,
+  GraphLayoutPickerProps,
   GraphSavedViewsExports,
   GraphSavedViewsProps,
   GraphPathFinderExports,
@@ -154,6 +157,9 @@ export type {
   GraphNotesSort,
   GraphNotesTexts,
   GraphNamedView,
+  GraphLayoutChoice,
+  GraphLayoutName,
+  GraphLayoutPickerTexts,
   GraphSavedViewsTexts,
   GraphPathFinderChange,
   GraphPatternField,

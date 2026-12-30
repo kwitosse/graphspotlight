@@ -30,6 +30,7 @@ import {
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
+  attachGraphLayoutPicker,
   attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
@@ -98,6 +99,9 @@ import {
   type GraphNamedView,
   type GraphNotesHandle,
   type GraphNotesOptions,
+  type GraphLayoutPickerHandle,
+  type GraphLayoutPickerOptions,
+  type GraphLayoutPickerTexts,
   type GraphSavedViewsHandle,
   type GraphSavedViewsOptions,
   type GraphSavedViewsTexts,
@@ -146,6 +150,7 @@ type Engine = GraphEngine<any, any>
 type SearchOptions = GraphSearchControlOptions<any, any>
 type FilterOptions = GraphFilterOptions<any, any>
 type PickerOptions = GraphStylePickerOptions<any, any>
+type LayoutOptions = GraphLayoutPickerOptions<any, any>
 type GroupOptions = GraphGroupPickerOptions<any>
 type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
@@ -1202,6 +1207,77 @@ export class GraphNotesComponent {
    */
   add(anchor?: GraphAnnotationAnchor): void {
     this.handle()?.add(anchor)
+  }
+}
+
+/**
+ * A list of layouts from which people choose how the graph is arranged, such as
+ * from top to bottom or in rings around the selected node. Nodes move to their
+ * new places, and `Original` brings back how the graph looked before. New data
+ * keeps the chosen layout. Each layout only loads when someone chooses it. Put it
+ * inside `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-layout-picker',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [LIST_STYLES],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphLayoutPickerComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** What people can choose besides the layout of the graph itself. */
+  readonly layouts = input<LayoutOptions['layouts']>()
+  /** The layout to start with, for example one that you stored. Read once. */
+  readonly defaultChoice = input<string | null>()
+  /** Shows the list from the start. */
+  readonly defaultOpen = input(false)
+  /** How a layout runs after someone chose it. */
+  readonly layoutOptions = input<LayoutOptions['layoutOptions']>()
+  /** Translate the texts. */
+  readonly labels = input<GraphLayoutPickerTexts>()
+  /** Someone chose a layout. Null is the one of the graph. */
+  readonly choiceChange = output<string | null>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<LayoutOptions, GraphLayoutPickerHandle>(
+    this.engine,
+    () => ({
+      layouts: this.layouts(),
+      defaultChoice: this.defaultChoice(),
+      defaultOpen: this.defaultOpen(),
+      layoutOptions: this.layoutOptions(),
+      labels: this.labels(),
+      onChoiceChange: (choice) => this.run(() => this.choiceChange.emit(choice))
+    }),
+    (engine, options) =>
+      attachGraphLayoutPicker(this.element().nativeElement, engine, options)
+  )
+
+  constructor() {
+    stackHost(this.position)
+  }
+
+  /** The ID of the chosen layout, or null for the one of the graph itself. */
+  getChoice(): string | null {
+    return this.handle()?.getChoice() ?? null
+  }
+
+  /**
+   * Arranges the graph with this layout. Null goes back to how the graph looked
+   * before. The current choice arranges the graph again.
+   */
+  setChoice(choice: string | null): Promise<void> {
+    return this.handle()?.setChoice(choice) ?? Promise.resolve()
   }
 }
 

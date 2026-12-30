@@ -17,6 +17,7 @@ you need:
 | `GraphStylePicker`   | Choose what colors and sizes show, with a legend              |
 | `GraphGroupPicker`   | Put nodes with the same value into groups                     |
 | `GraphMergedEdges`   | See many edges between two nodes as one line, and open it     |
+| `GraphLayoutPicker`  | Arrange the graph in another way, and go back                 |
 | `GraphHiddenNote`    | See how many nodes they have hidden, undo it or show all      |
 | `GraphPathFinder`    | Pick two or more nodes and see how they are connected         |
 | `GraphHistory`       | Go back and forward through everything they did               |
@@ -96,7 +97,7 @@ components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-filter`, `graphspotlight-details`,
 `graphspotlight-popover`, `graphspotlight-toolbar`, `graphspotlight-context-menu`,
 `graphspotlight-neighborhood`, `graphspotlight-expand`, `graphspotlight-style-picker`,
-`graphspotlight-group-picker`, `graphspotlight-merged-edges`,
+`graphspotlight-group-picker`, `graphspotlight-layout-picker`, `graphspotlight-merged-edges`,
 `graphspotlight-hidden-note`, `graphspotlight-path-finder`,
 `graphspotlight-history`, `graphspotlight-saved-views`, `graphspotlight-changes`, `graphspotlight-notes`,
 `graphspotlight-analysis`, `graphspotlight-pattern-finder`, `graphspotlight-table`,
@@ -1246,6 +1247,92 @@ A graph can have one of these panels. For the places alone, use
 <a href="../../storybook/?path=/story/react-building-blocks--find-pattern" target="_self">Try
 it in Storybook</a>.
 
+## Let people choose the layout
+
+`GraphLayoutPicker` shows a small list of layouts. The nodes move to their new places, and
+**Original** brings back the graph as it was, with everything that someone moved by hand:
+
+```tsx
+import { Graph, GraphLayoutPicker } from '@graphspotlight/react'
+
+const services = {
+  nodes: ['Web', 'App', 'API', 'Orders', 'Mail'].map((name) => ({
+    id: name,
+    label: name
+  })),
+  edges: [
+    { source: 'Web', target: 'API' },
+    { source: 'App', target: 'API' },
+    { source: 'API', target: 'Orders' },
+    { source: 'Orders', target: 'Mail' }
+  ]
+}
+
+export function Services() {
+  return (
+    <Graph graph={services} style={{ height: 480 }}>
+      <GraphLayoutPicker />
+    </Graph>
+  )
+}
+```
+
+| Choice         | Good for                                                             |
+| -------------- | -------------------------------------------------------------------- |
+| `'top-down'`   | What comes first and what follows, along the direction of the edges  |
+| `'left-right'` | The same from left to right, for long names                          |
+| `'rings'`      | How far everything is from one node: the selected one, or the middle |
+| `'circle'`     | Cycles, and who has the most connections                             |
+| `'organic'`    | Which nodes belong together                                          |
+
+Each layout loads only when someone chooses it. **Organic** is in the list only when your
+graph has a `layout` of its own, because it is the automatic one. With more than 5,000 nodes,
+**Top to bottom** and **Left to right** are left out, because they take several seconds or
+longer. All of them keep open groups together.
+
+- A press on the current layout arranges the graph again, for example around another
+  selected node.
+- New data stays in the chosen layout, and nodes move as little as possible.
+- With `GraphHistory`, each choice is one step. `GraphSavedViews` stores it in each view.
+
+To choose the list yourself, or to add a layout of your own, pass `layouts`:
+
+```tsx
+import {
+  GraphLayoutPicker,
+  type GraphLayoutChoice,
+  type GraphLayoutName
+} from '@graphspotlight/react'
+import { createGridLayout } from '@graphspotlight/layouts'
+
+const layouts: readonly (GraphLayoutName | GraphLayoutChoice)[] = [
+  'left-right',
+  'rings',
+  {
+    id: 'grid',
+    label: 'Grid',
+    hint: 'Everything in rows',
+    layout: () => createGridLayout()
+  }
+]
+
+export const ServiceLayouts = () => <GraphLayoutPicker layouts={layouts} />
+```
+
+| Option           | What it does                                                            |
+| ---------------- | ----------------------------------------------------------------------- |
+| `layouts`        | The list. `layout` can load code, such as `() => import(...)`           |
+| `defaultChoice`  | The layout to start with, for example one that you stored               |
+| `onChoiceChange` | Reports the ID of the new layout, or `null` for the original one        |
+| `layoutOptions`  | How a layout runs. `{ animate: false }` puts the nodes in place at once |
+| `defaultOpen`    | Shows the list from the start                                           |
+| `labels`         | Translates the texts                                                    |
+| `onError`        | Receives the error of a layout that failed. The graph stays as it was   |
+
+A ref has `getChoice()` and `setChoice(id)`, for buttons of your own.
+<a href="../../storybook/?path=/story/react-building-blocks--layout-picker" target="_self">Try
+the layouts in Storybook</a>.
+
 ## Saved views
 
 `GraphSavedViews` lets people save how the graph looks under a name, and come back to it
@@ -1599,8 +1686,8 @@ select only what the graph shows, and your `onSelectionChange` hears about it. T
 into a submenu, pass them as its `items`. In a
 `GraphToolbar`, pass the first of its items as `target`.
 
-**Save a picture:** `getDownloadMenuItems` adds `Download as PNG` and `Download as SVG` to
-the menu of the background. The file shows the whole graph as it looks now, without what
+**Save a picture:** `getDownloadMenuItems` adds `Download as PNG`, `Download as SVG` and
+`Download as PDF` to the menu of the background. The file shows the whole graph as it looks now, without what
 is hidden or filtered out:
 
 ```tsx
@@ -1611,9 +1698,9 @@ is hidden or filtered out:
 />
 ```
 
-`labels` translates the texts. For other sizes, see
-[download a PNG](./common-tasks.md#download-a-png), and for paper
-[PDF export](../concepts/pdf-export.md).
+The code for PDF files loads with the first PDF. `labels` translates the texts. For other
+sizes, see [download a PNG](./common-tasks.md#download-a-png), and for paper sizes and several
+pages [PDF export](../concepts/pdf-export.md).
 
 For an entry that pins a node, see
 <a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">the
@@ -1825,7 +1912,7 @@ React</a>.
 
 ## Place them yourself
 
-`GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphGroupPicker`, `GraphHiddenNote`, `GraphPathFinder`,
+`GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphGroupPicker`, `GraphLayoutPicker`, `GraphHiddenNote`, `GraphPathFinder`,
 `GraphHistory`, `GraphSavedViews`, `GraphChanges`, `GraphNotes`, `GraphDescription`, `GraphAnalysis` and `GraphPatternFinder` take a corner as
 `position`. Parts in the same corner move below each other, in the order in which you
 write them. An open list covers what is below it.
@@ -1857,6 +1944,7 @@ import {
   attachGraphGroupPicker,
   attachGraphHiddenNote,
   attachGraphHistory,
+  attachGraphLayoutPicker,
   attachGraphLoading,
   attachGraphMergedEdges,
   attachGraphNeighborhood,
@@ -1878,6 +1966,7 @@ const detailsElement = document.querySelector<HTMLElement>('#details')!
 const noteElement = document.querySelector<HTMLElement>('#note')!
 const pickerElement = document.querySelector<HTMLElement>('#picker')!
 const groupElement = document.querySelector<HTMLElement>('#groups')!
+const layoutElement = document.querySelector<HTMLElement>('#layout')!
 const pathElement = document.querySelector<HTMLElement>('#path')!
 const tableElement = document.querySelector<HTMLElement>('#table')!
 const changesElement = document.querySelector<HTMLElement>('#changes')!
@@ -1899,6 +1988,7 @@ attachGraphStylePicker(pickerElement, engine, {
 attachGraphGroupPicker(groupElement, engine, {
   fields: [{ label: 'Team', nodeValue: (node) => node.data?.team }]
 })
+attachGraphLayoutPicker(layoutElement, engine)
 attachGraphMergedEdges(engine)
 attachGraphPathFinder(pathElement, engine)
 attachGraphHistory(historyElement, engine)

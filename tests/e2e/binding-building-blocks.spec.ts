@@ -743,6 +743,25 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(ben).toBeFocused()
   })
 
+test(`${framework} layout picker`, async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(`/${framework}/building-blocks/`)
+  const graph = page.locator('[aria-label="Services with layouts"]')
+  const panel = graph.getByRole('group', { name: 'Team layout', exact: true })
+  const current = panel.locator('[aria-current]')
+  await expect(current).toContainText('Rings')
+  await panel.getByRole('button', { name: 'Top to bottom' }).click()
+  await expect(current).toContainText('Top to bottom')
+  await expect(page.getByLabel('Chosen layout')).toHaveText('top-down')
+  await page.getByRole('button', { name: 'Line on or off' }).click()
+  await expect(page.getByLabel('Chosen layout')).toHaveText('line')
+  await page.getByRole('button', { name: 'Line on or off' }).click()
+  await expect(current).toContainText('Original')
+  await expect(page.getByLabel('Chosen layout')).toHaveText('original')
+  expect(errors).toEqual([])
+})
+
 test(`${framework} saved views`, async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

@@ -12,6 +12,7 @@ import {
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
+  attachGraphLayoutPicker,
   attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
@@ -55,6 +56,8 @@ import {
   type GraphNamedView,
   type GraphNotesHandle,
   type GraphNotesOptions,
+  type GraphLayoutPickerHandle,
+  type GraphLayoutPickerOptions,
   type GraphSavedViewsHandle,
   type GraphSavedViewsOptions,
   type GraphPathFinderOptions,
@@ -1032,6 +1035,82 @@ export const GraphNotes = /* @__PURE__ */ React.forwardRef<
   )
   return placed(element, { position, view, className, style })
 })
+
+export interface GraphLayoutPickerProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphLayoutPickerOptions<NodeData, EdgeData>, 'onError'> {
+  /**
+   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
+   * it, for example in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+export interface GraphLayoutPickerRef {
+  /** The ID of the chosen layout, or null for the one of the graph itself. */
+  getChoice(): string | null
+  /**
+   * Arranges the graph with this layout. Null goes back to how the graph looked
+   * before. The current choice arranges the graph again. Resolves once the nodes
+   * have their new places.
+   */
+  setChoice(choice: string | null): Promise<void>
+}
+
+type GraphLayoutPickerComponent = <NodeData = unknown, EdgeData = unknown>(
+  props: GraphLayoutPickerProps<NodeData, EdgeData> &
+    React.RefAttributes<GraphLayoutPickerRef>
+) => React.ReactElement | null
+
+function GraphLayoutPickerInner<NodeData, EdgeData>(
+  {
+    position = 'top-left',
+    view,
+    className,
+    style,
+    ...options
+  }: GraphLayoutPickerProps<NodeData, EdgeData>,
+  ref: React.ForwardedRef<GraphLayoutPickerRef>
+): React.ReactElement {
+  const element = React.useRef<HTMLDivElement>(null)
+  const handle = useControl<
+    NodeData,
+    EdgeData,
+    GraphLayoutPickerOptions<NodeData, EdgeData>,
+    GraphLayoutPickerHandle<NodeData, EdgeData>
+  >(view, options, (engine, connected) =>
+    attachGraphLayoutPicker(element.current!, engine, connected)
+  )
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      getChoice: () => handle.current?.getChoice() ?? null,
+      setChoice: (choice) =>
+        handle.current?.setChoice(choice) ?? Promise.resolve()
+    }),
+    []
+  )
+  return placed(element, { position, view, className, style })
+}
+
+/**
+ * A list of layouts from which people choose how the graph is arranged, such as
+ * from top to bottom or in rings around the selected node. Nodes move to their
+ * new places, and `Original` brings back how the graph looked before. New data
+ * keeps the chosen layout. Each layout only loads when someone chooses it. Put it
+ * inside `Graph`. Works with every renderer.
+ */
+export const GraphLayoutPicker = /* @__PURE__ */ React.forwardRef(
+  GraphLayoutPickerInner
+) as GraphLayoutPickerComponent
 
 export interface GraphSavedViewsProps extends Omit<
   GraphSavedViewsOptions,

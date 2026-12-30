@@ -82,6 +82,10 @@ import changesSource from './recipes/graph-changes?raw'
 import { mountBicycle } from './recipes/engine-notes'
 import engineNotesSource from './recipes/engine-notes?raw'
 import { ConcertPlan, ConcertPlanInGerman } from './recipes/graph-notes'
+import { NewspaperInGerman, NewspaperLayouts } from './recipes/layout-picker'
+import layoutPickerSource from './recipes/layout-picker?raw'
+import { mountBuses } from './recipes/engine-layout-picker'
+import engineLayoutPickerSource from './recipes/engine-layout-picker?raw'
 import { BakeryViews, BakeryViewsInGerman } from './recipes/saved-views'
 import savedViewsSource from './recipes/saved-views?raw'
 import { mountHarbor } from './recipes/engine-saved-views'
@@ -827,6 +831,67 @@ export const NotesWithoutReact = {
         </button>{' '}
         <output aria-label="State">{state}</output>
         <Source source={engineNotesSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const LayoutPicker = {
+  name: 'Let people choose the layout',
+  render: () => (
+    <Chrome>
+      <h1>Let people choose the layout</h1>
+      <p>
+        Choose a layout and watch the nodes move to their new places. Rings
+        start at the node that you selected. Original brings back how the graph
+        looked before, with everything that you moved. The page remembers your
+        choice. The newspaper is invented.
+      </p>
+      <NewspaperLayouts />
+      <h2>In German, next to the graph</h2>
+      <p>This list has a layout of its own, sorted by name.</p>
+      <NewspaperInGerman />
+      <Source source={layoutPickerSource} />
+    </Chrome>
+  )
+}
+
+export const LayoutPickerWithoutReact = {
+  name: 'Choose the layout without React',
+  render: function LayoutPickerWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const panel = useRef<HTMLDivElement>(null)
+    const buses = useRef<ReturnType<typeof mountBuses>>()
+    const [state, setState] = useState('original')
+    useEffect(() => {
+      const mounted = mountBuses(surface.current!, panel.current!, setState)
+      buses.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Choose the layout without React</h1>
+        <p>One line of this bus network is a ring. Circle makes it visible.</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+          <div
+            ref={surface}
+            role="group"
+            aria-label="Bus network"
+            tabIndex={0}
+            style={{ position: 'relative', flex: '1 1 320px', height: 420 }}
+          />
+          <div style={{ flex: '0 1 256px' }}>
+            <div ref={panel} />
+          </div>
+        </div>
+        <button type="button" onClick={() => void buses.current?.showRing()}>
+          Show the ring
+        </button>{' '}
+        <button type="button" onClick={() => buses.current?.offerLess()}>
+          Offer less
+        </button>{' '}
+        <output aria-label="State">{state}</output>
+        <Source source={engineLayoutPickerSource} />
       </Chrome>
     )
   }

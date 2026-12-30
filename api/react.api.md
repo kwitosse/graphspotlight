@@ -287,6 +287,7 @@ interface GraphDownloadMenuOptions {
 interface GraphDownloadMenuTexts {
     readonly png?: string;
     readonly svg?: string;
+    readonly pdf?: string;
 }
 
 // GraphEdgeClickEvent
@@ -550,7 +551,7 @@ interface GraphHistoryChange {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'layout' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryProps
 interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphHistoryOptions, 'onError' | keyof GraphItemControlOptions> {
@@ -655,6 +656,45 @@ interface GraphLayout<NodeData = unknown, EdgeData = unknown> {
     readonly configurationKey?: string | undefined;
     run(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): LayoutResult | Promise<LayoutResult>;
     runInSlices?(snapshot: LayoutInput<NodeData, EdgeData>, context?: LayoutRunContext): Promise<LayoutResult>;
+}
+
+// GraphLayoutChoice
+interface GraphLayoutChoice<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly hint?: string;
+    readonly icon?: string;
+    readonly layout: (() => CustomGraphLayout<NodeData, EdgeData> | Promise<CustomGraphLayout<NodeData, EdgeData>>) | CustomGraphLayout<NodeData, EdgeData>;
+}
+
+// GraphLayoutName
+type GraphLayoutName = 'circle' | 'left-right' | 'organic' | 'rings' | 'top-down';
+
+// GraphLayoutPicker
+const GraphLayoutPicker: GraphLayoutPickerComponent;
+
+// GraphLayoutPickerProps
+interface GraphLayoutPickerProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphLayoutPickerOptions<NodeData, EdgeData>, 'onError'> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphLayoutPickerRef
+interface GraphLayoutPickerRef {
+    getChoice(): string | null;
+    setChoice(choice: string | null): Promise<void>;
+}
+
+// GraphLayoutPickerTexts
+interface GraphLayoutPickerTexts {
+    readonly title?: string;
+    readonly original?: string;
+    readonly originalHint?: string;
+    readonly arranging?: string;
+    readonly names?: Partial<Record<GraphLayoutName, string>>;
+    readonly hints?: Partial<Record<GraphLayoutName, string>>;
 }
 
 // GraphLegend
@@ -1659,6 +1699,9 @@ type GraphExpandComponent = <NodeData = unknown, EdgeData = unknown>(props: Grap
 
 // GraphHistoryComponent
 type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphHistoryProps<NodeData, EdgeData> & React.RefAttributes<GraphHistoryRef>) => React.ReactElement | null;
+
+// GraphLayoutPickerComponent
+type GraphLayoutPickerComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphLayoutPickerProps<NodeData, EdgeData> & React.RefAttributes<GraphLayoutPickerRef>) => React.ReactElement | null;
 
 // GraphMergedEdgesComponent
 type GraphMergedEdgesComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphMergedEdgesProps<NodeData, EdgeData> & React.RefAttributes<GraphMergedEdgesRef>) => React.ReactElement | null;

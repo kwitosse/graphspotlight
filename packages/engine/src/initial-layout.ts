@@ -142,7 +142,7 @@ export function startInitialLayout<NodeData, EdgeData>(
     const side = awaitsHostSize(state) ? Infinity : Math.min(width, height)
     const padding = side > 4 * wanted ? wanted : FIT_PADDING
     const fits = side > 2 * padding
-    return engine.startLayout(layout, {
+    return engine.startLayout(state.chosenLayout ?? layout, {
       ...startOptions,
       fitToView:
         options.fitToView ??

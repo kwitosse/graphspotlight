@@ -131,6 +131,7 @@ open a menu. `graphspotlight-hidden-note` with `getHideMenuItems` lets people hi
 some, and `graphspotlight-style-picker` choose what colors and sizes show.
 `graphspotlight-group-picker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection.
 `graphspotlight-path-finder` shows how two nodes are connected,
+`graphspotlight-layout-picker` lets people arrange the graph in another way,
 `graphspotlight-history` goes back and forward through what people did, and
 `graphspotlight-description` shows the graph in words. `graphspotlight-expand` loads the neighbors of a node when someone opens it. `graphspotlight-merged-edges` draws many edges between the same two nodes as one line. `graphspotlight-neighborhood` shows only what is within a few steps of
 a node. `graphspotlight-toolbar` shows buttons at everything that is selected.

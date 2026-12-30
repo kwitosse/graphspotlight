@@ -13,12 +13,14 @@ import type { PathPart } from './graph-path-finder.js'
 import type { PatternPart } from './graph-pattern-finder.js'
 import type { GraphHiddenItems } from './hidden-items.js'
 import type { OpenedView } from './graph-saved-views.js'
+import { getViewParts } from './view-parts.js'
 import { isSameValue, type ViewValues } from './view-values.js'
 
 /**
  * What a person can change while exploring. `groups` are closed groups and
  * branches, `neighbors` are opened nodes of a `GraphExpand`, `grouping` is by
- * what they grouped the nodes, `filter` also covers a legend and a timeline,
+ * what they grouped the nodes, `layout` is the choice in a
+ * `GraphLayoutPicker`, `filter` also covers a legend and a timeline,
  * `merged` are the lines of a `GraphMergedEdges` that show each edge, `focus`
  * is a neighborhood, `changes` is the choice of a version, `analysis` is the
  * question that a `GraphAnalysis` answers, `pattern` is what a
@@ -30,6 +32,7 @@ export type GraphHistoryPart =
   | 'neighbors'
   | 'merged'
   | 'grouping'
+  | 'layout'
   | 'filter'
   | 'focus'
   | 'path'
@@ -54,7 +57,7 @@ export interface GraphHistoryChange {
    * Names of the first groups, nodes, edges or values, at most 10. For a path,
    * its two ends. For `changes`, the version: `before`, `both` or `after`. For
    * an analysis, the question. For a pattern, its nodes or the shape. For a
-   * saved view, its name. For the camera, nothing.
+   * layout or a saved view, its name. For the camera, nothing.
    */
   readonly names: readonly string[]
   /** How many groups, nodes, edges or values changed. */
@@ -293,6 +296,10 @@ export function describeChange<N, E>(
     const { question } = now ?? (before as NonNullable<AnalysisPart>)
     return list(now ? 'on' : 'off', [question], String)
   }
+  if (kind === 'layout') {
+    const nameOf = getViewParts(engine).get(name)?.nameOf ?? String
+    return list(after === null ? 'off' : 'on', [after], nameOf)
+  }
   if (kind === 'view') {
     const opened = after as OpenedView | null
     return list(opened ? 'on' : 'off', opened ? [opened.name] : [], String)
@@ -344,6 +351,8 @@ export function stepName({
             ? `Named the group ${first}`
             : `Grouped: ${names.join(', ')}`
         : `${action === 'on' ? 'Grouped' : 'Ungrouped'}: ${names.join(', ')}`
+    case 'layout':
+      return `Layout: ${first}`
     case 'filter':
       if (action !== 'change' && first)
         return `Filter: ${what('values')} ${action === 'on' ? 'off' : 'on'}`

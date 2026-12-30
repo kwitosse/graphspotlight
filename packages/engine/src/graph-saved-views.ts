@@ -323,8 +323,10 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
       focusedEdgeId: null
     })
     applyViewValues(engine, values, now, options)
+    const arranges = !isSameValue(values.layout, now.layout)
     const start = () => {
-      move(next, isInstant)
+      // A chosen layout already moves the nodes to about these places.
+      if (!arranges) move(next, isInstant)
       rest()
     }
     // A component closes and opens groups a moment later, which would end the

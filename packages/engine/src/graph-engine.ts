@@ -1271,11 +1271,12 @@ export class GraphEngine<
   async runLayout(
     options: GraphEngineLayoutOptions = {}
   ): Promise<GraphEngineLayoutRun | null> {
-    if (!this.state.layout && !this.state.destroyed && !this.warnedOfLayout) {
+    const layout = this.state.chosenLayout ?? this.state.layout
+    if (!layout && !this.state.destroyed && !this.warnedOfLayout) {
       this.warnedOfLayout = true
       warn((texts) => texts.warnMissingLayout())
     }
-    return executeLayout(this.state, this.state.layout, options)
+    return executeLayout(this.state, layout, options)
   }
 
   /** Scalar ownership stamp; also safe to inspect after destruction. */

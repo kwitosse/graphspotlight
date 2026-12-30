@@ -251,6 +251,7 @@ interface GraphDownloadMenuOptions {
 interface GraphDownloadMenuTexts {
     readonly png?: string;
     readonly svg?: string;
+    readonly pdf?: string;
 }
 
 // GraphEdgeClickEvent
@@ -550,7 +551,7 @@ interface GraphHistoryExports {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'layout' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryProps @experimental
 interface GraphHistoryProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHistoryOptions, 'onError' | 'onHistoryChange' | keyof GraphItemControlOptions> {
@@ -638,6 +639,44 @@ interface GraphItemIds {
 
 // GraphItemTime
 type GraphItemTime = GraphTime | GraphTimeSpan | readonly (GraphTime | GraphTimeSpan)[] | null | undefined;
+
+// GraphLayoutChoice
+interface GraphLayoutChoice<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly hint?: string;
+    readonly icon?: string;
+    readonly layout: (() => CustomGraphLayout<NodeData, EdgeData> | Promise<CustomGraphLayout<NodeData, EdgeData>>) | CustomGraphLayout<NodeData, EdgeData>;
+}
+
+// GraphLayoutName
+type GraphLayoutName = 'circle' | 'left-right' | 'organic' | 'rings' | 'top-down';
+
+// GraphLayoutPicker @experimental
+const GraphLayoutPicker: Component<GraphLayoutPickerProps, GraphLayoutPickerExports>;
+
+// GraphLayoutPickerExports @experimental
+interface GraphLayoutPickerExports {
+    getChoice(): string | null;
+    setChoice(choice: string | null): Promise<void>;
+}
+
+// GraphLayoutPickerProps @experimental
+interface GraphLayoutPickerProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphLayoutPickerOptions<any, any>, 'onChoiceChange' | 'onError'> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine | null;
+    readonly onchoiceChange?: (choice: string | null) => void;
+}
+
+// GraphLayoutPickerTexts
+interface GraphLayoutPickerTexts {
+    readonly title?: string;
+    readonly original?: string;
+    readonly originalHint?: string;
+    readonly arranging?: string;
+    readonly names?: Partial<Record<GraphLayoutName, string>>;
+    readonly hints?: Partial<Record<GraphLayoutName, string>>;
+}
 
 // GraphLegend @experimental
 const GraphLegend: Component<GraphLegendProps>;
