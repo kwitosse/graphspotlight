@@ -74,6 +74,7 @@ interface WebGLGraphRendererOptions<NodeData = unknown, EdgeData = unknown> {
     readonly labels?: AutomaticLabelOptions;
     readonly worldEdgeStroke?: WorldStrokeOptions;
     readonly images?: CanvasImageCache;
+    readonly imagesWithoutCors?: boolean;
     readonly visuals?: CanvasVisualsOptions<NodeData, EdgeData>;
     readonly onBackendChange?: (report: WebGLFrameReport) => void;
     readonly disableWebGL?: boolean;

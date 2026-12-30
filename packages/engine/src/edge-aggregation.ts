@@ -248,11 +248,7 @@ export function readAggregationWeight<N, E>(
   const value = weight
     ? invokeAggregation('weight', edge.key, guard, () => weight(edge, context))
     : 1
-  if (
-    typeof value !== 'number' ||
-    !Number.isFinite(value) ||
-    Math.abs(value) > 1e12
-  )
+  if (!Number.isFinite(value) || Math.abs(value) > 1e12)
     fail(
       'invalid',
       'Aggregation weight must be a number between -1e12 and 1e12.',

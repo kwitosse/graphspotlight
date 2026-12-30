@@ -29,7 +29,7 @@ const FIT_FIELDS = [
 const normalizedFits = new WeakSet<object>([DEFAULT_FIT])
 
 const isSize = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 0
+  Number.isFinite(value) && (value as number) >= 0
 
 function isValid(key: string, value: unknown): boolean {
   switch (key) {
@@ -98,7 +98,7 @@ export function fittedLabelStyle(
       ...style,
       placement: 'inside',
       maxWidth: fit.maxWidth ?? style.maxWidth ?? DEFAULT_MAX_WIDTH,
-      ...(maxLines === undefined ? {} : { maxLines })
+      ...(maxLines && { maxLines })
     })
     styles.set(style, result)
   }

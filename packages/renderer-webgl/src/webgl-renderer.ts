@@ -106,6 +106,11 @@ export interface WebGLGraphRendererOptions<
   /** Loads the images of node styles, as in CanvasGraphRenderer. */
   readonly images?: CanvasImageCache
   /**
+   * As in CanvasGraphRenderer. Browsers keep such images from the GPU, so once
+   * one shows, Canvas draws all images, icons and badges of nodes.
+   */
+  readonly imagesWithoutCors?: boolean
+  /**
    * Own drawings of nodes and edges, as in CanvasGraphRenderer. WebGL paints
    * the drawing of a node once and then moves it, see `pictureKey`. Of edges it
    * draws the ready-made styles, such as `createFlowEdgeVisual`, and those of
@@ -288,7 +293,10 @@ export class WebGLGraphRenderer<
     // Shared with the Canvas renderer, so that an export has the same images.
     this.ownImages = options.images
       ? null
-      : createCanvasImageCache(NODE_IMAGE_LIMITS)
+      : createCanvasImageCache({
+          ...NODE_IMAGE_LIMITS,
+          withoutCors: options.imagesWithoutCors
+        })
     const images = options.images ?? this.ownImages!
     this.decorations = new NodeDecorations(() => {
       this.pictures?.refresh()

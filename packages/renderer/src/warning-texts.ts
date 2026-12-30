@@ -21,8 +21,21 @@ export const unknownIcon = (icon: string): string =>
   `does not know the icon ${JSON.stringify(icon.slice(0, 60))}. Use ` +
   '"server", "document", "image" or SVG path data on a 24 x 24 grid.'
 
+function isForeign(url: string): boolean {
+  try {
+    return new URL(url, location.href).origin !== location.origin
+  } catch {
+    return false
+  }
+}
+
 export const failedImage = (url: string, problem: string): string =>
-  `could not load the node image ${JSON.stringify(url.slice(0, 200))}: ${problem}`
+  `could not load the node image ${JSON.stringify(url.slice(0, 200))}: ${problem}` +
+  (/anonymous CORS/.test(problem) && isForeign(url)
+    ? '. If the address is right, the server does not let other websites read the image. ' +
+      'It can allow that with the header Access-Control-Allow-Origin. If you cannot change the server and need no image in exports, ' +
+      'pass `imagesWithoutCors: true` to the renderer.'
+    : '')
 
 export const refusedImage = (error: unknown): string =>
   `cannot show all node images: ${error instanceof Error ? error.message : String(error)}`

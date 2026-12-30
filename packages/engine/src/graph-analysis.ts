@@ -13,6 +13,7 @@ import {
   create,
   edgeItem,
   graphSurface,
+  isOnNarrowGraph,
   listName,
   keepAttributes,
   moveCamera,
@@ -199,8 +200,6 @@ const PATIENCE_MS = 200
 /** Up to here, a new answer comes by itself when the graph changes. */
 const QUICK_MS = 1_000
 const MOST_ROWS = 10
-/** On a narrower graph, the list would cover too much. */
-const WIDE = 480
 const NO_ROWS: readonly Row[] = []
 
 const sameKeys = (a: ReadonlySet<string>, b: ReadonlySet<string>) => {
@@ -579,16 +578,11 @@ export function attachGraphAnalysis<NodeData, EdgeData>(
 
   // ---- The way to an item ----
 
-  function isNarrow(): boolean {
-    const surface = graphSurface(engine)
-    const width = surface?.contains(element) ? surface.clientWidth : 0
-    return width > 0 && width < WIDE
-  }
   function goTo({ type, ids }: Row): void {
     stopOpening?.()
     stopOpening = undefined
     if (engine.getViewState().status !== 'current') return
-    if (isNarrow() && details.open) {
+    if (isOnNarrowGraph(engine, element) && details.open) {
       // The list would hide the item.
       const root = element.getRootNode() as Document | ShadowRoot
       if (details.contains(root.activeElement))
@@ -790,7 +784,7 @@ export function attachGraphAnalysis<NodeData, EdgeData>(
   }
 
   menu.addEventListener('change', () => ask(menu.value || null))
-  details.open = !isNarrow()
+  details.open = !isOnNarrowGraph(engine, element)
 
   let seen: readonly unknown[] = []
   const stopEvents = engine.onAnyLifecycle(({ type }) => {

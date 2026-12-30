@@ -5,6 +5,7 @@ import type { GraphEngine } from './graph-engine.js'
 import {
   create,
   graphSurface,
+  isOnNarrowGraph,
   keepAttributes,
   markRow,
   moveCamera,
@@ -77,7 +78,7 @@ export interface GraphSavedViewsOptions extends GraphItemControlOptions {
   readonly defaultViews?: readonly GraphNamedView[]
   /** Opens this view once the graph is there, for example from a link. Read once. */
   readonly defaultViewId?: string
-  /** Shows the list from the start. */
+  /** Shows the list from the start, unless it would cover a graph on a phone. */
   readonly defaultOpen?: boolean
   /** People can open views, but not change them. */
   readonly readOnly?: boolean
@@ -168,7 +169,7 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
     'aria-label'
   ])
   let active = true
-  let isOpen = options.defaultOpen === true
+  let isOpen = options.defaultOpen === true && !isOnNarrowGraph(engine, element)
   let current: string | null = null
   let opened: OpenedView | null = null
   let openings = 0

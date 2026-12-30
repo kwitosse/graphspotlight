@@ -76,11 +76,14 @@ test('works without React', async ({ page }) => {
 test.describe('on a phone', () => {
   const { viewport, userAgent, hasTouch } = devices['Pixel 7']
   test.use({ viewport, userAgent, hasTouch })
-  test('gets out of the way after a choice', async ({ page }) => {
+  test('starts closed and gets out of the way after a choice', async ({
+    page
+  }) => {
     await open(page, 'layout-picker')
     const { panel } = newspaper(page)
     const title = panel.getByRole('button', { name: /^Layout/ })
-    await expect(title).toHaveAttribute('aria-expanded', 'true')
+    await expect(title).toHaveAttribute('aria-expanded', 'false')
+    await title.tap()
     await panel.getByRole('button', { name: 'Rings' }).tap()
     await expect(title).toHaveAttribute('aria-expanded', 'false')
     await expect(title).toContainText('Rings')

@@ -83,6 +83,6 @@ recordButton.hidden = !canRecordGraph()
   map behind a graph. The [grid](../guides/editing.md#show-a-grid-behind-the-graph) is.
 - Keep the tab visible. Browsers stop drawing in a hidden tab, and the video then shows a
   still picture.
-- Images from another website need permission from that website (CORS). Without it, the
-  recording fails and says so.
+- Images from another website need permission from that website (CORS). With an image that
+  shows only because of `imagesWithoutCors`, the recording fails and says so.
 - For a still picture, see [image export](bitmap-export.md).

@@ -200,6 +200,8 @@ test.describe('on a phone', () => {
   test.use({ viewport, userAgent, hasTouch, isMobile })
   test('moves a handle with a tap', async ({ page }) => {
     const errors = await open(page, 'filter-range')
+    // The lists start closed here, because they would cover the graph.
+    await page.getByRole('button', { name: /^Filter\b/ }).tap()
     const amount = page
       .getByRole('group', { name: 'Transfers', exact: true })
       .getByRole('group', { name: 'Amount' })

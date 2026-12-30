@@ -254,8 +254,11 @@ A badge sits at `top-right` (default), `top-left`, `bottom-right` or
 `icon` it is a plain dot. A click on a badge selects its node. In a later rule,
 `icon: 'none'` removes the icon and image, and `badges: []` removes the badges.
 
-Images from another server need CORS headers. Badges, icons and images are part
-of PNG and SVG exports. `WebGLGraphRenderer` draws them on the GPU, so they cost
+Images from another server need CORS headers there. If you cannot change that server,
+pass `imagesWithoutCors: true` to the renderer. The graph then shows the image, but a
+PNG, SVG or PDF leaves it out, because browsers do not let a page save it. The export
+lists it in `assetFallbacks`. Otherwise badges, icons and images are part of every
+export. `WebGLGraphRenderer` draws them on the GPU, so they cost
 almost nothing while the graph moves. A
 [custom visual](../concepts/custom-canvas-visuals.md) replaces the icon and
 image of its node. Badges still show.

@@ -1,7 +1,10 @@
 import {
   exportGraphImage,
   exportGraphSvg,
-  type GraphRenderer
+  type GraphImageExport,
+  type GraphRenderer,
+  type GraphSvgExport,
+  type GraphSvgExportOptions
 } from '@graphspotlight/renderer'
 
 import type { GraphMenuItem } from './context-menu-entries.js'
@@ -37,20 +40,81 @@ interface Format {
 
 /** The whole graph with a small margin, smaller if it would be too large. */
 const PICTURE = { scope: 'graph', scale: 'fit', padding: 24 } as const
+/** Shapes take no memory for their pixels, so only the file size counts. */
+const DRAWING = {
+  ...PICTURE,
+  maxDimension: 1_000_000,
+  maxPixels: 1e12,
+  maxElements: 250_000,
+  maxBytes: 16_000_000,
+  includeOmittedLabelCount: true
+} as const
+/** The most that an export allows. Some browsers allow less. */
+const BITMAP = {
+  ...PICTURE,
+  maxDimension: 8192,
+  maxPixels: 32_000_000
+} as const
+
+/**
+ * The drawing with the names of all nodes and edges. Names keep their size, so
+ * a larger scale makes room for those that would overlap.
+ */
+function drawAll(renderer: GraphRenderer): {
+  readonly file: GraphSvgExport
+  readonly options: GraphSvgExportOptions
+} {
+  let best: ReturnType<typeof drawAll> | undefined
+  for (const scale of [1, 1.5, 2, 3]) {
+    const options = { ...DRAWING, scale }
+    let file: GraphSvgExport
+    try {
+      file = exportGraphSvg(renderer, options)
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+      break
+    }
+    const { omittedLabelCount = 0 } = file
+    if (!best || omittedLabelCount < best.file.omittedLabelCount!)
+      best = { file, options }
+    if (omittedLabelCount === 0) break
+  }
+  return best ?? { file: exportGraphSvg(renderer, PICTURE), options: PICTURE }
+}
+
+/** A picture as sharp and with as many names as the browser can make. */
+function paintAll(renderer: GraphRenderer): GraphImageExport {
+  const drawing = renderer.exportSvg && drawAll(renderer)
+  const { width, height } = drawing?.file ?? { width: Infinity, height: 1 }
+  // Text is still easy to read with one pixel for each point.
+  const pixelRatio = [2, 1].find(
+    (ratio) =>
+      Math.max(width, height) * ratio <= BITMAP.maxDimension &&
+      width * height * ratio ** 2 <= BITMAP.maxPixels
+  )
+  try {
+    return exportGraphImage(renderer, {
+      ...BITMAP,
+      pixelRatio: 1,
+      ...(pixelRatio && { pixelRatio, scale: drawing!.options.scale! })
+    })
+  } catch {
+    return exportGraphImage(renderer, { ...PICTURE, pixelRatio: 2 })
+  }
+}
 
 const FORMATS: readonly Format[] = [
   {
     type: 'png',
     method: 'exportImage',
     label: 'Download as PNG',
-    draw: (renderer) =>
-      exportGraphImage(renderer, { ...PICTURE, pixelRatio: 2 }).dataUrl
+    draw: (renderer) => paintAll(renderer).dataUrl
   },
   {
     type: 'svg',
     method: 'exportSvg',
     label: 'Download as SVG',
-    draw: (renderer) => exportGraphSvg(renderer, PICTURE).dataUrl
+    draw: (renderer) => drawAll(renderer).file.dataUrl
   },
   {
     type: 'pdf',
@@ -58,8 +122,9 @@ const FORMATS: readonly Format[] = [
     label: 'Download as PDF',
     // Loads only when someone asks for it.
     draw: async (renderer, title) => {
+      const { options } = drawAll(renderer)
       const { exportGraphPdf } = await import('@graphspotlight/renderer/pdf')
-      return (await exportGraphPdf(renderer, { ...PICTURE, title })).blob
+      return (await exportGraphPdf(renderer, { ...options, title })).blob
     }
   }
 ]

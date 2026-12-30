@@ -128,10 +128,7 @@ export function ids(
   const seen = new Set<string>()
   const result: GraphId[] = []
   for (const id of values) {
-    if (
-      !(typeof id === 'string' && id.length <= 4096) &&
-      !(typeof id === 'number' && Number.isFinite(id))
-    )
+    if (!(typeof id === 'string' && id.length <= 4096) && !Number.isFinite(id))
       throw new TypeError('Expected finite numeric or bounded string IDs.')
     if (!seen.has(String(id))) {
       seen.add(String(id))

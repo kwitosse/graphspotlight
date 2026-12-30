@@ -12,6 +12,7 @@ import type { GraphEngine } from './graph-engine.js'
 import {
   create,
   graphSurface,
+  isOnNarrowGraph,
   keepAttributes,
   markRow,
   paintPanel,
@@ -81,7 +82,7 @@ export interface GraphLayoutPickerOptions<
   )[]
   /** The layout to start with, for example one that you stored. Read once. */
   readonly defaultChoice?: string | null
-  /** Shows the list from the start. */
+  /** Shows the list from the start, unless it would cover a graph on a phone. */
   readonly defaultOpen?: boolean
   /**
    * How a layout runs after someone chose it. By default, the nodes move to
@@ -235,7 +236,7 @@ export function attachGraphLayoutPicker<NodeData, EdgeData>(
   ])
   let options = initialOptions
   let active = true
-  let isOpen = options.defaultOpen === true
+  let isOpen = options.defaultOpen === true && !isOnNarrowGraph(engine, element)
   let choice: string | null = null
   /** The node in the middle of the rings. */
   let rootId: GraphId | undefined

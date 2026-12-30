@@ -432,8 +432,12 @@ function canvasPath(data: string): Path2D | null {
 export class NodeDecorations {
   readonly images: NodeImages
 
-  constructor(invalidate: () => void, cache?: CanvasImageCache) {
-    this.images = new NodeImages(invalidate, cache)
+  constructor(
+    invalidate: () => void,
+    cache?: CanvasImageCache,
+    withoutCors?: boolean
+  ) {
+    this.images = new NodeImages(invalidate, cache, withoutCors)
   }
 
   /** Paint what lies in the viewport, for nodes that have decorations. */
@@ -518,8 +522,9 @@ export class NodeDecorations {
     const url = nodeImageUrl(style)
     if (url === null) return false
     const state = this.images.use(url)
-    if (state?.status !== 'ready') return state?.status === 'loading'
-    if (drawNodeImage(context, node, center, zoom, state)) {
+    const image = this.images.ready(state)
+    if (!image) return state?.status === 'loading'
+    if (drawNodeImage(context, node, center, zoom, image)) {
       // The image covers the inner half of the outline.
       if (style.strokeWidth > 0) {
         context.beginPath()
@@ -538,13 +543,14 @@ export class NodeDecorations {
     for (const { id, style } of nodes) {
       const url = nodeImageUrl(style)
       if (url === null || !style.visible || style.opacity <= 0) continue
-      const status = this.images.peek(url)?.status ?? 'loading'
-      if (status !== 'ready')
+      const state = this.images.peek(url)
+      if (!this.images.ready(state))
         missing.push(
           Object.freeze({
             ownerType: 'node',
             ownerId: id,
-            reason: status,
+            reason:
+              state?.status === 'ready' ? 'cors' : (state?.status ?? 'loading'),
             assetUrl: url
           })
         )

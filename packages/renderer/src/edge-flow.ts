@@ -147,22 +147,12 @@ function policy(input: EdgeFlowOptions): Policy {
     ['spacing', 12, 512]
   ] as const) {
     const value = result[key]
-    if (
-      typeof value !== 'number' ||
-      !Number.isFinite(value) ||
-      value < low ||
-      value > high
-    )
+    if (!Number.isFinite(value) || value < low || value > high)
       throw new RangeError(`Invalid flow ${key}.`)
   }
   for (const [key, [, maximum]] of Object.entries(limits)) {
     const value = result[key as keyof typeof result]
-    if (
-      typeof value !== 'number' ||
-      !Number.isSafeInteger(value) ||
-      value < 1 ||
-      value > maximum
-    )
+    if (!Number.isSafeInteger(value) || value < 1 || value > maximum)
       throw new RangeError(`Invalid flow ${key}.`)
   }
   const ids = values.activeEdgeIds === undefined ? [] : values.activeEdgeIds
@@ -179,10 +169,7 @@ function policy(input: EdgeFlowOptions): Policy {
   const activeEdgeIds: string[] = [],
     seen = new Set<string>()
   for (const id of ids) {
-    if (!(
-      typeof id === 'string' ||
-      (typeof id === 'number' && Number.isFinite(id))
-    ))
+    if (!(typeof id === 'string' || Number.isFinite(id)))
       throw new TypeError('Invalid flow source ID.')
     const key = String(id)
     if (seen.has(key)) throw new TypeError('Duplicate canonical flow ID.')

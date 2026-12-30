@@ -382,10 +382,7 @@ export function startSimulation<NodeData, EdgeData>(
   const fixedIds = new Set(
     [...(options.fixedNodeIds ?? []), ...(options.controlledNodeIds ?? [])].map(
       (id) => {
-        if (
-          typeof id !== 'string' &&
-          (typeof id !== 'number' || !Number.isFinite(id))
-        )
+        if (typeof id !== 'string' && !Number.isFinite(id))
           throw new TypeError(
             'Simulation pin IDs must be strings or finite numbers.'
           )

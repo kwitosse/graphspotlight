@@ -544,6 +544,9 @@ function* vueComponentMembers(declaration) {
   }
 }
 
+/** Has only the exports of other packages, see tests/standalone.test.ts. */
+const repeating = new Set(['standalone'])
+
 /** Read every published entry point and its declaration files from the export maps. */
 export function publicEntries(base = root) {
   const packages = []
@@ -555,7 +558,7 @@ export function publicEntries(base = root) {
     if (!directory.isDirectory()) continue
     const prefix = path.join(pkgRoot, directory.name)
     const manifest = readJson(path.join(prefix, 'package.json'))
-    if (manifest.private) continue
+    if (manifest.private || repeating.has(directory.name)) continue
     if (
       !manifest.exports ||
       Object.keys(manifest.exports).some(

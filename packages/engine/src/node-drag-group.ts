@@ -87,17 +87,14 @@ export function createNodeDragGroup(
     return { ok: false, reason: 'selection-budget' }
   const selected = new Set<string>()
   for (const id of options.selectedNodeIds) {
-    if (
-      typeof id !== 'string' &&
-      (typeof id !== 'number' || !Number.isFinite(id))
-    )
+    if (typeof id !== 'string' && !Number.isFinite(id))
       throw new TypeError('Invalid drag group ID.')
     selected.add(String(id))
   }
   if (
     !viewGroup &&
     typeof options.anchorId !== 'string' &&
-    (typeof options.anchorId !== 'number' || !Number.isFinite(options.anchorId))
+    !Number.isFinite(options.anchorId)
   )
     throw new TypeError('Invalid drag anchor ID.')
   const anchor = String(options.anchorId)

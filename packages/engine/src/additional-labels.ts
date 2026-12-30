@@ -67,8 +67,7 @@ export function normalizeAdditionalLabels(
       if (
         (value.ownerType !== 'node' && value.ownerType !== 'edge') ||
         !(
-          typeof value.ownerId === 'string' ||
-          (typeof value.ownerId === 'number' && Number.isFinite(value.ownerId))
+          typeof value.ownerId === 'string' || Number.isFinite(value.ownerId)
         ) ||
         typeof value.text !== 'string'
       )
@@ -101,10 +100,7 @@ export function normalizeAdditionalLabels(
             side !== 'right' &&
             side !== 'auto') ||
           (distance !== undefined &&
-            (typeof distance !== 'number' ||
-              !Number.isFinite(distance) ||
-              distance < 0 ||
-              distance > 100000))
+            (!Number.isFinite(distance) || distance < 0 || distance > 100000))
         )
           throw new TypeError(
             'Additional label path anchors need an edge owner, no screenOffset, a known position and side, and a distance of 0 or more.'

@@ -67,7 +67,7 @@ export function readGraphTimes<NodeData, EdgeData>(
     const number = (time: GraphTime | null | undefined, open: number) => {
       if (time === null || time === undefined) return open
       const result = time instanceof Date ? time.getTime() : time
-      if (typeof result !== 'number' || !Number.isFinite(result))
+      if (!Number.isFinite(result))
         throw new TypeError(
           `The time of ${type} ${JSON.stringify(id)} is not a valid number or Date.`
         )

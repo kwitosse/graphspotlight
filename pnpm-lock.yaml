@@ -565,6 +565,27 @@ importers:
         specifier: ^18.3.1
         version: 18.3.1
 
+  packages/standalone:
+    dependencies:
+      '@graphspotlight/analytics':
+        specifier: workspace:*
+        version: link:../analytics
+      '@graphspotlight/core':
+        specifier: workspace:*
+        version: link:../core
+      '@graphspotlight/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@graphspotlight/interactions':
+        specifier: workspace:*
+        version: link:../interactions
+      '@graphspotlight/layouts':
+        specifier: workspace:*
+        version: link:../layouts
+      '@graphspotlight/renderer':
+        specifier: workspace:*
+        version: link:../renderer
+
   packages/svelte:
     dependencies:
       '@graphspotlight/core':

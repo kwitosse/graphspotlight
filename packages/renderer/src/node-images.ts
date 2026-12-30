@@ -28,11 +28,23 @@ export class NodeImages {
   private own: CanvasImageCache | null = null
   private loadingCache = false
   private destroyed = false
+  /** Leaves out the images that would make an export fail. */
+  exporting = false
 
   constructor(
     private readonly invalidate: () => void,
-    private readonly shared?: CanvasImageCache
+    private readonly shared?: CanvasImageCache,
+    private readonly withoutCors?: boolean
   ) {}
+
+  /** The image, if it is there and allowed in what is painted now. */
+  ready(
+    state: CanvasImageState | undefined
+  ): Extract<CanvasImageState, { status: 'ready' }> | undefined {
+    return state?.status === 'ready' && (state.exportReady || !this.exporting)
+      ? state
+      : undefined
+  }
 
   /** Call before each frame, so that images of this frame stay loaded. */
   beginFrame(): void {
@@ -68,8 +80,10 @@ export class NodeImages {
   private cache(): CanvasImageCache | undefined {
     if (this.shared) return this.shared
     if (cacheModule)
-      return (this.own ??=
-        cacheModule.createCanvasImageCache(NODE_IMAGE_LIMITS))
+      return (this.own ??= cacheModule.createCanvasImageCache({
+        ...NODE_IMAGE_LIMITS,
+        withoutCors: this.withoutCors
+      }))
     if (!this.loadingCache) {
       this.loadingCache = true
       import('./image-assets.js').then(

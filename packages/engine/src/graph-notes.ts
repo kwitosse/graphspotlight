@@ -14,6 +14,7 @@ import {
   create,
   findItem,
   graphSurface,
+  isOnNarrowGraph,
   listName,
   keepAttributes,
   markRow,
@@ -116,7 +117,7 @@ export interface GraphNotesOptions extends GraphItemControlOptions {
   readonly author?: string
   /** People can read and shrink notes, but not change them. */
   readonly readOnly?: boolean
-  /** Shows the list from the start. */
+  /** Shows the list from the start, unless it would cover a graph on a phone. */
   readonly defaultOpen?: boolean
   /** Which notes show first. Defaults to all of them. */
   readonly defaultState?: GraphNoteState
@@ -161,6 +162,7 @@ const TOOLS = {
   findItem,
   getGraphLayers,
   graphSurface,
+  isOnNarrowGraph,
   listName,
   keepFitsClearOf,
   markRow,

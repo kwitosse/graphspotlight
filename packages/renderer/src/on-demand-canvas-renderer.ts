@@ -42,6 +42,7 @@ import { traceEdgeCrossingDisplay } from './edge-paths.js'
 import {
   exportedLayerIds,
   fitImageExportScale,
+  MAX_VECTOR_EXPORT_DIMENSION,
   planImageExport,
   resolveImageExportOptions,
   selectImageExportSnapshot,
@@ -525,6 +526,7 @@ export class OnDemandCanvasGraphRenderer<
           context.clip()
         }
         let painted: ReturnType<typeof this.paintSnapshot>
+        this.decorations.images.exporting = true
         try {
           painted = this.paintSnapshot(context, plan.snapshot, {
             ratio: config.pixelRatio,
@@ -537,6 +539,7 @@ export class OnDemandCanvasGraphRenderer<
             metrics
           })
         } finally {
+          this.decorations.images.exporting = false
           context.restore()
         }
         fallbacks = painted.fallbacks
@@ -631,7 +634,12 @@ export class OnDemandCanvasGraphRenderer<
     const limits = resolveSvgLimits(options)
     const styleSample =
       this.styleTransitions?.capture(this.lastSnapshot) ?? null
-    const config = resolveImageExportOptions({ ...options, pixelRatio: 1 }, 1)
+    const config = resolveImageExportOptions(
+      { ...options, pixelRatio: 1 },
+      1,
+      MAX_VECTOR_EXPORT_DIMENSION,
+      MAX_VECTOR_EXPORT_DIMENSION ** 2
+    )
     const selected = selectImageExportSnapshot(current, config)
     if (
       selected.nodes.length + selected.edges.length + selected.labels.length >
@@ -650,6 +658,7 @@ export class OnDemandCanvasGraphRenderer<
     let largestPicture = 0
     let lastDensity = 0
     let failure: unknown
+    this.decorations.images.exporting = true
     try {
       const info = this.layers.exportInfo()
       const layerIds = new Set(exportedLayerIds(info, config))
@@ -782,7 +791,13 @@ export class OnDemandCanvasGraphRenderer<
           continue
         try {
           rasterPixels = largestPicture = lastDensity = 0
-          return paint(detail)
+          const file = paint(detail)
+          return options.includeOmittedLabelCount
+            ? Object.freeze({
+                ...file,
+                omittedLabelCount: native.labels.length - resolved.labels.length
+              })
+            : file
         } catch (error) {
           const isLast = detail === RASTER_DETAILS.at(-1)
           if (isLast || !isRasterized || !(error instanceof RangeError))
@@ -792,6 +807,7 @@ export class OnDemandCanvasGraphRenderer<
       }
       throw failure
     } finally {
+      this.decorations.images.exporting = false
       metrics.clear()
       this.cachedScene = previousScene
       releaseScratchCanvas(scratch)
@@ -941,12 +957,7 @@ function validateExportQuality(
     return undefined
   }
 
-  if (
-    typeof quality !== 'number' ||
-    !Number.isFinite(quality) ||
-    quality < 0 ||
-    quality > 1
-  ) {
+  if (!Number.isFinite(quality) || quality < 0 || quality > 1) {
     throw new Error(
       'CanvasGraphRenderer export quality must be a finite number from 0 to 1.'
     )

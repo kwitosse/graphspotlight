@@ -3,10 +3,7 @@ import type { GraphId, InternalGraphId } from './types.js'
 export const GENERATED_EDGE_ID_PREFIX = '__edge:'
 
 export function isValidGraphId(value: unknown): value is GraphId {
-  return (
-    typeof value === 'string' ||
-    (typeof value === 'number' && Number.isFinite(value))
-  )
+  return typeof value === 'string' || Number.isFinite(value)
 }
 
 export function normalizeGraphId(id: GraphId): InternalGraphId {

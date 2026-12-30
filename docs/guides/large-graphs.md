@@ -145,10 +145,11 @@ differ, so use them to compare the layouts with each other.
   [group nodes](#start-with-an-overview) or [filter](./common-tasks.md#filter-nodes).
 - **More than 20,000 nodes with a direction.** Use the automatic layout and show
   the direction with arrows, or open one part at a time as a hierarchy.
-- **Trees.** `createTreeLayout` and `createRadialLayout` take up to 10,000 nodes,
-  or [20,000 when you raise their limit](../concepts/structural-layouts.md).
+- **Trees.** `createTreeLayout` and `createRadialLayout` take up to 10,000 nodes.
+  [Raise `maxNodes`](../concepts/structural-layouts.md) for more. They run in one
+  go: a tree with 20,000 nodes blocks the page for about 0.7 s, with 100,000 for 3 s.
 
-All of them except `createForceLayout` pause every few milliseconds, so the page
+All in the table except `createForceLayout` pause every few milliseconds, so the page
 keeps reacting. [`GraphLoading`](./explore.md#show-that-a-large-graph-is-on-its-way)
 shows that they run, and can offer a button for the faster automatic layout. Run
 `createForceLayout` in a worker, as shown next.

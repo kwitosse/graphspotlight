@@ -132,10 +132,7 @@ export function startScopedLayout<NodeData, EdgeData>(
             : []
       if (
         values.length === 0 ||
-        values.some(
-          (value) =>
-            typeof value !== 'number' || !Number.isFinite(value) || value < 0
-        )
+        values.some((value) => !Number.isFinite(value) || value < 0)
       )
         throw new TypeError('Node padding must be finite and nonnegative.')
     }

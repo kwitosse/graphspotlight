@@ -118,7 +118,7 @@ const NODE_SHAPE_OUTLINES: Readonly<Record<PolygonShape, readonly ScreenPoint[]>
 // NodeDecorations
 class NodeDecorations {
     readonly images: NodeImages;
-    constructor(invalidate: () => void, cache?: CanvasImageCache);
+    constructor(invalidate: () => void, cache?: CanvasImageCache, withoutCors?: boolean);
     paintAll(context: CanvasRenderingContext2D, snapshot: RenderSnapshot, nodes: readonly RenderNode[]): void;
     paint(context: CanvasRenderingContext2D, snapshot: RenderSnapshot, node: RenderNode, center: ScreenPoint, zoom: number, withBody?: boolean): void;
     missingImages(nodes: readonly RenderNode[]): GraphImageAssetFallback[];
@@ -743,7 +743,11 @@ interface MeasuredPath {
 
 // NodeImages
 class NodeImages {
-    constructor(invalidate: () => void, shared?: CanvasImageCache | undefined);
+    exporting: boolean;
+    constructor(invalidate: () => void, shared?: CanvasImageCache | undefined, withoutCors?: boolean | undefined);
+    ready(state: CanvasImageState | undefined): Extract<CanvasImageState, {
+        status: 'ready';
+    }> | undefined;
     beginFrame(): void;
     peek(url: string): CanvasImageState | undefined;
     request(url: string): void;
