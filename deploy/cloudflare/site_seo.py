@@ -124,6 +124,7 @@ PAGES = {
     "docs/getting-started/sveltekit.html",
     "docs/getting-started/vanilla.html",
     "docs/getting-started/vue.html",
+    "docs/getting-started/without-build.html",
     "docs/guides/agent-replay.html",
     "docs/guides/analytics.html",
     "docs/guides/common-tasks.html",

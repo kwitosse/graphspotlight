@@ -228,7 +228,7 @@ EXTERNAL = {
     BENCHMARKS: {REPOSITORY + path for path in (
         "/blob/main/benchmarks/library-comparison/results/2026-12-24-apple-m5.md",
         "/blob/main/benchmarks/sota/README.md",
-        "/blob/main/benchmarks/sota/results/2026-12-30-round-5-cloud.json",
+        "/blob/main/benchmarks/sota/results/2026-12-30-round-6-cloud.json",
         "/blob/main/benchmarks/sota/tasks/layout-libraries.mjs", "/issues")},
     "docs/migrations/gojs.html": {"https://gojs.net/latest/pricing"},
     MIGRATIONS: {REPOSITORY + "/tree/main/examples/migrations"},

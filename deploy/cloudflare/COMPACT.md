@@ -15,8 +15,8 @@ The operator-owned upstream filter must supply these additional inputs.
    `vanilla/THIRD_PARTY_NOTICES.txt` and `vanilla/third-party-modules.json` name
    every package of those pages. `compact.check_shared_notices` pins both files.
    After a dependency change, compare them with the bundles before changing the
-   pins. The profile also requires 270 module entries in all and a reviewed
-   171-file notice inventory.
+   pins. The profile also requires 277 module entries in all and a reviewed
+   174-file notice inventory.
 2. Before rebuilding filtered VitePress pages and search data, replace
    `docs/project-status.md` in the disposable copy with the bytes returned by
    `compact.public_status(original_bytes)`. This checks the reviewed introduction.
