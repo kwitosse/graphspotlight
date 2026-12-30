@@ -14,9 +14,10 @@ export function createShell(el: HTMLElement, toolbar: HTMLElement) {
   message.setAttribute('role', 'status')
   const legend = part('legend')
   const timeline = part('timeline')
+  const events = part('events')
   const table = part('table')
   stage.append(message)
-  root.append(toolbar, stage, timeline, legend, table)
+  root.append(toolbar, stage, timeline, events, legend, table)
   el.append(root)
-  return { root, stage, message, legend, timeline, table }
+  return { root, stage, message, legend, timeline, events, table }
 }

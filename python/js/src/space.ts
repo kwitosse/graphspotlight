@@ -13,7 +13,7 @@ import { renderKeys } from './keys'
 import type { GraphData, Model, NodeData, Space } from './model'
 import { createColorReader } from './scales'
 import { createShell } from './shell'
-import { detectMode, getColors, watchMode } from './theme'
+import { detectMode, getColors, watchMode, paintFrame } from './theme'
 import './widget.css'
 import './space.css'
 
@@ -101,6 +101,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     const colors = getColors(options.palette, mode)
     const color = createColorReader(colors)
     root.dataset.mode = mode
+    paintFrame(root, options.palette, colors)
     root.style.height = `${options.height}px`
     toolbar.update(graph, options)
     renderKeys(legend, options, colors)

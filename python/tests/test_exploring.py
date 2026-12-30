@@ -170,3 +170,25 @@ def test_pictures_only_go_where_python_said(tmp_path):
 def test_the_table_keeps_the_label_of_edges_as_a_column():
     view = Graph([{"source": "a", "target": "b", "cost": 3}], edge_label="cost", table=True)
     assert view._options["columns"]["edges"] == [{"label": "cost", "kind": "number"}]
+
+
+def test_events_and_patterns_choose_their_columns():
+    edges = [
+        {"source": "a", "target": "b", "date": "2026-03-01", "kind": "card"},
+        {"source": "b", "target": "c", "date": "2026-03-04", "kind": "cash"},
+    ]
+    nodes = [{"id": "a", "type": "shop"}, {"id": "b", "type": "bank"}, {"id": "c", "type": "bank"}]
+    view = Graph(edges, nodes, events="date", patterns=["type"])
+    columns = view._options["columns"]
+    (date,), patterns = view._options["events"], view._options["patterns"]
+    assert columns["edges"][date] == {"label": "date", "kind": "text"}
+    assert [columns["nodes"][index]["label"] for index in patterns["nodes"]] == ["type"]
+    assert patterns["chosen"] and patterns["edges"] == []
+    offered = Graph(edges, nodes, patterns=True)._options["patterns"]
+    assert not offered["chosen"] and offered["nodes"] and offered["edges"]
+    plain = Graph(edges, nodes)._options
+    assert plain["events"] is None and plain["patterns"] is None
+    with pytest.raises(ValueError, match="attribute of the edges"):
+        Graph(edges, [{"id": "a", "since": 2020}], events="since")
+    # A view that is still empty waits for its data.
+    assert Graph([], events="date")._options["events"] is None

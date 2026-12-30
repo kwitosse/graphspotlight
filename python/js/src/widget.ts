@@ -50,6 +50,7 @@ import {
   createColorReader,
   defined,
   RADIUS,
+  readDash,
   readRadius,
   readWidth
 } from './scales'
@@ -61,6 +62,7 @@ import {
   getColors,
   interactionStyles,
   mix,
+  paintFrame,
   renderTheme,
   watchMode
 } from './theme'
@@ -98,7 +100,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       updateHeight()
     }
   })
-  const { root, stage, message, legend, timeline, table } = createShell(
+  const { root, stage, message, legend, timeline, events, table } = createShell(
     el,
     toolbar.element
   )
@@ -390,7 +392,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   function paint(color: string | undefined) {
     if (!boxes) return { fill: color }
     // Boxes hold text. Only a tint of the palette is quiet enough for that.
-    const known = color && /^#[0-9a-f]{6}$/i.test(color) ? color : colors.other
+    const known = (color && toHex(color)) || colors.other
     return {
       fill: mix(known, colors.surface, colors.mode === 'dark' ? 0.28 : 0.14),
       stroke: known,
@@ -405,14 +407,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     color = createColorReader(colors)
     root.dataset.mode = mode
     updateHeight()
-    const { style } = root
-    for (const [name, value] of Object.entries({
-      surface: colors.surface,
-      ink: colors.text
-    }))
-      if (options.palette && options.palette !== 'default')
-        style.setProperty(`--gs-${name}`, value)
-      else style.removeProperty(`--gs-${name}`)
+    paintFrame(root, options.palette, colors)
     stage.setAttribute(
       'aria-label',
       `${options.title || 'Graph'}: ${graph.nodes.length} nodes and ${graph.edges.length} edges`
@@ -480,9 +475,14 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
               node: defined({
                 ...paint(fill),
                 shape: isPack ? 'circle' : data?.shape,
-                radius: circles?.get(key) ?? readRadius(data, hasSizes, radii)
+                radius:
+                  circles?.get(key) ??
+                  boxes?.diamonds.get(key) ??
+                  readRadius(data, hasSizes, radii)
               }),
-              ...(isPack && { label: { placement: 'inside' as const } })
+              ...(isPack && { label: { placement: 'inside' as const } }),
+              // Boxes draw their own names.
+              ...(boxes && { label: { visible: false } })
             }
           }
         }
@@ -499,6 +499,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
               edge: defined({
                 stroke: color(data?.color, edgeColor),
                 strokeWidth: width,
+                strokeDash: readDash(data),
                 // An arrowhead has to be wider than its line.
                 arrow: data?.layout?.partner
                   ? { end: false }
@@ -516,7 +517,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       ...theme,
       edge: {
         ...theme.edge,
-        ...(boxes
+        ...(boxes && options.layout === 'layers'
           ? {
               shape: /[LR]/.test(options.direction[0]!)
                 ? 'curve-horizontal'
@@ -628,6 +629,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       toolbar,
       legend,
       timeline,
+      events,
       table,
       select
     },
@@ -654,7 +656,6 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     graph.nodes.find((node) => node.id === id)?.label ||
     engine.viewSnapshot().nodes.find((node) => node.id === id)?.label ||
     String(id)
-  // Boxes draw the name themselves, so the nodes have no label.
   const itemLabel = (item: GraphListItem<NodeData, EdgeData>) => {
     if (item.type === 'node') return nameOf(item.node.id)
     const { edge } = item
@@ -736,6 +737,18 @@ interface Message {
   readonly id?: number
 }
 
+/** Names and short forms such as `#f96` as six digits. */
+function toHex(color: string): string | undefined {
+  if (/^#[0-9a-f]{6}$/i.test(color)) return color
+  hexContext ??= document.createElement('canvas').getContext('2d')
+  if (!hexContext) return undefined
+  hexContext.fillStyle = '#000001'
+  hexContext.fillStyle = color
+  const found = String(hexContext.fillStyle)
+  return /^#[0-9a-f]{6}$/.test(found) && found !== '#000001' ? found : undefined
+}
+let hexContext: CanvasRenderingContext2D | null | undefined
+
 const reducedMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -757,7 +770,9 @@ function currentPositions(engine: {
 }
 
 const getBoxes = (graph: GraphData, options: Options) =>
-  options.boxes && options.layout === 'layers' && !options.nodeStyle
+  options.boxes &&
+  (options.boxes === 'always' || options.layout === 'layers') &&
+  !options.nodeStyle
     ? measureBoxes(graph)
     : undefined
 
@@ -780,7 +795,7 @@ const isSameLayout = (a: Options, b: Options) =>
     [b.layout, b.direction, b.layoutOptions, cardless(b)]
   )
 /** Cards need more room than circles. */
-const cardless = ({ nodeStyle }: Options) => nodeStyle?.name
+const cardless = ({ nodeStyle, boxes }: Options) => nodeStyle?.name ?? boxes
 
 /** Whether a value that the layout reads changed for an item that stays. */
 function hasNewLayoutValues(before: GraphData, after: GraphData): boolean {
@@ -825,15 +840,20 @@ function toRawGraph(
     : layout === 'force'
       ? byWeight(nodes, edges, hasSizes)
       : nodes
-  const isBox = getBoxes({ nodes, edges }, options) !== undefined
+  const boxes = getBoxes({ nodes, edges }, options)
   return {
     nodes: ordered.map(({ id, label, position, ...data }) => {
       const at = position ?? positions[id]
       return {
         id,
-        ...(size && { attributes: boxAttributes(size) }),
-        // Boxes draw their own names.
-        ...(isBox ? {} : { label }),
+        ...(size && {
+          attributes: boxAttributes(
+            size,
+            boxes && data.shape,
+            boxes?.diamonds.get(id)
+          )
+        }),
+        label,
         data,
         ...(at ? { position: { x: at[0], y: at[1] } } : {})
       }

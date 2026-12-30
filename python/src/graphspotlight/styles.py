@@ -47,6 +47,11 @@ def _style(
 # Nodes as cards
 
 
+def box() -> Style:
+    """The name inside the node, as in a flowchart. Follows ``node_shape``."""
+    return _node("box")
+
+
 def card(*, subtitle: Any = None, symbol: Any = None, status: Any = None) -> Style:
     """Name, second line, a colored tile and a status.
 
@@ -214,7 +219,7 @@ def neon() -> Style:
 
 
 NODE_NAMES = (
-    "card metric_card field_card progress_card progress_ring activity_rings pie gauge bars "
+    "box card metric_card field_card progress_card progress_ring activity_rings pie gauge bars "
     "sparkline radar fill_level heat_tiles avatar pulse"
 ).split()
 EDGE_NAMES = "gradient flow comet tapered double road rail chevron wave progress neon".split()
