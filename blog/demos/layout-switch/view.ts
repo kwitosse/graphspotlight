@@ -5,6 +5,7 @@ import {
   createCircularLayout,
   createForceLayout,
   createGridLayout,
+  RadialLayout,
   createHierarchicalLayout,
   createRadialLayout
 } from '@graphspotlight/layouts'
@@ -19,6 +20,8 @@ import { colorMode } from '../../../examples/shared/product-appearance'
 export type LayoutName = 'hierarchy' | 'force' | 'rings' | 'circle' | 'grid'
 type Kind = 'source' | 'table' | 'model' | 'report'
 type Point = { readonly x: number; readonly y: number }
+/** A ring around the marked node, as an ellipse when it is stretched. */
+type Ring = { readonly center: Point; readonly rx: number; readonly ry: number }
 type Box = { x: number; y: number; w: number; h: number }
 
 export const kinds: Readonly<Record<Kind, readonly string[]>> = {
@@ -93,8 +96,7 @@ function createLayout(
 ): GraphLayout {
   if (name === 'hierarchy') return createHierarchicalLayout({ direction: 'LR' })
   if (name === 'force') return createForceLayout({ spacing: 'labels' })
-  if (name === 'rings')
-    return createRadialLayout({ rootId: marked, startAngle: Math.PI / 2 })
+  if (name === 'rings') return createRadialLayout({ rootId: marked })
   if (name === 'circle')
     return createCircularLayout({ startAngle: -Math.PI / 2 })
   return createGridLayout({ columns: wide ? 6 : 3 })
@@ -106,15 +108,18 @@ function createLayout(
  */
 function fit(
   result: LayoutResult,
+  layout: GraphLayout,
   name: LayoutName,
   width: number,
-  height: number
-): LayoutResult {
+  height: number,
+  turn: number
+): { readonly result: LayoutResult; readonly rings: readonly Ring[] } {
   // Directions mean nothing in a force layout, so turn it on a tall screen.
   const turned = name === 'force' && height > width
-  const points = result.positions.map(({ position }) =>
-    turned ? { x: position.y, y: position.x } : position
-  )
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  const rotate = ({ x, y }: Point): Point =>
+    turned ? { x: y, y: x } : { x: x * cos - y * sin, y: x * sin + y * cos }
+  const points = result.positions.map(({ position }) => rotate(position))
   const xs = points.map((point) => point.x)
   const ys = points.map((point) => point.y)
   const [left, right] = [Math.min(...xs), Math.max(...xs)]
@@ -122,16 +127,32 @@ function fit(
   const margin = name === 'circle' ? 78 : name === 'rings' ? 46 : 40
   let x = (width - 2 * margin) / Math.max(1, right - left)
   let y = (height - 84) / Math.max(1, bottom - top)
-  if (name !== 'hierarchy' && name !== 'grid') x = y = Math.min(x, y)
+  if (name === 'rings') {
+    // Rings stay recognizable when they are a little wider or higher.
+    const least = Math.min(x, y) * 1.3
+    x = Math.min(x, least)
+    y = Math.min(y, least)
+  } else if (name !== 'hierarchy' && name !== 'grid') x = y = Math.min(x, y)
+  const place = (point: Point): Point => ({
+    x: (point.x - (left + right) / 2) * x,
+    y: (point.y - (top + bottom) / 2) * y
+  })
+  const component =
+    layout instanceof RadialLayout
+      ? layout.getDiagnostics()?.components[0]
+      : undefined
+  const center = place(rotate(component?.center ?? { x: 0, y: 0 }))
   return {
-    positions: result.positions.map((entry, index) => ({
-      ...entry,
-      position: {
-        x: (points[index].x - (left + right) / 2) * x,
-        y: (points[index].y - (top + bottom) / 2) * y
-      }
-    })),
-    bounds: null
+    result: {
+      positions: result.positions.map((entry, index) => ({
+        ...entry,
+        position: place(points[index])
+      })),
+      bounds: null
+    },
+    rings: (component?.rings ?? []).flatMap(({ radius }) =>
+      radius > 0 ? [{ center, rx: radius * x, ry: radius * y }] : []
+    )
   }
 }
 
@@ -139,17 +160,23 @@ const overlap = (a: Box, b: Box): number =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 
-/** How much of the line from a to b runs through the box, in sampled pixels. */
+/** How many pixels of the line from a to b run through the box. */
 function lineInside(a: Point, b: Point, box: Box): number {
-  const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 4)
-  let inside = 0
-  for (let step = 0; step <= steps; step++) {
-    const x = a.x + ((b.x - a.x) * step) / steps
-    const y = a.y + ((b.y - a.y) * step) / steps
-    if (x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h)
-      inside += 4
+  let from = 0
+  let to = 1
+  for (const [start, way, low, size] of [
+    [a.x, b.x - a.x, box.x, box.w],
+    [a.y, b.y - a.y, box.y, box.h]
+  ]) {
+    if (way === 0) {
+      if (start < low || start > low + size) return 0
+      continue
+    }
+    const [one, other] = [(low - start) / way, (low + size - start) / way]
+    from = Math.max(from, Math.min(one, other))
+    to = Math.min(to, Math.max(one, other))
   }
-  return inside
+  return Math.max(0, to - from) * Math.hypot(b.x - a.x, b.y - a.y)
 }
 
 /** Pick a side for each name that stays clear of nodes, names and lines. */
@@ -159,7 +186,7 @@ function placeNames(
   height: number,
   marked: string,
   outward: boolean
-): AdditionalLabel[] {
+): { readonly labels: AdditionalLabel[]; readonly cost: number } {
   const fontSize = width < 600 ? 12 : 13
   const context = document.createElement('canvas').getContext('2d')!
   context.font = `700 ${fontSize}px ${fontFamily}`
@@ -177,7 +204,11 @@ function placeNames(
         { x: beside, y: 0 },
         { x: -beside, y: 0 },
         ...[1, -1].flatMap((sx) =>
-          [1, -1].map((sy) => ({ x: sx * (w / 2 + 5), y: sy * (level - 3) }))
+          [1, -1].flatMap((sy) => [
+            { x: sx * (w / 2 + 5), y: sy * (level - 3) },
+            { x: sx * (w / 4 + 3), y: sy * level },
+            { x: sx * beside, y: sy * (h / 2) }
+          ])
         )
       ]
       return [
@@ -207,34 +238,53 @@ function placeNames(
                   w: 2 * nodeRadius + 6,
                   h: 2 * nodeRadius + 6
                 })
+          // The name of the marked node covers what is behind it.
           for (const [source, target] of flows)
-            cost += 2 * lineInside(at.get(source)!, at.get(target)!, box)
+            cost +=
+              (outward ? 2 : name === marked ? 6 : 3) *
+              lineInside(at.get(source)!, at.get(target)!, box)
           return { center, box, cost }
         })
       ] as const
     })
   )
-  const chosen = new Map(
-    names.map((name) => [name, candidates.get(name)![0]] as const)
-  )
-  for (let pass = 0; pass < 8; pass++)
-    for (const name of names) {
-      const total = (item: { box: Box; cost: number }) => {
-        let cost = item.cost
-        for (const [other, { box }] of chosen)
-          if (other !== name) cost += 40 * overlap(item.box, box)
-        return cost
-      }
-      chosen.set(
-        name,
-        candidates
-          .get(name)!
-          .reduce((best, next) => (total(next) < total(best) ? next : best))
-      )
+  // Names push each other around, so try several starts and keep the best.
+  const attempts = [0, 1, 2, 3].map((start) => {
+    const chosen = new Map(
+      names.map((name) => [name, candidates.get(name)![start]] as const)
+    )
+    const total = (name: string, item: { box: Box; cost: number }) => {
+      let cost = item.cost
+      for (const [other, { box }] of chosen)
+        if (other !== name) cost += 40 * overlap(item.box, box)
+      return cost
     }
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = false
+      for (const name of names) {
+        let best = chosen.get(name)!
+        let least = total(name, best)
+        for (const next of candidates.get(name)!) {
+          // The others can only make it worse.
+          const cost = next.cost < least ? total(name, next) : Infinity
+          if (cost < least) [best, least, moved] = [next, cost, true]
+        }
+        chosen.set(name, best)
+      }
+      if (!moved) break
+    }
+    const cost = names.reduce(
+      (sum, name) => sum + total(name, chosen.get(name)!),
+      0
+    )
+    return { chosen, cost }
+  })
+  const { chosen, cost } = attempts.reduce((best, next) =>
+    next.cost < best.cost ? next : best
+  )
   // The usual place is below the node. Offsets are pixels from there.
   const usual = nodeRadius + 4 + fontSize * 0.6 + 1
-  return names.map((name) => {
+  const labels = names.map((name): AdditionalLabel => {
     const { center } = chosen.get(name)!
     return {
       id: `name:${name}`,
@@ -249,6 +299,7 @@ function placeNames(
       screenOffset: { x: center.x, y: center.y - usual }
     }
   })
+  return { labels, cost }
 }
 
 /** Colors of a page that shows the graph on its own ground. */
@@ -260,11 +311,29 @@ export interface ViewColors {
 
 export function createView(container: HTMLElement, colors?: ViewColors) {
   const atlas = createAtlasTheme(colorMode(root))
+  const renderer = new CanvasGraphRenderer({
+    labels: { mode: 'all', nodeGap: 4, haloWidth: 3 }
+  })
+  let rings: readonly Ring[] = []
+  const ringLayer = renderer.addLayer({
+    id: 'rings',
+    type: 'canvas',
+    order: 'background',
+    draw(context, { worldToScreen }) {
+      context.strokeStyle = atlas.theme.edge?.stroke ?? '#64748b'
+      context.globalAlpha = 0.28
+      context.lineWidth = 1
+      for (const { center, rx, ry } of rings) {
+        const { x, y } = worldToScreen(center)
+        context.beginPath()
+        context.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI)
+        context.stroke()
+      }
+    }
+  })
   const engine = createGraphEngine({
     graph: toGraph(),
-    renderer: new CanvasGraphRenderer({
-      labels: { mode: 'all', nodeGap: 4, haloWidth: 3 }
-    }),
+    renderer,
     theme: {
       ...atlas.theme,
       ...(colors && { backgroundColor: colors.paper }),
@@ -303,8 +372,30 @@ export function createView(container: HTMLElement, colors?: ViewColors) {
     const { width, height } = engine.getViewport()
     if (width === 0 || height === 0) return
     const layout = createLayout(name, marked, width > 600)
-    const result = fit(await layout.run(input), name, width, height)
+    const arranged = await layout.run(input)
     if (id !== run) return
+    // Rings mean the same in every direction. Take the one with most room for
+    // the names.
+    const turns = name === 'rings' ? 24 : 1
+    const pictures = Array.from({ length: turns }, (_, step) => {
+      const turn = (step / turns) * 2 * Math.PI
+      const picture = fit(arranged, layout, name, width, height, turn)
+      const at = new Map(
+        picture.result.positions.map(({ id, position }) => [
+          String(id),
+          position
+        ])
+      )
+      const outward = name === 'circle'
+      return { ...picture, ...placeNames(at, width, height, marked, outward) }
+    })
+    const {
+      result,
+      labels,
+      rings: nextRings
+    } = pictures.reduce((best, next) => (next.cost < best.cost ? next : best))
+    // The nodes arrive first, then the rings that they are on.
+    ringLayer.disable()
     engine.setViewport({ center: { x: 0, y: 0 }, zoom: 1 })
     engine.setInteractionState({
       selectedNodeIds: [marked],
@@ -312,18 +403,11 @@ export function createView(container: HTMLElement, colors?: ViewColors) {
         .filter((flow) => flow.includes(marked))
         .map(([source, target]) => `${source}->${target}`)
     })
-    engine.setAdditionalLabels(
-      placeNames(
-        new Map(
-          result.positions.map((entry) => [String(entry.id), entry.position])
-        ),
-        width,
-        height,
-        marked,
-        name === 'circle'
-      )
-    )
+    engine.setAdditionalLabels(labels)
     await engine.animateLayoutResult(result, { durationMs }).finished
+    if (id !== run) return
+    rings = nextRings
+    ringLayer.enable()
   }
 
   engine.onLifecycle('render:after', ({ reasons }) => {
