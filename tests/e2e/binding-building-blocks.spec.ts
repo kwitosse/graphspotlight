@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { pictureSettled } from './support/paint.js'
+
 for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} groups, controls, minimap and tree`, async ({ page }) => {
     const errors: string[] = []
@@ -656,49 +658,14 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await page.keyboard.press('Space')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Space')
-    // The nodes and the camera still move, and that closes an open menu.
+    // The nodes and the camera still move. That closes an open menu, and Enter
+    // then reaches the graph and changes the selection.
+    await pictureSettled(graph.locator('canvas').first())
     const group = page.getByRole('menuitem', { name: 'Group 2 selected' })
     const name = graph.getByRole('textbox', { name: 'Group name' })
-    const log: string[] = []
-    const dump = async (at: string) =>
-      log.push(
-        `${at} ${Date.now() % 100000} ` +
-          (await page.evaluate(() => {
-            const g = document.querySelector('[aria-label="Halls"]')!
-            const l = g.querySelector('[role=listbox]')!
-            const { activeElement: a } = document
-            return JSON.stringify([
-              [...l.querySelectorAll('[aria-selected=true]')].map(
-                (e) => e.textContent
-              ),
-              a?.ariaLabel ?? a?.outerHTML.slice(0, 80),
-              [...document.querySelectorAll('[role=menuitem]')].map(
-                (e) => e.textContent
-              ),
-              [...g.querySelectorAll('button')].map(
-                (b) => b.ariaLabel ?? b.textContent
-              ),
-              g.querySelector('input')?.outerHTML.slice(0, 120)
-            ])
-          }))
-      )
-    await dump('keys')
-    await expect(async () => {
-      await dump('try')
-      // In a slow browser, the field appears after the first attempt has ended.
-      if (!(await name.isVisible())) {
-        await page.keyboard.press('Shift+F10')
-        await dump('menu')
-        await group.press('Enter', { timeout: 500 })
-      }
-      await expect(name).toBeFocused({ timeout: 500 })
-    })
-      .toPass({ timeout: 12_000 })
-      .catch((error: unknown) => {
-        throw new Error(`DUMP\n${log.slice(0, 14).join('\n')}`, {
-          cause: error
-        })
-      })
+    await page.keyboard.press('Shift+F10')
+    await group.press('Enter')
+    await expect(name).toBeFocused()
     await name.fill('Old')
     await name.press('Enter')
     await expect(boxes).toHaveCount(1)
