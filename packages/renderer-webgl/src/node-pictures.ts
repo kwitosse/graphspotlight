@@ -697,12 +697,17 @@ export class NodePictures implements ScenePictures {
     return picture
   }
 
-  /** Returns false if there is no room for one of them, not even for loading. */
+  /**
+   * Returns false if there is no room for one of them, not even for loading, or
+   * if the browser does not let the GPU have it.
+   */
   private requestImages(pictures: readonly Picture[]): boolean {
     for (const { content } of pictures) {
       if (content.url === null) continue
       this.images.request(content.url)
-      if (!this.images.peek(content.url)) return false
+      const state = this.images.peek(content.url)
+      if (!state || (state.status === 'ready' && !state.exportReady))
+        return false
     }
     return true
   }

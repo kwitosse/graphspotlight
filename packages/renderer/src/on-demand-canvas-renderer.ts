@@ -518,6 +518,7 @@ export class OnDemandCanvasGraphRenderer<
           context.clip()
         }
         let painted: ReturnType<typeof this.paintSnapshot>
+        this.decorations.images.exporting = true
         try {
           painted = this.paintSnapshot(context, plan.snapshot, {
             ratio: config.pixelRatio,
@@ -530,6 +531,7 @@ export class OnDemandCanvasGraphRenderer<
             metrics
           })
         } finally {
+          this.decorations.images.exporting = false
           context.restore()
         }
         fallbacks = painted.fallbacks
@@ -643,6 +645,7 @@ export class OnDemandCanvasGraphRenderer<
     let largestPicture = 0
     let lastDensity = 0
     let failure: unknown
+    this.decorations.images.exporting = true
     try {
       const info = this.layers.exportInfo()
       const layerIds = new Set(exportedLayerIds(info, config))
@@ -785,6 +788,7 @@ export class OnDemandCanvasGraphRenderer<
       }
       throw failure
     } finally {
+      this.decorations.images.exporting = false
       metrics.clear()
       this.cachedScene = previousScene
       releaseScratchCanvas(scratch)

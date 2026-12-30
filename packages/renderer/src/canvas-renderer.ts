@@ -344,7 +344,8 @@ export class SlimCanvasGraphRenderer<
   ) {
     this.decorations = new NodeDecorations(
       () => this.invalidateLayers(),
-      options.images
+      options.images,
+      options.imagesWithoutCors
     )
     this.pixelRatio = options.pixelRatio
     this.labelOptions = resolveLabelOptions(options.labels)
@@ -2468,6 +2469,14 @@ export interface SlimCanvasGraphRendererOptions<
    * dispose of it. Omitted: the renderer keeps up to 1,000 images.
    */
   readonly images?: CanvasImageCache
+  /**
+   * Also show node images from servers that do not let other websites read them
+   * (CORS), such as an internal server with photos. A PNG, SVG or PDF leaves
+   * these images out and lists them in `assetFallbacks`. A video cannot be
+   * recorded with them. Default false. With your own `images`, set
+   * `withoutCors` there instead.
+   */
+  readonly imagesWithoutCors?: boolean
 }
 
 export interface AutomaticLabelOptions

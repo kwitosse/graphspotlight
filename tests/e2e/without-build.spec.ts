@@ -1,31 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { readFile } from 'node:fs/promises'
-import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
-
-const read = (path: string) =>
-  readFile(new URL(`../../${path}`, import.meta.url), 'utf8')
-
-const servers: Server[] = []
-/** A server on its own address, as a CDN is. */
-async function serve(
-  files: Record<string, string>,
-  headers: Record<string, string> = {}
-): Promise<string> {
-  const server = createServer((request, response) => {
-    const body = files[request.url ?? '']
-    response.writeHead(body === undefined ? 404 : 200, {
-      'content-type': request.url?.endsWith('.js')
-        ? 'text/javascript'
-        : 'text/html',
-      ...headers
-    })
-    response.end(body)
-  })
-  servers.push(server)
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-}
+import { closeServers, read, serve } from './support/servers'
 
 const cdn = async () =>
   `${await serve(
@@ -59,9 +33,7 @@ const workerPage = (library: string) => `<!doctype html>
   document.querySelector('#result').textContent = results.join(' | ')
 </script>`
 
-test.afterEach(() => {
-  for (const server of servers.splice(0)) server.close()
-})
+test.afterEach(closeServers)
 
 test('the page from the guide draws a graph and selects a node', async ({
   page

@@ -751,8 +751,8 @@ class SvgNodeDecorations implements DecorationTarget {
     const { style } = node
     const url = nodeImageUrl(style)
     if (url === null) return false
-    const state = this.images.peek(url)
-    if (state?.status !== 'ready') {
+    const state = this.images.ready(this.images.peek(url))
+    if (!state) {
       this.report(node.id, false)
       return false
     }

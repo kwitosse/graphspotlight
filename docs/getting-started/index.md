@@ -28,6 +28,9 @@ or [Angular](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/exa
 For an app with server rendering, start with the guide for [Next.js](./nextjs.md),
 [Nuxt](./nuxt.md), [SvelteKit](./sveltekit.md) or [Astro](./astro.md).
 
+For one HTML file, CodePen or a page from Django or Rails, use the graph
+[without a build step](./without-build.md).
+
 For a notebook, install the [Python package](./python.md) with `pip`.
 
 ## Install the packages
