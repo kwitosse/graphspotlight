@@ -421,6 +421,9 @@ In Angular:
 - `<GraphHistory />` and `<graphspotlight-history />` go back and forward through what a
   person did. They have `back()`, `forward()`, `goTo()`, `clear()`, `getState()` and
   `setState()`.
+- `<GraphSavedViews />` and `<graphspotlight-saved-views />` save how the graph looks under
+  a name and open it again. `onviewsChange` and `(viewsChange)` report the views, so that
+  you can store them. They have `save()`, `open()`, `getViews()` and `setViews()`.
 - `<GraphTable {engine} />` and `<graphspotlight-table [engine]="engine" />` show nodes
   and edges in a table next to the graph. The engine comes from `onready` and `(ready)`.
 - `<GraphChanges before={earlier} />` and `<graphspotlight-changes [before]="earlier" />`
@@ -443,6 +446,9 @@ In Angular:
   `(pinnedChange)`.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
+- `<GraphMergedEdges>` in Svelte and `<graphspotlight-merged-edges>` in Angular draw many
+  edges between the same two nodes as one line that opens on a double click. See
+  [merge parallel edges](../guides/explore.md#merge-parallel-edges).
 - `<GraphToolbar>` in Svelte and `<graphspotlight-toolbar>` in Angular show buttons at
   everything that is selected, with the same entries as the context menu.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own
