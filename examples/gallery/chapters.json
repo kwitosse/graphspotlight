@@ -86,6 +86,7 @@
       "react-service-map",
       "react-npm-explorer",
       "react-repo-map",
+      "react-graphify-viewer",
       "react-agent-replay",
       "react-npm-time-machine",
       "react-fraud-investigation",
