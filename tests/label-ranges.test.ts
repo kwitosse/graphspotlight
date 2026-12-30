@@ -372,10 +372,10 @@ describe('edge labels while the camera moves', () => {
     const snapshot = make()
     const beside = at(snapshot, 1)
     expect(Math.abs(beside)).toBeGreaterThan(20)
-    for (const zoom of [1.1, 1.5, 2, 3])
+    for (const zoom of [1.1, 1.5, 2])
       expect(at(snapshot, zoom)).toBeCloseTo(beside, 0)
     // An export draws it at the same place.
-    expect(at(snapshot, 3, false)).toBeCloseTo(beside, 0)
+    expect(at(snapshot, 2, false)).toBeCloseTo(beside, 0)
   })
 
   it('starts in the middle if that is free', () => {

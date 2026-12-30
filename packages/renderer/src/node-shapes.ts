@@ -128,6 +128,10 @@ export function nodeExtent(
 
 /** Smallest width of a node on screen in CSS pixels, unless its style says so. */
 export const DEFAULT_MIN_NODE_SIZE = 4
+/** Plain nodes grow up to this zoom, unless their style says so. */
+const DEFAULT_LARGEST_ZOOM = 2
+/** Smaller nodes are not meant in pixels, so their zoom says nothing. */
+const SMALLEST_PIXEL_SIZE = 2
 /** From this many CSS pixels on, a node has its complete outline. */
 export const FULL_OUTLINE_SIZE = 6
 
@@ -140,26 +144,35 @@ export function nodeZoom(
   node: Pick<RenderNode, 'boundary' | 'style' | 'radius' | 'size'>,
   zoom: number
 ): number {
-  const { x, y } = nodeExtent(node)
-  const size = 2 * Math.max(x, y)
+  const size = bodySize(node)
   if (!(size > 0)) return zoom
   const smallest = node.style.minSize ?? DEFAULT_MIN_NODE_SIZE
   if (size * zoom < smallest) return smallest / size
-  const largest = largestNodeSize(node)
+  const largest = largestNodeSize(node, size)
   return size * zoom > largest ? Math.max(largest, smallest) / size : zoom
 }
 
 /**
  * Largest width of a node on screen in CSS pixels, or endless. A node with a
- * size of its own has content that grows with the zoom, so it has no limit.
+ * size of its own or a picture has content that people zoom in to see.
  */
-export function largestNodeSize({
-  boundary,
-  style
-}: Pick<RenderNode, 'boundary' | 'style'>): number {
-  return style.maxSize !== undefined && boundary !== 'rectangle'
-    ? style.maxSize
+export function largestNodeSize(
+  node: Pick<RenderNode, 'boundary' | 'style' | 'radius' | 'size'>,
+  size = bodySize(node)
+): number {
+  const { maxSize, image = 'none' } = node.style
+  if (node.boundary === 'rectangle') return Infinity
+  if (maxSize !== undefined) return maxSize || Infinity
+  return image === 'none' && size >= SMALLEST_PIXEL_SIZE
+    ? size * DEFAULT_LARGEST_ZOOM
     : Infinity
+}
+
+function bodySize(
+  node: Pick<RenderNode, 'boundary' | 'style' | 'radius' | 'size'>
+): number {
+  const { x, y } = nodeExtent(node)
+  return 2 * Math.max(x, y)
 }
 
 /**
@@ -170,7 +183,6 @@ export function drawnNode<Node extends RenderNode>(
   node: Node,
   zoom: number
 ): Node {
-  if (node.style.maxSize === undefined) return node
   const share = nodeZoom(node, zoom) / zoom
   return share < 1
     ? {

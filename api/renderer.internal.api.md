@@ -451,7 +451,7 @@ function itemLabels(item: GraphItemRef, labels: readonly PositionedRenderLabel[]
 function largeGraphTools(): LargeGraphTools | undefined;
 
 // largestNodeSize
-function largestNodeSize({ boundary, style }: Pick<RenderNode, 'boundary' | 'style'>): number;
+function largestNodeSize(node: Pick<RenderNode, 'boundary' | 'radius' | 'size' | 'style'>, size?: number): number;
 
 // largestSizeZoom
 function largestSizeZoom(node: RenderNode | undefined): number;

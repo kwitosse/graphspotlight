@@ -35,7 +35,7 @@ function node(shape: BuiltInNodeShape, id = 'a', x = 0): RenderNode {
     size: { width: 40, height: 40 },
     attributes: {},
     needsLayout: false,
-    style: { ...DEFAULT_RENDER_THEME.node, shape }
+    style: { ...DEFAULT_RENDER_THEME.node, shape, maxSize: 0 }
   }
 }
 function snapshot(

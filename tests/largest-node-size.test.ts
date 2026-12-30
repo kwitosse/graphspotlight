@@ -13,6 +13,7 @@ import {
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import { largestNodeSize } from '@graphspotlight/renderer/internal'
 
 const WIDTH = 900
 const HEIGHT = 600
@@ -112,6 +113,44 @@ describe('the largest size of nodes', () => {
       snapshotOf(pair({ maxSize: 10, minSize: 30 }), 4)
     )
     expect(node).toBeCloseTo(15)
+  })
+
+  it.each([
+    [{}, 2, 20],
+    [{}, 6, 20],
+    [{ icon: 'server' }, 6, 20],
+    // Still limited, but by the smallest size.
+    [{ minSize: 60 }, 6, 30],
+    [{ maxSize: 0 }, 6, 60],
+    [{ image: '/face.png' }, 6, 60],
+    [{ image: 'none' }, 6, 20],
+    // In a graph with a much smaller unit, a pixel says nothing.
+    [{ radius: 0.5 }, 60, 30]
+  ])(
+    'is twice the size of plain nodes: %j at zoom %s',
+    (style, zoom, radius) => {
+      const [node] = resolveBodies(snapshotOf(pair(style), zoom))
+      expect(node).toBeCloseTo(radius)
+    }
+  )
+
+  it('does not hold back closed groups', () => {
+    const { graph } = pair({})
+    const snapshot = snapshotOf(
+      {
+        graph: {
+          nodes: [...graph.nodes, { id: 'c', position: { x: 0, y: 90 } }],
+          edges: graph.edges
+        },
+        viewGroups: {
+          groups: [{ id: 'g', label: 'Group', nodeIds: ['a', 'c'] }],
+          collapsedGroupIds: ['g']
+        }
+      },
+      6
+    )
+    const group = snapshot.nodes.find(({ id }) => id !== 'b')!
+    expect(largestNodeSize(group)).toBe(Infinity)
   })
 
   it('does not hold back nodes with a size of their own', () => {

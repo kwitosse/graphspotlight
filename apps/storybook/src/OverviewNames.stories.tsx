@@ -155,9 +155,9 @@ export const CrowdedNodes = {
       <Chrome>
         <h1>Zoom into a crowd of nodes</h1>
         <p>
-          With a largest size, nodes stop growing at some point. Zooming in then
-          only adds space, so nodes that cover each other come apart. The survey
-          is invented.
+          Nodes stop growing at twice their size, or at a size that you set.
+          Zooming in further only adds space, so nodes that cover each other
+          come apart. The survey is invented.
         </p>
         <div className="catalog-controls">
           <label>
@@ -166,9 +166,7 @@ export const CrowdedNodes = {
               checked={limited}
               onChange={(event) => {
                 setLimited(event.currentTarget.checked)
-                demo.current?.limit(
-                  event.currentTarget.checked ? 24 : undefined
-                )
+                demo.current?.limit(event.currentTarget.checked ? 24 : 0)
               }}
             />{' '}
             At most 24 px
