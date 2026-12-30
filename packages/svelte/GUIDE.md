@@ -27,7 +27,8 @@ Sections, to search for when the file is too long to read at once: Before you wr
 - Set `graphUpdatePolicy="preserve"` when data is added later.
   Without it, a new `graph` object arranges and frames everything
   again.
-  Add `makeRoom` to let nearby nodes move aside for new ones.
+  Add `makeRoom` to let nearby nodes move aside for new ones, and for cards
+  that open. Do not run the layout again for an open card.
 - To keep nodes in place through new layouts and data, use `pinOnDrag` or
   `pinnedNodeIds` with `onPinnedNodesChange`. Do not store and set positions
   yourself. Vue has `v-model:pinned-node-ids`, Angular `[(pinnedNodeIds)]`.
@@ -1157,6 +1158,9 @@ const renderNode: GraphNodeRender<Service> = ({ label, data, selected }) => (
   updates in place and nothing moves.
 - The layout knows the size of the cards, and the camera frames them. You need no
   `rendererFactory`, layer, size or `fitToViewOnLayout`.
+- For cards that open to show more, set `makeRoom`. The other nodes then move aside, and
+  back when the card closes. See
+  [make room for open cards](https://graphspotlight.dev/docs/concepts/react.html#make-room-for-open-cards).
 - A closed group stays a drawn node. An exported image, SVG
   or PDF shows a box with the name of the node in place of each card.
 - To lead lines to single rows, such as the columns of a table, wrap each row in

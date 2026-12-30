@@ -30,12 +30,12 @@ export interface AsideLine {
 }
 
 /** Two boxes may come this close before one of them has to move. */
-const TIGHT_GAP = 2
+export const TIGHT_GAP = 2
 /** Room that a node keeps after it moved. */
-const CLEAR_GAP = 16
+export const CLEAR_GAP = 16
 const ROUNDING = 1e-6
 
-interface Box {
+export interface Box {
   left: number
   right: number
   top: number
@@ -142,7 +142,7 @@ export function partsOf(
   return parts
 }
 
-function surround(
+export function surround(
   members: readonly AsideNode[],
   group: AsideGroup | undefined
 ): Box {
@@ -169,7 +169,7 @@ function surround(
   }
 }
 
-function overlaps(a: Box, b: Box, gap: number): boolean {
+export function overlaps(a: Box, b: Box, gap: number): boolean {
   return (
     a.left < b.right + gap - ROUNDING &&
     a.right > b.left - gap + ROUNDING &&

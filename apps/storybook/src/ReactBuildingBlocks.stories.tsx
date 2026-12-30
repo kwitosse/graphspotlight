@@ -114,6 +114,8 @@ import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
 import pinsSource from './recipes/graph-pins?raw'
+import { BakeryMorning } from './recipes/growing-cards'
+import growingCardsSource from './recipes/growing-cards?raw'
 import { mountWalk } from './recipes/engine-pins'
 import enginePinsSource from './recipes/engine-pins?raw'
 import { ShortFilm } from './recipes/graph-reroute'
@@ -1531,6 +1533,22 @@ export const Pins = {
       <h2>Mark pinned cards</h2>
       <PinnedCards />
       <Source source={pinsSource} />
+    </Chrome>
+  )
+}
+
+export const GrowingCards = {
+  name: 'Make room for open cards',
+  render: () => (
+    <Chrome>
+      <h1>Make room for open cards</h1>
+      <p>
+        Open a card. The layers below move down together, as far as needed, and
+        the part that you clicked stays under the pointer. Close it, and
+        everything goes back. The morning is invented.
+      </p>
+      <BakeryMorning />
+      <Source source={growingCardsSource} />
     </Chrome>
   )
 }

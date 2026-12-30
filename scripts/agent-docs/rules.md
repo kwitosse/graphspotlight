@@ -19,7 +19,8 @@
 - Set `graphUpdatePolicy="preserve"` when data is added later.
   Without it, a new `graph` object arranges and frames everything
   again.
-  Add `makeRoom` to let nearby nodes move aside for new ones.
+  Add `makeRoom` to let nearby nodes move aside for new ones, and for cards
+  that open. Do not run the layout again for an open card.
 
 <!-- The skill holds the rules up to here. -->
 
