@@ -24,7 +24,13 @@ import {
   type GraphTimelineOptions,
   type GraphTimelineTexts
 } from '@graphspotlight/engine'
-import { missingLayersError } from '@graphspotlight/engine/internal'
+import {
+  missingLayersError,
+  PANEL_BOTTOM,
+  PANEL_MAX_HEIGHT,
+  PANEL_TOP,
+  placePanel
+} from '@graphspotlight/engine/internal'
 import {
   createMinimapPlugin,
   type MinimapAppearance,
@@ -45,11 +51,8 @@ function panelStyle(position: GraphPanelPosition): StyleValue {
   ]
   return {
     position: 'absolute',
-    // A timeline at the bottom of the graph moves the panels up.
-    [vertical]:
-      vertical === 'top'
-        ? '12px'
-        : 'calc(12px + var(--graphspotlight-bottom, 0px))',
+    // A timeline and other panels in the same corner move it further in.
+    [vertical]: vertical === 'top' ? PANEL_TOP : PANEL_BOTTOM,
     [horizontal]: '12px',
     // Above the layers of the renderer.
     zIndex: 100
@@ -70,6 +73,7 @@ function useEngine(props: { readonly view?: GraphExpose | null }) {
 
 /**
  * Places your own content in a corner, inside `Graph` and above the drawing.
+ * Panels in the same corner stand below each other.
  *
  * @experimental
  */
@@ -83,8 +87,28 @@ export const GraphPanel = /* @__PURE__ */ defineComponent({
     }
   },
   setup(props, { slots }) {
+    const element = shallowRef<HTMLElement | null>(null)
+    const engine = useEngine({})
+    watch(
+      [element, () => props.position, engine] as const,
+      ([panel, position, current], _previous, onCleanup) => {
+        if (panel)
+          onCleanup(
+            placePanel(
+              panel,
+              () => (position.startsWith('top') ? 'top' : 'bottom'),
+              current
+            )
+          )
+      },
+      { flush: 'post' }
+    )
     return () =>
-      h('div', { style: panelStyle(props.position) }, slots.default?.())
+      h(
+        'div',
+        { ref: element, style: panelStyle(props.position) },
+        slots.default?.()
+      )
   }
 })
 
@@ -307,7 +331,7 @@ export const GraphLegend = /* @__PURE__ */ defineComponent({
             props.view === undefined
               ? [
                   panelStyle(props.position),
-                  { display: 'flex', maxHeight: 'calc(100% - 24px)' }
+                  { display: 'flex', maxHeight: PANEL_MAX_HEIGHT }
                 ]
               : undefined
         },

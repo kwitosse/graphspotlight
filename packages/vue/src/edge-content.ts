@@ -93,7 +93,7 @@ export const GraphEdgeContent = /* @__PURE__ */ defineComponent({
     /** No content below this zoom. Defaults to 0.3, and to 0 with `fixedSize`. */
     minZoom: { type: Number }
   },
-  slots: Object as SlotsType<{ default?: { edge: Edge } }>,
+  slots: Object as SlotsType<{ default: { edge: Edge } }>,
   setup(props, { slots }) {
     const entries = shallowRef<readonly EdgeContentEntry[]>([])
     const contents = createEdgeContentHost((next) => {
@@ -145,7 +145,7 @@ export const GraphEdgeLine = /* @__PURE__ */ defineComponent({
     /** Ordinary lines below this zoom. Defaults to 0.3. */
     minZoom: { type: Number }
   },
-  slots: Object as SlotsType<{ default?: { edge: Line } }>,
+  slots: Object as SlotsType<{ default: { edge: Line } }>,
   setup(props, { slots }) {
     const entries = shallowRef<readonly EdgeContentEntry[]>([])
     const lines = createEdgeLineHost((next) => {

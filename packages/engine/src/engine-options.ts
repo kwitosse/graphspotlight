@@ -44,8 +44,8 @@ export type GraphEngineLayout<
 > = GraphLayout<NodeData, EdgeData>
 
 /**
- * Fit options for Engine framing. `extent: 'positions'` (default, unchanged)
- * frames node centers only; `'rendered'` frames what is drawn: node bodies
+ * Fit options for Engine framing. With options, `extent: 'positions'` is the default
+ * and frames node centers only; `'rendered'` frames what is drawn: node bodies
  * at their resolved size plus node labels below them, so start views never
  * cut off edge nodes or their labels.
  */

@@ -69,8 +69,8 @@ const nodeCount = useGraphSelector(
 
 The graph fills its parent when the parent has a height. A height on `Graph`
 itself wins. `extent: 'rendered'` also makes room for the labels and the full size of
-the nodes. The plain `fit-to-view-on-layout` attribute fits only the node
-centers, so outer nodes can be cut off.
+the nodes. `fit-to-view-on-layout` without a value does the same. With options but no
+`extent`, only the node centers are fitted, so outer nodes can be cut off.
 
 Without a `layout`, nodes that have no positions are arranged with a force
 layout. Pass `:layout="null"` to place them yourself.
