@@ -13,6 +13,7 @@ import {
   createGridLayout,
   createHierarchicalLayout,
   createTidyLayout,
+  type GraphLayout,
   type LayoutResult,
   type TidyLayout,
   type TidyLayoutOptions,
@@ -130,6 +131,49 @@ describe('createTidyLayout', () => {
     })
     expect(result).toEqual(plain)
     expect(tidy.report!.crossingsAfter).toBe(tidy.report!.crossingsBefore)
+  })
+
+  it('ends when the layout undoes every gain in the next step', async () => {
+    const snapshot = createGraphStore({
+      nodes: ['a', 'b', 'c', 'd'].map((id) => ({ id })),
+      edges: [
+        { id: 'ad', source: 'a', target: 'd' },
+        { id: 'bc', source: 'b', target: 'c' }
+      ]
+    }).snapshot()
+    // It only avoids the crossing while a node has no place yet.
+    const forgetful: GraphLayout = {
+      name: 'forgetful',
+      capabilities: { previousPositions: true },
+      run: ({ nodes }, context) => {
+        const isKnown = context?.previousPositions?.length === nodes.length
+        const xs = isKnown ? [0, 100, 0, 100] : [0, 100, 100, 0]
+        return {
+          positions: nodes.map(({ id, key }, index) => ({
+            id,
+            key,
+            position: { x: xs[index]!, y: index < 2 ? 0 : 100 }
+          })),
+          bounds: {
+            minX: 0,
+            minY: 0,
+            maxX: 100,
+            maxY: 100,
+            width: 100,
+            height: 100
+          }
+        }
+      }
+    }
+    const tidy = createTidyLayout(forgetful, { maxMove: 2 })
+    await tidy.run(snapshot, {
+      previousPositions: snapshot.nodes.map(({ id, key }) => ({
+        id,
+        key,
+        position: { x: 0, y: 0 }
+      }))
+    })
+    expect(tidy.report).toEqual({ crossingsBefore: 1, crossingsAfter: 1 })
   })
 
   it('needs a layout that follows the picture before, and sensible limits', () => {
