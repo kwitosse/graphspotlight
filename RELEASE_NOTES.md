@@ -30,7 +30,8 @@ different after the update:
   when people zoom in, so crowded places pull apart. Cards, nodes with a picture or a size
   of their own and closed groups keep growing, and nothing changes up to a zoom of 2. This
   also holds for exports with a `scale` over 2. Pass `maxSize: 0` in the node style of the
-  theme for the old behavior.
+  theme for the old behavior. In WebGL, each step of a zoom beyond 2 takes up to a
+  quarter more computing time.
 - More than five edges between the same two nodes stay closer together.
 - The number on a closed group or branch moves to the other side of its node or gets
   smaller where it would cover a name.
