@@ -17,7 +17,7 @@ import {
 } from '@graphspotlight/engine'
 
 import { graphHosts, injectGraphEngine } from './host.js'
-import type { GraphPanelPosition } from './panel.js'
+import { stackHost, type GraphPanelPosition } from './panel.js'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Lets `nodeValue` name the type of your data.
 type LegendOptions = GraphLegendOptions<any, any>
@@ -38,9 +38,9 @@ type LegendOptions = GraphLegendOptions<any, any>
   // A long legend scrolls inside the graph.
   styles: [
     ':host { display: block; }',
-    ':host([data-position]) { display: flex; position: absolute; z-index: 100; max-height: calc(100% - 24px); }',
-    ":host([data-position^='top']) { top: 12px; }",
-    ":host([data-position^='bottom']) { bottom: calc(12px + var(--graphspotlight-bottom, 0px)); }",
+    ':host([data-position]) { display: flex; position: absolute; z-index: 100; max-height: calc(100% - 24px - var(--graphspotlight-taken, 0px)); }',
+    ":host([data-position^='top']) { top: calc(12px + var(--graphspotlight-shift, 0px)); }",
+    ":host([data-position^='bottom']) { bottom: calc(12px + var(--graphspotlight-bottom, 0px) + var(--graphspotlight-shift, 0px)); }",
     ":host([data-position$='left']) { left: 12px; }",
     ":host([data-position$='right']) { right: 12px; }"
   ],
@@ -70,6 +70,7 @@ export class GraphLegendComponent {
   private readonly handle = signal<GraphLegendHandle | null>(null)
 
   constructor() {
+    stackHost(this.position)
     // The legend calls functions of the app. What they read is not a
     // dependency of these effects.
     effect((onCleanup) => {

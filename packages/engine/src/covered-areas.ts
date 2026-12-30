@@ -10,6 +10,7 @@ import {
 import type { GraphEngineFitOptions } from './engine-options.js'
 import type { EngineState } from './engine-state.js'
 import type { GraphEngine } from './graph-engine.js'
+import { arrangePanelsAround, stackPanel } from './panel-stack.js'
 
 /** An area in CSS pixels from the top left corner of the graph. */
 interface Area {
@@ -23,6 +24,10 @@ interface Area {
 const GAP = 8
 /** Fits leave at least this share of each side for the graph. */
 const MIN_FREE_SHARE = 0.25
+/** The graph gets at most this much smaller to make room for all elements. */
+const MIN_ZOOM_SHARE = 0.6
+/** A panel that appears later, such as details, leaves the camera alone. */
+const START_MS = 1_000
 
 /**
  * Keeps nodes out from under an element above the drawing, such as a minimap,
@@ -42,6 +47,8 @@ export function keepFitsClearOf<NodeData, EdgeData>(
   /** Layers create their elements while a frame is drawn. */
   let stopWaiting: (() => void) | undefined
   const appear = (): boolean => {
+    const element = getElement()
+    if (element) arrangePanelsAround(element)
     if (!shownArea(runtime, getElement)) return false
     stopWaiting?.()
     repeatLastFit(runtime)
@@ -55,6 +62,50 @@ export function keepFitsClearOf<NodeData, EdgeData>(
   }
 }
 
+/** Graphs that move once for all panels that have just appeared. */
+const waiting = new WeakSet<object>()
+
+/**
+ * Puts a panel in its corner, below others, and keeps nodes out from under it.
+ * `getEdge` returns null while the panel is not in a corner. Returns a function
+ * that takes the panel out.
+ *
+ * @internal
+ */
+export function placePanel<NodeData, EdgeData>(
+  panel: HTMLElement,
+  getEdge: () => 'top' | 'bottom' | null,
+  engine: GraphEngine<NodeData, EdgeData> | null | undefined
+): () => void {
+  const leave = stackPanel(panel, getEdge)
+  const runtime = engine?.['state']
+  if (!engine || !runtime || runtime.destroyed) return leave
+  const getElement = () => (getEdge() ? panel : null)
+  runtime.covers.add(getElement)
+  const start = Date.now()
+  const stopWaiting = engine.onLifecycle('render:after', () => {
+    const isLate = Date.now() - start > START_MS
+    const isShown = shownArea(runtime, getElement) !== undefined
+    if (!isShown && !isLate) return
+    stopWaiting()
+    if (isLate || waiting.has(runtime)) return
+    waiting.add(runtime)
+    queueMicrotask(() => {
+      waiting.delete(runtime)
+      if (runtime.destroyed) return
+      arrangePanelsAround(panel)
+      repeatLastFit(runtime)
+    })
+  })
+  // A graph at rest draws nothing by itself. By the next frame, the panel has its content.
+  engine.invalidateRender()
+  return () => {
+    stopWaiting()
+    runtime.covers.delete(getElement)
+    leave()
+  }
+}
+
 /**
  * Runs a fit. When an element would cover a node afterwards, it fits again with
  * room for the element, at the side that lets the graph stay largest.
@@ -65,7 +116,8 @@ export function fitClearOfCovers<NodeData, EdgeData>(
   result: LayoutResult | null,
   fit: (options: GraphEngineFitOptions) => ViewportState
 ): ViewportState {
-  let best = fit(options)
+  const first = fit(options)
+  let best = first
   const areas = coveredAreas(runtime)
   if (areas.length === 0) return best
   const items = sceneExtentItems(
@@ -75,8 +127,13 @@ export function fitClearOfCovers<NodeData, EdgeData>(
   )
   const { width, height } = runtime.viewport
   let reserved = options
-  for (const area of areas) {
-    if (!coversItem(area, items, best)) continue
+  const covering = (viewport: ViewportState) =>
+    areas.filter((area) => coversItem(area, items, viewport))
+  const unsolved = new Set<Area>()
+  // Room for one element can push nodes under another one.
+  for (let step = 0; step < 2 * areas.length; step++) {
+    const area = covering(best).find((other) => !unsolved.has(other))
+    if (!area) break
     const sides = paddingSides(reserved)
     const choices = (
       [
@@ -95,13 +152,18 @@ export function fitClearOfCovers<NodeData, EdgeData>(
       const next = { ...reserved, padding }
       return { next, viewport: fit(next) }
     })
-    const [first, ...others] = choices.filter(
-      ({ viewport }) => !coversItem(area, items, viewport)
+    const [free, ...others] = choices.filter(
+      ({ viewport }) =>
+        viewport.zoom >= first.zoom * MIN_ZOOM_SHARE &&
+        !coversItem(area, items, viewport)
     )
-    if (!first) continue
+    if (!free) {
+      unsolved.add(area)
+      continue
+    }
     const choice = others.reduce(
       (a, b) => (b.viewport.zoom > a.viewport.zoom ? b : a),
-      first
+      free
     )
     reserved = choice.next
     best = choice.viewport

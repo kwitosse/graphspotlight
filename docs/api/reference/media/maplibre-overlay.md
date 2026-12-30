@@ -8,49 +8,89 @@ description: Place nodes by longitude and latitude on a MapLibre map your app ow
 Draw your graph on a flat MapLibre map that your app creates and owns. Use this
 when nodes have longitude and latitude.
 
-The optional adapter adds a facade and controller on top of the engine and Canvas
-renderer. Use the provider-free `@graphspotlight/adapter-maplibre` root for
-WGS84 data diagnostics. Import `/maplibre` only for the browser presentation.
-
-```ts
-import { createGraphEngine } from '@graphspotlight/engine'
-import { createMapLibreAdapter } from '@graphspotlight/adapter-maplibre/maplibre'
-interface LocationData {
-  longitude?: number
-  latitude?: number
-}
-const geo = createMapLibreAdapter<LocationData>({
-  binding: {
-    id: 'declared-locations',
-    read: (node) =>
-      node.data
-        ? { longitude: node.data.longitude, latitude: node.data.latitude }
-        : undefined
-  }
-})
-const engine = createGraphEngine({ graph, renderer: geo.renderer })
-const attachment = geo.attach(engine, appOwnedMap)
-engine.mount(appOwnedOverlayHost)
+```bash
+npm install @graphspotlight/engine @graphspotlight/adapter-maplibre maplibre-gl@6.19.0
 ```
 
-The application supplies MapLibre 6.19.0, its CSS/worker configuration, map
-instance, style/assets/provider and overlay host. Importing this package creates
-none of them. The structural public host interface is tested against the native
-class, including PointLike tuples and opaque subscription return values. No
-private Map/engine member or second GraphStore is used.
-
-The Vite companion explicitly supplies the provider's CSS and external worker
-before constructing its app-owned map:
+This page shows two offices on the demo map of MapLibre. The page needs an element
+`<div id="map" style="height: 480px"></div>`:
 
 ```ts
-import { setWorkerUrl } from 'maplibre-gl'
+import { Map, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { createGraphEngine } from '@graphspotlight/engine'
+import { createMapLibreAdapter } from '@graphspotlight/adapter-maplibre/maplibre'
+
+interface Office {
+  longitude: number
+  latitude: number
+}
+
+// This is how Vite finds the worker of MapLibre.
 setWorkerUrl(workerUrl)
+const map = new Map({
+  container: 'map',
+  style: 'https://demotiles.maplibre.org/style.json',
+  center: [6, 51],
+  zoom: 4,
+  // The graph shows on a flat map with north on top.
+  dragRotate: false,
+  pitchWithRotate: false,
+  touchPitch: false
+})
+map.touchZoomRotate.disableRotation()
+map.keyboard.disableRotation()
+
+// The graph lies above the map. Clicks go through to the map.
+const overlay = document.createElement('div')
+overlay.style.cssText = 'position:absolute;inset:0;pointer-events:none'
+map.getContainer().append(overlay)
+
+const geo = createMapLibreAdapter<Office>({
+  binding: { id: 'offices', read: (node) => node.data }
+})
+const engine = createGraphEngine<Office>({
+  renderer: geo.renderer,
+  graph: {
+    nodes: [
+      {
+        id: 'hamburg',
+        label: 'Hamburg',
+        data: { longitude: 10, latitude: 53.55 }
+      },
+      {
+        id: 'paris',
+        label: 'Paris',
+        data: { longitude: 2.35, latitude: 48.86 }
+      }
+    ],
+    edges: [{ id: 'line', source: 'hamburg', target: 'paris' }]
+  }
+})
+geo.attach(engine, map)
+engine.mount(overlay)
+
+geo.attachInput({
+  surface: overlay,
+  callbacks: () => ({
+    onNodeClick: ({ nodeId }) => console.log('Selected', nodeId)
+  })
+})
 ```
 
-That is the tested Vite recipe for the pinned provider. Other bundlers and
-provider/CSP deployments need their own asset and worker configuration and need separate checks.
+When you remove the map, call `engine.destroy()` and `geo.dispose()` first.
+
+If the map shows but the graph does not, look into the console. The adapter hides the
+graph on a map that is tilted, rotated or a globe, and says so there.
+`geo.getState().reason` has the same reason as a short code.
+
+## What the adapter needs from the map
+
+The adapter works with MapLibre 6.19.0. Your app creates the map and owns its style,
+tiles and CSS. Other bundlers than Vite need their own way to pass the worker URL.
+For data checks without a map, import `@graphspotlight/adapter-maplibre`. It needs
+no MapLibre.
 
 Place an untransformed overlay over the map canvas content box. Normal page
 offsets are supported; transformed/scaled/misaligned surfaces suspend explicitly.
@@ -65,9 +105,9 @@ labels keep CSS sizes. Measured rectangles and authorized HTML details reuse
 normal Canvas geometry. Topology routes/curves/layout label centers suspend
 without deleting canonical artifacts. Synthetic groups and aggregate/virtual
 edges remain omitted with reasons. Dateline relationships are cut at the world seam and self/coincident relationships
-use schematic loops. Default single-world mode requires world copies disabled;
-explicit `worldPolicy: 'nearest'` requires the application to enable MapLibre
-world copies for compact dateline fit. See the package README for the contract.
+use schematic loops. The graph follows `renderWorldCopies` of the map. With world copies, the
+default of MapLibre, lines across the date line take the short way. Set
+`worldPolicy` only to insist on one of the two. See the package README for the contract.
 An edge follows its real route when `edgeRoute` returns its coordinates, see
 [Edges along their real route](other-maps.md#edges-along-their-real-route). The
 adapter draws the route that you pass and does not search for one. Member-anchor
@@ -189,7 +229,7 @@ function stopObservingSources() {
   map.off('idle', onIdle)
   readiness = 'unknown'
 }
-const geo = createMapLibreAdapter({
+const geo = createMapLibreAdapter<Office>({
   binding,
   getCompositeSourceReadiness: (host) => (host === map ? readiness : 'unknown')
 })
@@ -248,7 +288,7 @@ then call `geo.refresh()` to resume.
 At the dateline, grouping uses the world copies drawn by the adapter. With
 `worldPolicy: 'nearest'`, +178.3° and −178.3° are close together around 180°.
 Around Greenwich their drawn copies are on opposite sides of the map. The
-default single-world policy uses its fixed world seam. The radius is measured
+single-world policy uses its fixed world seam. The radius is measured
 at a quantized zoom with hysteresis, so small zoom changes around a step
 boundary preserve membership.
 

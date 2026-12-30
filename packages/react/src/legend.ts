@@ -5,6 +5,7 @@ import {
   type GraphLegendOptions
 } from '@graphspotlight/engine'
 
+import { PANEL_MAX_HEIGHT } from '@graphspotlight/engine/internal'
 import { GraphPanel, type GraphPanelPosition } from './controls.js'
 import type { GraphRef } from './index.js'
 import { graphViewInternals, useGraphView } from './view.js'
@@ -84,7 +85,7 @@ export function GraphLegend<NodeData = unknown, EdgeData = unknown>({
           position,
           className,
           // A long legend scrolls inside the graph.
-          style: { display: 'flex', maxHeight: 'calc(100% - 24px)', ...style }
+          style: { display: 'flex', maxHeight: PANEL_MAX_HEIGHT, ...style }
         },
         legend
       )
