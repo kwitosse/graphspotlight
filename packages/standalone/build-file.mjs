@@ -10,7 +10,6 @@ import { noticesForModules } from '../../scripts/bundle-notices.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const folder = fileURLToPath(new URL('./', import.meta.url))
-const layouts = path.join(root, 'packages/layouts/dist')
 const workers = {
   'graphora-force-layout': 'force-worker.js',
   'graphora-force-simulation': 'simulation-worker.js',
@@ -27,10 +26,7 @@ const result = await build({
 export * from './dist/index.js'
 const parts = {
 ${Object.entries(workers)
-  .map(
-    ([name, file]) =>
-      `  '${name}': () => import(${JSON.stringify(path.join(layouts, file))})`
-  )
+  .map(([name, file]) => `  '${name}': () => import('../layouts/dist/${file}')`)
   .join(',\n')}
 }
 if (typeof document === 'undefined' && typeof self === 'object')
