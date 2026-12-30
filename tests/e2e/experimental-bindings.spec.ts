@@ -3,7 +3,10 @@ import type { GraphEngine } from '@graphspotlight/engine'
 
 interface Probes {
   readonly workers: Set<Worker>
-  readonly recordings: Map<EventTarget, Set<EventListenerOrEventListenerObject>>
+  readonly recordings: Map<
+    EventTarget,
+    Map<EventListenerOrEventListenerObject, string>
+  >
   workerStarts: number
 }
 
@@ -63,8 +66,11 @@ for (const framework of ['svelte', 'angular']) {
           this.getAttribute('role') === 'region' &&
           /^(pointer|wheel)/.test(type)
         ) {
-          const listeners = probes.recordings.get(this) ?? new Set()
-          listeners.add(listener)
+          const listeners = probes.recordings.get(this) ?? new Map()
+          listeners.set(
+            listener,
+            `${type} ${JSON.stringify(options)} ${Math.round(performance.now())} ${new Error().stack}`
+          )
           probes.recordings.set(this, listeners)
         }
         add.call(this, type, listener, options)
@@ -131,14 +137,13 @@ for (const framework of ['svelte', 'angular']) {
           const probes = window.bindingProbes!
           return [
             probes.workers.size,
-            [...probes.recordings.values()].reduce(
-              (count, listeners) => count + listeners.size,
-              0
-            )
+            [...probes.recordings.values()].flatMap((listeners) => [
+              ...listeners.values()
+            ])
           ]
         })
       )
-      .toEqual([0, 0])
+      .toEqual([0, []])
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
 }

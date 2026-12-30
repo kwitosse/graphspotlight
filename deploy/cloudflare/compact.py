@@ -284,7 +284,8 @@ PUBLISHED = (
     "layout-elk", "layout-webgl", "layouts", "react", "renderer", "renderer-webgl", "spatial", "svelte", "vue",
 )
 SDK_PACKAGE = rb"@graphspotlight/(?:" + "|".join(sorted(PUBLISHED, reverse=True)).encode() + rb")"
-SDK_VERSION = rb"(?:@0\.1\.0-alpha\.[1-" + ALPHA_VERSION[-1:] + rb"])?"
+SDK_VERSION = rb"(?:@0\.1\.0-alpha\.(?:" + b"|".join(
+    b"%d" % number for number in range(int(ALPHA_VERSION.rpartition(b".")[2]), 0, -1)) + rb"))?"
 # A complete command that names nothing but published packages and versions. The README
 # diagram tutorial, the headless export guide, the Neo4j guide and the MapLibre guide each add their reviewed packages. A line
 # may only wrap after a backslash, and the next line must not look like another package.

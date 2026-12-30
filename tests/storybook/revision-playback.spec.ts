@@ -112,6 +112,15 @@ test('revision-playback preserves dragged positions, camera and current selectio
   await page.mouse.down()
   await page.mouse.move(start.x - 44, start.y + 20, { steps: 6 })
   await page.mouse.up()
+  // A slow browser draws the last step of the drag after the button is up.
+  const { zoom } = (await readout(page)).camera
+  await expect
+    .poll(
+      async () =>
+        (await readout(page)).nodes.find((node) => node.id === 'archive')
+          ?.position.x
+    )
+    .toBeCloseTo(archive.x - 44 / zoom, 3)
   const dragged = await readout(page)
   const movedArchive = dragged.nodes.find(
     (node) => node.id === 'archive'

@@ -8,7 +8,7 @@ interface PublishedStory {
   links?: string[]
 }
 const interruptedImport =
-  /^(TypeError: )?(error loading dynamically imported module|Importing a module script failed)/
+  /^(TypeError: )?(error loading dynamically imported module|Importing a module script failed)|-worker-[\w-]+\.js due to access control checks\.$/
 const { stories } = JSON.parse(
   readFileSync('dist/site/storybook/coverage.json', 'utf8')
 ) as {
@@ -203,8 +203,8 @@ for (let shard = 0; shard < shardCount; shard++) {
       const errors: string[] = []
       const broken: string[] = []
       page.on('pageerror', (error) => {
-        // Firefox and WebKit report modules that are still loading when the
-        // next story opens. A module that is missing is in `broken`.
+        // Firefox and WebKit report modules and workers that are still loading
+        // when the next story opens. A file that is missing is in `broken`.
         if (!interruptedImport.test(error.message))
           errors.push(
             `${new URL(page.url()).searchParams.get('id')}: ${error.message}`
