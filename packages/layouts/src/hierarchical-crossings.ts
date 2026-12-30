@@ -14,6 +14,14 @@ export interface Layers {
   readonly wanted: ArrayLike<number>
 }
 
+/** How a search with open groups fits in with others for the same graph. */
+export interface GroupSearch {
+  /** The numbers of an earlier search. It goes on from there. */
+  readonly known?: ArrayLike<number> | undefined
+  /** It ends early if edges run through foreign groups. */
+  readonly isDraft?: boolean | undefined
+}
+
 /** What the search for an order shares with the one for whole groups. */
 export interface SiftingCore {
   readonly size: number
@@ -149,15 +157,17 @@ export function* findOrder(
 export function* findGroupOrder(
   layers: Layers,
   tree: OrderTree,
+  groupSearch: GroupSearch = {},
   maxCells = MAX_CELLS
 ): Work<Float64Array> {
-  return (yield* search(layers, maxCells, tree)) as Float64Array
+  return (yield* search(layers, maxCells, tree, groupSearch)) as Float64Array
 }
 
 function* search(
   layers: Layers,
   maxCells: number,
-  tree?: OrderTree
+  tree?: OrderTree,
+  { known, isDraft = false }: GroupSearch = {}
 ): Work<number[][] | Float64Array> {
   const levels = yield* createLevels(layers)
   if (isDue()) yield
@@ -179,7 +189,7 @@ function* search(
   const crossingsAbove = new Float64Array(rankCount)
   const sums = new Float64Array(size + 1)
   const patience = size > LARGE_SIZE ? LARGE_PATIENCE : PATIENCE
-  const maxStarts = tree ? GROUP_STARTS : MAX_STARTS
+  const maxStarts = known ? 0 : tree ? GROUP_STARTS : MAX_STARTS
   let work = 0
   let random = 1
 
@@ -197,7 +207,7 @@ function* search(
   }
   const { sift, units, core } = createSifting(
     levels,
-    starts[0].order,
+    starts[0]?.order ?? byRank(known!),
     maxCells,
     tree && {
       ...tree,
@@ -223,6 +233,15 @@ function* search(
   if (crossings < best.crossings) best = { order, crossings }
   return withPlaces(best.order)
 
+  /** All ranks in the order of an earlier search. */
+  function byRank(known: ArrayLike<number>): Int32Array {
+    const order = new Int32Array(size)
+    let next = 0
+    for (let node = 0; node < count; node++)
+      if (levels.isActive[node]) order[next++] = node
+    return order.sort((a, b) => rank[a] - rank[b] || known[a] - known[b])
+  }
+
   /** The groups stay together, and few edges should run through them. */
   function* withGroups(units: SiftingUnits): Work<Float64Array> {
     let fewest = Infinity
@@ -235,18 +254,36 @@ function* search(
       fewest = crossings
       best = core.order.slice()
     }
+    const show = () => {
+      core.order.set(best)
+      core.order.forEach((block, at) => (core.column[block] = at))
+      units.restore()
+    }
+    /** Groups will move for these edges, so a better order can wait. */
+    const isOver = () => {
+      show()
+      return isDraft && units.findPasses().length > 0
+    }
+    if (known) {
+      const middle = Float64Array.from(
+        core.blocks,
+        (nodes) =>
+          nodes.reduce((sum, node) => sum + known[node], 0) / nodes.length
+      )
+      units.arrange(middle)
+      yield* sift(core.order.slice(), 0, FIRST_SHARE, true)
+      keep()
+    }
     for (const { order } of finalists) {
       const isDone = !(yield* sift(order, GROUP_FIRST_SHAKES, FIRST_SHARE))
       keep()
-      if (isDone || fewest === 0) break
+      if (isDone || fewest === 0 || isOver()) break
     }
-    if (fewest > 0) {
+    if (fewest > 0 && !isOver()) {
       yield* sift(best, GROUP_SHAKES, 1, true)
       keep()
     }
-    core.order.set(best)
-    core.order.forEach((block, at) => (core.column[block] = at))
-    units.restore()
+    show()
     return withLeftOut(units)
   }
 

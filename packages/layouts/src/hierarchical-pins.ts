@@ -1,7 +1,7 @@
 import type { graphlib } from '@dagrejs/dagre'
 
 import { placeAcross, STRAIGHTNESS, WORTH_IT } from './hierarchical-across.js'
-import type { LayerNode, LayerWay } from './hierarchical-layers.js'
+import type { LayerNode, LayerWay } from './hierarchical-layer-nodes.js'
 import { rankInTurns } from './hierarchical-ranks.js'
 import { tighten, type TightenGap } from './hierarchical-tighten.js'
 import { isDue, type Work } from './slices.js'

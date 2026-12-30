@@ -350,6 +350,32 @@ describe('hierarchical layout with open groups', () => {
     60_000
   )
 
+  it('moves a group out of the way of edges that have to pass it', async () => {
+    let foreign = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      const { graph, groups } = steps(seed, 30)
+      const engine = await arrange(graph, groups, createHierarchicalLayout())
+      expect(problems(engine), `seed ${seed}`).toEqual([])
+      const { boxes } = picture(engine)
+      const passes: string[] = []
+      for (const edge of engine.viewSnapshot().edges) {
+        const line = lineOf(engine, edge)
+        for (const [index, box] of boxes.entries()) {
+          if (
+            box.nodeKeys.includes(edge.sourceKey) ||
+            box.nodeKeys.includes(edge.targetKey)
+          )
+            continue
+          foreign += 1
+          if (passesBox(line, box)) passes.push(`${edge.key} box ${index}`)
+        }
+      }
+      expect(passes, `seed ${seed}`).toEqual([])
+      engine.destroy()
+    }
+    expect(foreign).toBeGreaterThan(50_000)
+  }, 60_000)
+
   it('ends a group before the next one begins, unless they form a circle', async () => {
     const edges = [
       ['a', 'b'],
@@ -430,10 +456,13 @@ describe('hierarchical layout with open groups', () => {
 })
 
 /** Steps of a process in groups, which later groups build on. */
-function steps(seed: number): { graph: RawGraph; groups: GraphViewGroup[] } {
+function steps(
+  seed: number,
+  groupCount = 6
+): { graph: RawGraph; groups: GraphViewGroup[] } {
   const next = random(seed * 7919 + 1)
   const size = 8
-  const count = 6 * size
+  const count = groupCount * size
   const before = (index: number, from: number) =>
     from + Math.floor(next() * Math.max(1, index - from))
   const edges: NonNullable<RawGraph['edges']>[number][] = []
