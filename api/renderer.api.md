@@ -1947,6 +1947,7 @@ interface RadarVisualOptions<N = unknown> extends NodeVisualOptions {
 // RenderArrowStyle
 interface RenderArrowStyle {
     readonly end: boolean;
+    readonly both?: boolean;
     readonly size: number;
 }
 

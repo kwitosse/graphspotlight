@@ -1761,6 +1761,11 @@ export const GraphMergedEdges = /* @__PURE__ */ defineComponent({
     },
     /** The `data` of a line, for your style rules, the details and the tooltip. */
     data: { type: Function as PropType<MergeOptions['data']> },
+    /**
+     * One line for both directions, with an arrowhead at each end that an edge
+     * leads to.
+     */
+    bothWays: { type: Boolean, default: false },
     /** Fewer edges than this stay on their own. Defaults to 2. */
     minEdges: { type: Number },
     /** Wider lines for larger amounts. */
@@ -1783,6 +1788,7 @@ export const GraphMergedEdges = /* @__PURE__ */ defineComponent({
         amount: props.amount,
         label: props.label,
         data: props.data,
+        bothWays: props.bothWays,
         minEdges: props.minEdges,
         showAmount: props.showAmount,
         doubleClick: props.doubleClick,

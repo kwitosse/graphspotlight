@@ -594,6 +594,7 @@ class Example {
     merged.setInput('label', false)
     merged.setInput('data', () => undefined)
     merged.setInput('minEdges', 3)
+    merged.setInput('bothWays', true)
     merged.setInput('showAmount', false)
     merged.setInput('doubleClick', false)
     merged.setInput('defaultOpened', [])
@@ -1010,6 +1011,7 @@ class Example {
           thick.data() &&
           thick.label() === false &&
           !thick.showAmount() &&
+          thick.bothWays() &&
           !thick.doubleClick() &&
           thick.defaultOpened()?.length === 0 &&
           `lines from ${thick.minEdges()} edges, ${thick.getOpened().length} open`,

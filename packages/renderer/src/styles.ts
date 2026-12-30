@@ -889,6 +889,7 @@ function mergeEdgeStyle<TBase extends EdgeStyleInput>(
       Object.assign(result, edgeShapeProps(input))
     if (input.arrow) {
       assignBoolean(arrow, input.arrow, 'end')
+      assignBoolean(arrow, input.arrow, 'both')
       assignSize(arrow, input.arrow, 'size')
     }
   }

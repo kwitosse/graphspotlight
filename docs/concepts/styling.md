@@ -515,7 +515,8 @@ Configured markers default to a triangle of 8px and accept sizes 0..4096; zero
 suppresses the marker. They use the edge stroke paint. Explicit markers work on directed and
 undirected edges without changing graph direction. An absent end marker keeps
 the existing directed `arrow.end`/`arrow.size` fallback; explicit `none` overrides
-it. The display-detail `arrows` flag suppresses all endpoint decorations. Legacy
+it. `arrow: { both: true }` puts the same arrowhead at both ends, also on an edge with
+`directed: false`. The display-detail `arrows` flag suppresses all endpoint decorations. Legacy
 finite arrow sizes retain their previous range, including sizes above 4096;
 unrepresentable geometry errors and export allocation limits still apply.
 

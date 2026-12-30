@@ -2021,6 +2021,10 @@ const GraphMergedEdges: import("vue").DefineComponent<import("vue").ExtractPropT
     amount: {
         type: PropType<MergeOptions["amount"]>;
     };
+    bothWays: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     by: {
         type: PropType<MergeOptions["by"]>;
     };
@@ -2056,6 +2060,10 @@ const GraphMergedEdges: import("vue").DefineComponent<import("vue").ExtractPropT
     amount: {
         type: PropType<MergeOptions["amount"]>;
     };
+    bothWays: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     by: {
         type: PropType<MergeOptions["by"]>;
     };
@@ -2086,6 +2094,7 @@ const GraphMergedEdges: import("vue").DefineComponent<import("vue").ExtractPropT
 }>> & Readonly<{
     onOpenedChange?: ((_edgeIds: readonly GraphId[]) => any) | undefined;
 }>, {
+    bothWays: boolean;
     doubleClick: boolean;
     label: ((merged: import("@graphspotlight/engine").GraphMergedEdge<any>) => string | undefined) | false | undefined;
     showAmount: boolean;

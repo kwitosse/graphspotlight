@@ -1598,6 +1598,7 @@ interface GraphMergedEdgesOptions<EdgeData = unknown> {
     readonly amount?: (edge: GraphEdge<EdgeData>) => number | null | undefined;
     readonly label?: ((merged: GraphMergedEdge<EdgeData>) => string | undefined) | false;
     readonly data?: (merged: GraphMergedEdge<EdgeData>) => EdgeData | undefined;
+    readonly bothWays?: boolean;
     readonly minEdges?: number;
     readonly showAmount?: boolean;
     readonly doubleClick?: boolean;

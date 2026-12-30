@@ -21,6 +21,7 @@
     amount: props.amount,
     label: props.label,
     data: props.data,
+    bothWays: props.bothWays,
     minEdges: props.minEdges,
     showAmount: props.showAmount,
     doubleClick: props.doubleClick,

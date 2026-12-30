@@ -54,6 +54,7 @@ async function open(options: LargestSizeOptions): Promise<void> {
     attributes: {
       [STYLE]: {
         strokeWidth: 1 + (index % 3),
+        ...(index % 5 === 0 ? { arrow: { both: true } } : {}),
         shape: index % 7 === 0 ? 'curve' : 'line'
       }
     }
