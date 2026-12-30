@@ -73,14 +73,8 @@ export function normalizeStructuralOptions(
 ): StructuralOptions {
   const keys = (input: readonly string[] | undefined) => {
     const value = input ?? []
-    if (
-      !Array.isArray(value) ||
-      value.length > 20000 ||
-      value.some((key) => typeof key !== 'string')
-    )
-      throw new TypeError(
-        'Structural pin keys must be a bounded array of strings.'
-      )
+    if (!Array.isArray(value) || value.some((key) => typeof key !== 'string'))
+      throw new TypeError('Structural pin keys must be an array of strings.')
     return Object.freeze([...new Set(value)])
   }
   const result = {
@@ -96,13 +90,17 @@ export function normalizeStructuralOptions(
     maxEdges: options.maxEdges ?? 50000,
     maxComponentChecks: options.maxComponentChecks ?? 100000
   }
-  for (const [value, max, min] of [
-    [result.maxNodes, 20000, 1],
-    [result.maxEdges, 100000, 1],
-    [result.maxComponentChecks, 1000000, 0]
-  ])
+  for (const [name, min, max] of [
+    ['maxNodes', 1, Infinity],
+    ['maxEdges', 1, Infinity],
+    ['maxComponentChecks', 0, 1000000]
+  ] as const) {
+    const value = result[name]
     if (!Number.isSafeInteger(value) || value < min || value > max)
-      throw new RangeError('Structural work budgets exceed their hard limits.')
+      throw new RangeError(
+        `${name} must be a whole number from ${min}${max < Infinity ? ` to ${max}` : ''}.`
+      )
+  }
   return Object.freeze(result)
 }
 export function prepareStructuralGraph<N, E>(
@@ -111,13 +109,19 @@ export function prepareStructuralGraph<N, E>(
   options: StructuralOptions,
   minimumPaddedWidth?: (key: string) => number
 ): StructuralGraph<N, E> {
-  if (
-    !Array.isArray(snapshot.nodes) ||
-    !Array.isArray(snapshot.edges) ||
-    snapshot.nodes.length > options.maxNodes ||
-    snapshot.edges.length > options.maxEdges
-  )
-    throw new RangeError('Structural layout exceeds the node/edge work budget.')
+  if (!Array.isArray(snapshot.nodes) || !Array.isArray(snapshot.edges))
+    throw new TypeError('A layout needs a graph with nodes and edges.')
+  const nodeCount = snapshot.nodes.length
+  const edgeCount = snapshot.edges.length
+  const raise = [
+    ...(nodeCount > options.maxNodes ? [`maxNodes: ${nodeCount}`] : []),
+    ...(edgeCount > options.maxEdges ? [`maxEdges: ${edgeCount}`] : [])
+  ]
+  if (raise.length)
+    throw new RangeError(
+      `The graph has ${nodeCount} nodes and ${edgeCount} edges, but this layout takes up to ${options.maxNodes} nodes and ${options.maxEdges} edges. ` +
+        `Pass { ${raise.join(', ')} } to the layout to allow it, which can block the page for a moment, or use createAutoLayout.`
+    )
   for (const artifact of ['edgeRoutes', 'labelPlacements'] as const) {
     const request = context?.output?.[artifact]
     if (

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My graph</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+      }
+      /* The graph needs a height. Without one it stays blank. */
+      #graph {
+        height: 80vh;
+      }
+      #details {
+        padding: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="graph" role="img" aria-label="Service map"></div>
+    <p id="details" aria-live="polite">Select a service.</p>
+
+    <script type="module">
+      import {
+        attachGraphInput,
+        CanvasGraphRenderer,
+        createGraphEngine,
+        createHierarchicalLayout,
+        createSelectionState,
+        selectionToInteractionRenderState
+      } from 'https://cdn.jsdelivr.net/npm/@graphspotlight/standalone/dist/graphspotlight.js'
+
+      // Replace these records with your own. Every node needs its own ID.
+      const nodes = [
+        { id: 'web', label: 'Web shop' },
+        { id: 'gateway', label: 'Gateway' },
+        { id: 'orders', label: 'Orders' },
+        { id: 'catalog', label: 'Catalog' },
+        { id: 'database', label: 'Database' }
+      ]
+      const edges = [
+        { id: 1, source: 'web', target: 'gateway' },
+        { id: 2, source: 'gateway', target: 'orders' },
+        { id: 3, source: 'gateway', target: 'catalog' },
+        { id: 4, source: 'orders', target: 'database' },
+        { id: 5, source: 'catalog', target: 'database' }
+      ]
+
+      const container = document.querySelector('#graph')
+      const details = document.querySelector('#details')
+      const renderer = new CanvasGraphRenderer()
+      const engine = createGraphEngine({
+        graph: { nodes, edges },
+        renderer,
+        layout: createHierarchicalLayout()
+      })
+      engine.mount(container)
+
+      // Pan, zoom, drag and select with mouse, touch and keyboard.
+      attachGraphInput(container, engine, renderer, {
+        onSelectionChange(selection) {
+          engine.setInteractionState(
+            selectionToInteractionRenderState(
+              createSelectionState(selection),
+              engine.getInteractionState()
+            )
+          )
+          const names = nodes
+            .filter((node) => selection.selectedNodeIds.includes(node.id))
+            .map((node) => node.label)
+          details.textContent = names.join(', ') || 'Select a service.'
+        }
+      })
+      await engine.runLayout({ fitToView: { padding: 32, extent: 'rendered' } })
+    </script>
+  </body>
+</html>

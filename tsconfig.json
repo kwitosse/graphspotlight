@@ -20,6 +20,9 @@
       "path": "./packages/event-timeline"
     },
     {
+      "path": "./packages/standalone"
+    },
+    {
       "path": "./packages/react"
     },
     {

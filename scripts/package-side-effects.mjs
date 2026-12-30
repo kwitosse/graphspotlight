@@ -44,6 +44,7 @@ const contract = {
   'renderer-webgl': false,
   editing: false,
   spatial: false,
+  standalone: false,
   svelte: false
 }
 

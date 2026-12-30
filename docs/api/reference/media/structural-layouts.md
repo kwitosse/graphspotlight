@@ -58,7 +58,7 @@ for LR/RL and left-to-right for TB/BT. Each rank is independently centered and
 the final padded bounds are centered on `center` (default origin).
 
 The configuration is copied/frozen at construction. Work is capped by
-`maxNodes` (default 10,000, hard 20,000), `maxEdges` (50,000 / 100,000),
+`maxNodes` (default 10,000) and `maxEdges` (50,000), which you can raise,
 `maxConstraints` (50,000 / 200,000), and `maxLayers` (1,024 / 10,000 available
 ranks, including zero). Accumulated coordinates and padded bounds must remain
 within ±1 billion. No recursion or all-pairs crossing optimization is used.
@@ -179,8 +179,10 @@ exhausted bounded verification reject. Without pins the first/focus component
 stays at `origin`; pins take precedence. Bounds include fixed nodes. Use
 incremental layout for arbitrary local movement under other constraints.
 
-Defaults cap 10,000 nodes, 50,000 edges and 100,000 fixed-component checks. Hard
-ceilings are 20,000/100,000/1,000,000; geometry labels cap at 250,000 records.
+Defaults cap 10,000 nodes, 50,000 edges and 100,000 fixed-component checks. Raise
+`maxNodes` and `maxEdges` for a larger graph. These layouts run in one go, so a
+large graph blocks the page: 20,000 nodes take 0.3 to 3 s, 100,000 take 2 to 8 s.
+Fixed-component checks go up to 1,000,000, geometry labels up to 250,000 records.
 Coordinates/radii stay finite within one billion world units; overflow rejects.
 Validation, adjacency/BFS and ring passes are linear apart from bounded sorting
 and existing component packing. Source data is unchanged; results are frozen.
@@ -582,12 +584,12 @@ Only nodes without children need a size. It comes from the first of these:
    its corners.
 3. Nothing. The node counts as a point and is listed in `pointNodeKeys`.
 
-| Option     | Default | Meaning                                        |
-| ---------- | ------- | ---------------------------------------------- |
-| `nodeGap`  | 4       | Space between circles next to each other       |
-| `padding`  | 8       | Space between a circle and the circles inside  |
-| `origin`   | 0, 0    | Center of the whole packing                    |
-| `maxNodes` | 10,000  | Largest graph the layout accepts, up to 20,000 |
+| Option     | Default | Meaning                                       |
+| ---------- | ------- | --------------------------------------------- |
+| `nodeGap`  | 4       | Space between circles next to each other      |
+| `padding`  | 8       | Space between a circle and the circles inside |
+| `origin`   | 0, 0    | Center of the whole packing                   |
+| `maxNodes` | 10,000  | Largest graph the layout accepts              |
 
 The result depends only on IDs, parents, sizes and options, not on the order of
 the input. The layout has no pins: a new size can move every circle.

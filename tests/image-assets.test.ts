@@ -530,4 +530,30 @@ describe('default browser image loader', () => {
     expect(images[1].onerror).toBeNull()
     cache.dispose()
   })
+
+  it('retries without CORS when asked to and marks the image as not for exports', async () => {
+    setup()
+    const cache = createCanvasImageCache({ withoutCors: true })
+    const asset = cache.acquire('https://images.test/closed.png')
+    await settle()
+    images[0].onerror!()
+    await settle()
+    expect(images).toHaveLength(2)
+    expect(images[1].order).toEqual([
+      expect.not.stringContaining('anonymous') as string
+    ])
+    images[1].onload!()
+    await settle()
+    expect(asset.getState()).toMatchObject({
+      status: 'ready',
+      exportReady: false
+    })
+    const open = cache.acquire('https://images.test/open.png')
+    await settle()
+    images[2].onload!()
+    await settle()
+    expect(open.getState()).toMatchObject({ exportReady: true })
+    expect(images).toHaveLength(3)
+    cache.dispose()
+  })
 })

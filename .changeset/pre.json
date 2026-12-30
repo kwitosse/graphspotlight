@@ -26,6 +26,7 @@
     "@graphspotlight/renderer": "0.0.0",
     "@graphspotlight/renderer-webgl": "0.0.0",
     "@graphspotlight/spatial": "0.0.0",
+    "@graphspotlight/standalone": "0.0.0",
     "@graphspotlight/svelte": "0.0.0",
     "@graphspotlight/vue": "0.0.0"
   },

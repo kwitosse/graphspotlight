@@ -2,7 +2,10 @@ export interface LoadedCanvasImage {
   readonly source: CanvasImageSource
   readonly width: number
   readonly height: number
-  /** Loader attestation: drawing this source must preserve origin-clean export. */
+  /**
+   * Loader attestation: drawing this source must preserve origin-clean export.
+   * `false` is an error unless the cache has `withoutCors`.
+   */
   readonly exportReady: boolean
   dispose?(): void
 }
@@ -16,7 +19,8 @@ export type CanvasImageState =
   | {
       readonly status: 'ready'
       readonly url: string
-      readonly exportReady: true
+      /** False only with `withoutCors`: an export leaves the image out. */
+      readonly exportReady: boolean
       readonly source: CanvasImageSource
       readonly width: number
       readonly height: number
@@ -49,6 +53,12 @@ export interface CanvasImageCacheOptions {
   readonly maxTotalPixels?: number
   /** Decode static images once at their intrinsic pixel size in the default loader. */
   readonly rasterize?: boolean
+  /**
+   * Also show images from servers that do not let other websites read them
+   * (CORS). Only the `image` of a node style can show such an image, and an
+   * export leaves it out.
+   */
+  readonly withoutCors?: boolean
   readonly load?: (
     url: string,
     signal: AbortSignal
@@ -201,12 +211,14 @@ export function createCanvasImageCache(
     'maxTotalPixels'
   )
   const maxEntryPixels = Math.min(maxImagePixels, maxTotalPixels)
+  const withoutCors = options.withoutCors === true
+  const loadOne = withoutCors ? loadAnyBrowserImage : loadBrowserImage
   const load =
     options.load ??
     (options.rasterize === true
-      ? (url: string, signal: AbortSignal) =>
-          loadRasterizedBrowserImage(url, signal, maxEntryPixels)
-      : loadBrowserImage)
+      ? async (url: string, signal: AbortSignal) =>
+          rasterize(await loadOne(url, signal), signal, maxEntryPixels)
+      : loadOne)
   const entries = new Map<string, Entry>()
   let disposed = false
   let clock = 0
@@ -296,7 +308,8 @@ export function createCanvasImageCache(
             throw new RangeError(
               'Image exceeds the configured decoded pixel limit.'
             )
-          if (loaded.exportReady !== true)
+          const exportReady = loaded.exportReady === true
+          if (!exportReady && !withoutCors)
             throw new Error(
               'Image is not approved for origin-clean Canvas export.'
             )
@@ -311,14 +324,14 @@ export function createCanvasImageCache(
             source: loaded.source,
             width,
             height,
-            exportReady: true,
+            exportReady,
             dispose: loaded.dispose?.bind(loaded)
           })
           pixels += imagePixels
           entry.state = Object.freeze({
             status: 'ready',
             url: entry.url,
-            exportReady: true,
+            exportReady,
             source: loaded.source,
             width,
             height
@@ -413,12 +426,11 @@ function limit(value: number, label: string): number {
   return value
 }
 
-async function loadRasterizedBrowserImage(
-  url: string,
+async function rasterize(
+  loaded: LoadedCanvasImage,
   signal: AbortSignal,
   maxPixels: number
 ): Promise<LoadedCanvasImage> {
-  const loaded = await loadBrowserImage(url, signal)
   if (signal.aborted) throw new Error('Image load cancelled.')
   if (
     typeof globalThis.createImageBitmap !== 'function' ||
@@ -426,7 +438,6 @@ async function loadRasterizedBrowserImage(
   )
     return loaded
 
-  // Anonymous CORS and a Canvas readback already proved the source origin-clean.
   let bitmap: ImageBitmap
   try {
     bitmap = await globalThis.createImageBitmap(loaded.source)
@@ -447,15 +458,29 @@ async function loadRasterizedBrowserImage(
     source: bitmap,
     width: loaded.width,
     height: loaded.height,
-    exportReady: true,
+    exportReady: loaded.exportReady,
     dispose: () => bitmap.close()
   }
 }
 
-/** Browser loader: anonymous CORS is set before src, never a no-CORS fallback. */
-function loadBrowserImage(
+/** Prefers an image that an export can have. */
+async function loadAnyBrowserImage(
   url: string,
   signal: AbortSignal
+): Promise<LoadedCanvasImage> {
+  try {
+    return await loadBrowserImage(url, signal)
+  } catch (error) {
+    if (signal.aborted) throw error
+    return loadBrowserImage(url, signal, false)
+  }
+}
+
+/** Anonymous CORS is set before src. Without it, the image is not for exports. */
+function loadBrowserImage(
+  url: string,
+  signal: AbortSignal,
+  cors = true
 ): Promise<LoadedCanvasImage> {
   return new Promise((resolve, reject) => {
     if (typeof globalThis.Image !== 'function') {
@@ -484,6 +509,16 @@ function loadBrowserImage(
       if (settled) return
       settled = true
       cleanup()
+      const result = {
+        source: image,
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+        exportReady: cors
+      }
+      if (!cors) {
+        resolve(result)
+        return
+      }
       try {
         const probe = document.createElement('canvas')
         probe.width = probe.height = 1
@@ -495,12 +530,7 @@ function loadBrowserImage(
         } finally {
           probe.width = probe.height = 0
         }
-        resolve({
-          source: image,
-          width: image.naturalWidth,
-          height: image.naturalHeight,
-          exportReady: true
-        })
+        resolve(result)
       } catch (error) {
         image.removeAttribute('src')
         reject(error)
@@ -511,9 +541,13 @@ function loadBrowserImage(
       settled = true
       cleanup()
       image.removeAttribute('src')
-      reject(new Error(`Image failed to load with anonymous CORS: ${url}`))
+      reject(
+        new Error(
+          `Image failed to load ${cors ? 'with anonymous CORS' : 'with and without CORS'}: ${url}`
+        )
+      )
     }
-    image.crossOrigin = 'anonymous'
+    if (cors) image.crossOrigin = 'anonymous'
     signal.addEventListener('abort', abort, { once: true })
     if (signal.aborted) abort()
     else image.src = url

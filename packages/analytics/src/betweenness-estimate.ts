@@ -219,10 +219,12 @@ function* searchRoutes(
     queue[0] = start
     distance[start] = 0
     paths[start] = 1
+    let countable = true
     for (let cursor = 0; cursor < length; cursor += 1) {
       const node = queue[cursor]
       const next = distance[node] + 1
       const end = offsets[node + 1]
+      if (paths[node] === Infinity) countable = false
       visits += end - offsets[node]
       for (let i = offsets[node]; i < end; i += 1) {
         const target = targets[i]
@@ -238,6 +240,9 @@ function* searchRoutes(
     const fits = edgeVisits + visits <= maxEdgeVisits
     if (fits) {
       edgeVisits += visits
+      const large = countable
+        ? null
+        : countLargePaths(neighbors, queue, length, distance)
       for (let cursor = length - 1; cursor > 0; cursor -= 1) {
         const node = queue[cursor]
         const next = distance[node] + 1
@@ -245,7 +250,9 @@ function* searchRoutes(
         for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
           const target = targets[i]
           if (distance[target] === next)
-            sum += (paths[node] / paths[target]) * (1 + share[target])
+            sum +=
+              (large ? large(node, target) : paths[node] / paths[target]) *
+              (1 + share[target])
         }
         share[node] = sum
         sums[node] += sum
@@ -257,7 +264,9 @@ function* searchRoutes(
           for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
             const target = targets[i]
             if (distance[target] === next)
-              arcSums[i] += (paths[node] / paths[target]) * (1 + share[target])
+              arcSums[i] +=
+                (large ? large(node, target) : paths[node] / paths[target]) *
+                (1 + share[target])
           }
         }
     }
@@ -287,4 +296,40 @@ function* searchRoutes(
       graphVersion: graph.version
     }
   }
+}
+
+/**
+ * Counts the paths of one search again when there are more than a number can
+ * hold. Each count is `counts * 2 ** powers`. Returns the share of the paths to
+ * `target` that arrive through its neighbor `node`.
+ */
+function countLargePaths(
+  { offsets, targets }: ReturnType<typeof readNeighbors>,
+  queue: Int32Array,
+  length: number,
+  distance: Int32Array
+): (node: number, target: number) => number {
+  const step = 512
+  const limit = 2 ** step
+  const counts = new Float64Array(distance.length)
+  const powers = new Int32Array(distance.length)
+  counts[queue[0]] = 1
+  for (let cursor = 0; cursor < length; cursor += 1) {
+    const node = queue[cursor]
+    for (let i = offsets[node]; i < offsets[node + 1]; i += 1) {
+      const target = targets[i]
+      if (distance[target] !== distance[node] + 1) continue
+      if (powers[target] < powers[node]) {
+        counts[target] *= 2 ** (powers[target] - powers[node])
+        powers[target] = powers[node]
+      }
+      counts[target] += counts[node] * 2 ** (powers[node] - powers[target])
+      if (counts[target] >= limit) {
+        counts[target] /= limit
+        powers[target] += step
+      }
+    }
+  }
+  return (node, target) =>
+    (counts[node] / counts[target]) * 2 ** (powers[node] - powers[target])
 }

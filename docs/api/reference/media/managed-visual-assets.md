@@ -132,13 +132,18 @@ through their returned `dispose` callback. Observer/cleanup exceptions are isola
 
 The default browser loader sets `crossOrigin = 'anonymous'` before `src` and
 verifies origin-clean drawing with a one-pixel Canvas probe. A failed CORS request,
-decode or export-readiness probe becomes an error; there is no unsafe no-CORS
-retry. Use application-approved image URLs and configure the image server's
-allow-origin response for cross-origin sources.
+decode or export-readiness probe becomes an error. Use application-approved image
+URLs and configure the image server's allow-origin response for cross-origin sources.
+
+With `withoutCors: true` the cache loads such an image again without CORS. Its ready
+state then has `exportReady: false`. The `image` of a node style shows it on the page
+and leaves it out of exports. The image visual, avatars and your own drawings keep
+their fallback, because one such image would block every export. A renderer without
+its own `images` takes the same setting as `imagesWithoutCors`.
 
 A custom `load(url, signal)` may supply another `CanvasImageSource`, but must
 return positive integer dimensions, `exportReady: true` and optional resource
-cleanup. The flag is a trusted-loader attestation; unapproved sources are rejected
+cleanup. Only a cache with `withoutCors` accepts `exportReady: false`. The flag is a trusted-loader attestation; unapproved sources are rejected
 and disposed. It does not make arbitrary application-owned `drawImage` calls safe.
 
 The image visual paints a deterministic gray icon while loading and a red icon

@@ -41,6 +41,8 @@ const descriptions = {
   'event-timeline': 'Events of a graph over time, one row per node',
   'layer-minimap': 'Interactive graph overview minimap layer',
   'layout-elk': 'Optional ELK Layered adapter for measured directed graphs',
+  standalone:
+    'Everything for a graph in one file, for pages without a build step',
   spatial:
     'Optional spatial (3D) scene, camera and Canvas renderer for intrinsic XYZ and named-layer graphs',
   editing: 'Optional ports and validated edge editing gestures',
@@ -58,7 +60,8 @@ const descriptions = {
 export const unpublishedFiles = ['!dist/**/*.map', '!dist/*.tsbuildinfo']
 // Words people search for that the package name does not contain.
 const searchTerms = {
-  'adapter-diagram': ['mermaid', 'flowchart', 'graphviz', 'dot']
+  'adapter-diagram': ['mermaid', 'flowchart', 'graphviz', 'dot'],
+  standalone: ['cdn', 'esm', 'script']
 }
 
 export const repositoryMetadataFields = ['repository', 'homepage', 'bugs']

@@ -1,3 +1,4 @@
+import { openWorker } from './open-worker.js'
 import { createLayoutAbortError } from './abort-error.js'
 import type {
   GraphLayout,
@@ -420,10 +421,15 @@ export class BrowserWorkerForceLayoutTransport<
       return this.workerFactory(new URL('./force-worker.js', import.meta.url))
     }
 
-    return new Worker(new URL('./force-worker.js', import.meta.url), {
-      type: 'module',
-      name: 'graphora-force-layout'
-    })
+    return openWorker(
+      'force-worker.js',
+      'graphora-force-layout',
+      () =>
+        new Worker(new URL('./force-worker.js', import.meta.url), {
+          type: 'module',
+          name: 'graphora-force-layout'
+        })
+    )
   }
 }
 
