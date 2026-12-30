@@ -30,8 +30,10 @@ import {
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
+  attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
+  attachGraphSavedViews,
   attachGraphPathFinder,
   attachGraphPatternFinder,
   attachGraphPopover,
@@ -88,11 +90,17 @@ import {
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodFocus,
   type GraphNeighborhoodHandle,
+  type GraphMergedEdgesHandle,
+  type GraphMergedEdgesOptions,
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
+  type GraphNamedView,
   type GraphNotesHandle,
   type GraphNotesOptions,
+  type GraphSavedViewsHandle,
+  type GraphSavedViewsOptions,
+  type GraphSavedViewsTexts,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
   type GraphPatternFinderChange,
@@ -143,6 +151,7 @@ type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type MenuTarget = GraphMenuTarget<any, any>
 type ExpandOptions = GraphExpandOptions<any, any>
+type MergeOptions = GraphMergedEdgesOptions<any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
@@ -1197,6 +1206,94 @@ export class GraphNotesComponent {
 }
 
 /**
+ * A list of views that people save under a name and open again: closed groups,
+ * filters, hidden items, the selection, the places of the nodes and the camera.
+ * Your app stores them on `viewsChange`. Put it inside `graphspotlight-graph`.
+ * Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-saved-views',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [LIST_STYLES],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphSavedViewsComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** The views to start with, for example those that you stored. Read once. */
+  readonly defaultViews = input<readonly GraphNamedView[]>()
+  /** Opens this view once the graph is there. Read once. */
+  readonly defaultViewId = input<string>()
+  /** Shows the list from the start. */
+  readonly defaultOpen = input(false)
+  /** People can open views, but not change them. */
+  readonly readOnly = input(false)
+  /** Opening a view puts nodes back where they were. */
+  readonly positions = input(true)
+  /** Translate the texts. */
+  readonly labels = input<GraphSavedViewsTexts>()
+  /** The views after each change. Store them here. */
+  readonly viewsChange = output<readonly GraphNamedView[]>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<
+    GraphSavedViewsOptions,
+    GraphSavedViewsHandle
+  >(
+    this.engine,
+    () => ({
+      defaultViews: this.defaultViews(),
+      defaultViewId: this.defaultViewId(),
+      defaultOpen: this.defaultOpen(),
+      readOnly: this.readOnly(),
+      positions: this.positions(),
+      labels: this.labels(),
+      onViewsChange: (views) => this.run(() => this.viewsChange.emit(views))
+    }),
+    (engine, options) =>
+      attachGraphSavedViews(this.element().nativeElement, engine, options)
+  )
+
+  constructor() {
+    stackHost(this.position)
+  }
+
+  /**
+   * Saves what the graph shows now. Without a name, it gets one such as `View 3`.
+   * Null before the first layout is ready.
+   */
+  save(name?: string): GraphNamedView | null {
+    return this.handle()?.save(name) ?? null
+  }
+
+  /**
+   * Shows the graph as it was in this view. Returns false when there is no such
+   * view.
+   */
+  open(id: string): boolean {
+    return this.handle()?.open(id) ?? false
+  }
+
+  getViews(): readonly GraphNamedView[] {
+    return this.handle()?.getViews() ?? []
+  }
+
+  /** Replaces all views, for example with those from your server. */
+  setViews(views: readonly GraphNamedView[]): void {
+    this.handle()?.setViews(views)
+  }
+}
+
+/**
  * Buttons that go back and forward through what a person did with the graph:
  * opened groups, filters, a neighborhood, a path, hidden items, selections and
  * moves of the camera. A list names every step. It is independent of the undo of
@@ -1563,6 +1660,86 @@ export class GraphGridComponent {
       }),
       attachGraphGrid
     )
+  }
+}
+
+/**
+ * Draws all edges in one direction between the same two nodes as one line that
+ * gets wider with their number. A double click shows each of them. Your graph
+ * stays as it is. Put it inside
+ * `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-merged-edges',
+  standalone: true,
+  template: '',
+  styles: [':host { display: none; }']
+})
+export class GraphMergedEdgesComponent {
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * Edges with different values get a line of their own, for example one for
+   * each kind. Without it, all edges in one direction between two nodes share a
+   * line.
+   */
+  readonly by = input<MergeOptions['by']>()
+  /**
+   * What the width of a line stands for, for example a sum of money. Defaults to
+   * the number of edges.
+   */
+  readonly amount = input<MergeOptions['amount']>()
+  /**
+   * The label of a line, or false for none. Defaults to `Transfer ×12` when all
+   * edges have the label `Transfer`, otherwise to `×12`. A function also labels
+   * edges that have a line for themselves.
+   */
+  readonly label = input<MergeOptions['label']>()
+  /** The `data` of a line, for your style rules, the details and the tooltip. */
+  readonly data = input<MergeOptions['data']>()
+  /** Fewer edges than this stay on their own. Defaults to 2. */
+  readonly minEdges = input<number>()
+  /** Wider lines for larger amounts. */
+  readonly showAmount = input(true)
+  /** Opens a line and merges it again on a double click. */
+  readonly doubleClick = input(true)
+  /** Lines that are open at first, as `getOpened` returned them. Read once. */
+  readonly defaultOpened = input<readonly GraphId[]>()
+  /** The ids of the open lines after each change. */
+  readonly openedChange = output<readonly GraphId[]>()
+
+  private readonly run = inZone()
+  private readonly handle = useControl<MergeOptions, GraphMergedEdgesHandle>(
+    this.engine,
+    () => ({
+      by: this.by(),
+      amount: this.amount(),
+      label: this.label(),
+      data: this.data(),
+      minEdges: this.minEdges(),
+      showAmount: this.showAmount(),
+      doubleClick: this.doubleClick(),
+      defaultOpened: this.defaultOpened(),
+      onOpenedChange: (edgeIds) =>
+        this.run(() => this.openedChange.emit(edgeIds))
+    }),
+    attachGraphMergedEdges
+  )
+
+  /** Shows each edge of a line. Takes the id of the line or of an edge in it. */
+  open(edgeId: GraphId): void {
+    this.handle()?.open(edgeId)
+  }
+
+  /** Draws the edges as one line again. Without an id, all of them. */
+  close(edgeId?: GraphId): void {
+    this.handle()?.close(edgeId)
+  }
+
+  getOpened(): readonly GraphId[] {
+    return this.handle()?.getOpened() ?? []
   }
 }
 

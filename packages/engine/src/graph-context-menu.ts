@@ -28,7 +28,9 @@ import {
   isGraphKey,
   itemName,
   recordOf,
-  type GraphItem
+  type GraphItem,
+  keepSelectionReport,
+  type GraphItemControlOptions
 } from './graph-items.js'
 import { isApple, matchesShortcut } from './menu-shortcut.js'
 
@@ -140,6 +142,7 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
   const listeners = new window.AbortController()
   const { signal } = listeners
   let options = initialOptions
+  keepSelectionReport(engine, options as GraphItemControlOptions)
   let menu: MenuPanel | null = null
   let menuTarget: GraphMenuTarget<NodeData, EdgeData> | null = null
   let menuAnchor: Element | undefined
@@ -448,6 +451,7 @@ export function attachGraphContextMenu<NodeData, EdgeData>(
   return Object.assign(dispose, {
     update(next: GraphContextMenuOptions<NodeData, EdgeData>) {
       options = next
+      keepSelectionReport(engine, next as GraphItemControlOptions)
     },
     open: openFor,
     close: () => close()

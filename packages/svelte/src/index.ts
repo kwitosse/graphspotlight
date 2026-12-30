@@ -17,6 +17,7 @@ export { default as GraphFilter } from './GraphFilter.svelte'
 export { default as GraphHiddenNote } from './GraphHiddenNote.svelte'
 export { default as GraphHistory } from './GraphHistory.svelte'
 export { default as GraphLoading } from './GraphLoading.svelte'
+export { default as GraphMergedEdges } from './GraphMergedEdges.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
 export { default as GraphEdgeContent } from './GraphEdgeContent.svelte'
 export { default as GraphEdgeLine } from './GraphEdgeLine.svelte'
@@ -26,9 +27,11 @@ export { default as GraphGroupPicker } from './GraphGroupPicker.svelte'
 export { default as GraphNeighborhood } from './GraphNeighborhood.svelte'
 export { default as GraphPanel } from './GraphPanel.svelte'
 export { default as GraphNotes } from './GraphNotes.svelte'
+export { default as GraphSavedViews } from './GraphSavedViews.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
 export { default as GraphPatternFinder } from './GraphPatternFinder.svelte'
 export { default as GraphPopover } from './GraphPopover.svelte'
+export { default as GraphResultList } from './GraphResultList.svelte'
 export { default as GraphRow } from './GraphRow.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
 export { default as GraphStylePicker } from './GraphStylePicker.svelte'
@@ -63,6 +66,8 @@ export type {
   GraphHistoryProps,
   GraphLegendProps,
   GraphLoadingProps,
+  GraphMergedEdgesExports,
+  GraphMergedEdgesProps,
   GraphMinimapProps,
   GraphEdgeContentProps,
   GraphEdgeLineProps,
@@ -76,11 +81,14 @@ export type {
   GraphPanelProps,
   GraphNotesExports,
   GraphNotesProps,
+  GraphSavedViewsExports,
+  GraphSavedViewsProps,
   GraphPathFinderExports,
   GraphPathFinderProps,
   GraphPatternFinderExports,
   GraphPatternFinderProps,
   GraphPopoverProps,
+  GraphResultListProps,
   GraphProps,
   GraphRowProps,
   GraphSearchExports,
@@ -103,7 +111,10 @@ export {
   bridgeHiddenNodes,
   getExpandMenuItems,
   getGroupMenuItems,
-  getHideMenuItems
+  getHideMenuItems,
+  getMergeMenuItems,
+  getDownloadMenuItems,
+  getSelectMenuItems
 } from '@graphspotlight/engine'
 export type {
   GraphExpandTexts,
@@ -125,6 +136,13 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphMergedEdge,
+  GraphMergeMenuTexts,
+  GraphSelectField,
+  GraphSelectMenuOptions,
+  GraphDownloadMenuOptions,
+  GraphDownloadMenuTexts,
+  GraphSelectMenuTexts,
   GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
@@ -135,6 +153,8 @@ export type {
   GraphConnectNodes,
   GraphNotesSort,
   GraphNotesTexts,
+  GraphNamedView,
+  GraphSavedViewsTexts,
   GraphPathFinderChange,
   GraphPatternField,
   GraphPatternFinderChange,
@@ -182,8 +202,13 @@ export type {
   GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
+  GraphInputDoubleClickZoomEvent,
   GraphNodeDragEvent,
-  GraphRegionEvent
+  GraphNodeDragLifecycleEvent,
+  GraphRegionEvent,
+  ExplorationTarget,
+  GraphResultListRow,
+  GraphResultListState
 } from '@graphspotlight/interactions'
 // Types that the props use, so that an app needs no second import.
 export type {

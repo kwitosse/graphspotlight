@@ -2,12 +2,14 @@ import type { GraphEdge, GraphNode } from '@graphspotlight/core'
 import type { ViewportState } from '@graphspotlight/renderer'
 
 import type { GraphEngine } from './graph-engine.js'
+import { getViewParts } from './view-parts.js'
 import { isGroupViewNode } from './grouped-view.js'
 import {
   create,
   createItemHeader,
   dataFields,
   drawFields,
+  edgeItem,
   findItem,
   graphSurface,
   itemName,
@@ -36,6 +38,11 @@ export interface GraphDetailsTexts {
   readonly close?: string
   /** Heading above the neighbors. Defaults to `Connected to`. */
   readonly connections?: string
+  /**
+   * Heading above the edges of a line that `GraphMergedEdges` draws. Defaults to
+   * `Edges`.
+   */
+  readonly edges?: string
 }
 
 export interface GraphDetailsOptions<
@@ -112,6 +119,7 @@ export function attachGraphDetails<NodeData, EdgeData>(
   const { header, heading, closeButton } = createItemHeader(document)
   const fields = create(document, 'dl')
   const connections = create(document, 'div')
+  const merged = create(document, 'div')
 
   function readItem(): Item | null {
     const view = engine.getViewState()
@@ -183,9 +191,83 @@ export function attachGraphDetails<NodeData, EdgeData>(
     return near
   }
 
+  /** The edges behind a line that stands for several, each with a text. */
+  function readMerged(
+    of: Item
+  ): readonly (readonly [edge: GraphEdge<EdgeData>, text: string])[] {
+    if (of.type === 'node') return []
+    const line = engine.viewSnapshot().mergedEdges?.get(of.edge.key)
+    if (!line) return []
+    const { label } = line.edges[0]
+    const isShared = line.edges.every((edge) => edge.label === label)
+    return line.edges.map((edge) => {
+      const own =
+        options.fields === false
+          ? []
+          : dataFields(edge.data).map(([, value]) => value)
+      const texts =
+        isShared && own.length > 0 ? own : [edge.label ?? '', ...own]
+      return [edge, texts.filter(Boolean).join(' · ') || String(edge.id)]
+    })
+  }
+
+  /** Draws one edge of the line on its own, together with the others in it. */
+  function openMerged(line: string, edge: GraphEdge<EdgeData>): void {
+    const part = getViewParts(engine).get('merged')
+    part?.write([...(part.read() as readonly string[]), line])
+    const { nodes } = engine.viewSnapshot()
+    selectItem(engine, edgeItem(edge, { nodes }), options)
+  }
+
+  /** Buttons under a heading. The rest is only counted. */
+  function fillList(
+    section: HTMLElement,
+    title: string,
+    rows: readonly HTMLElement[],
+    count: number
+  ): void {
+    section.replaceChildren()
+    section.style.display = count > 0 ? 'block' : 'none'
+    if (count === 0) return
+    const list = create(
+      document,
+      'ul',
+      'list-style:none;margin:4px -8px 0;padding:0;'
+    )
+    list.append(
+      ...rows.map((row) => {
+        const entry = create(document, 'li')
+        entry.append(row)
+        return entry
+      })
+    )
+    if (count > rows.length)
+      list.append(
+        create(document, 'li', 'padding:4px 8px;', `+ ${count - rows.length}`)
+      )
+    section.append(
+      create(
+        document,
+        'div',
+        'margin-top:8px;opacity:0.75;',
+        `${title} (${count})`
+      ),
+      list
+    )
+  }
+  function createRow(...content: readonly HTMLElement[]): HTMLButtonElement {
+    const row = create(document, 'button', ROW_STYLE)
+    row.type = 'button'
+    row.style.minHeight = `${rowHeight()}px`
+    row.style.padding = '4px 8px'
+    row.append(...content)
+    return row
+  }
+
   function draw(next: Item): void {
     const own = options.fields === false ? [] : dataFields(recordOf(next).data)
     const near = readConnections(next)
+    const edges = readMerged(next)
     const { labels } = options
     const signature = JSON.stringify([
       next.type,
@@ -199,6 +281,7 @@ export function attachGraphDetails<NodeData, EdgeData>(
         label,
         group
       ]),
+      edges.map(([{ key }, text]) => [key, text]),
       labels
     ])
     if (signature === drawn) return
@@ -212,29 +295,17 @@ export function attachGraphDetails<NodeData, EdgeData>(
     const hadFocus = element.contains(
       (element.getRootNode() as Document | ShadowRoot).activeElement
     )
-    connections.replaceChildren()
-    connections.style.display = near.length > 0 ? 'block' : 'none'
-    const title = create(
-      document,
-      'div',
-      'margin-top:8px;opacity:0.75;',
-      `${labels?.connections ?? 'Connected to'} (${near.length})`
-    )
-    const list = create(
-      document,
-      'ul',
-      'list-style:none;margin:4px -8px 0;padding:0;'
-    )
-    list.append(
-      ...near.slice(0, MAX_CONNECTIONS).map(({ node, arrow, label, group }) => {
-        const row = create(document, 'button', ROW_STYLE)
-        row.type = 'button'
-        row.style.minHeight = `${rowHeight()}px`
-        row.style.padding = '4px 8px'
-        if (arrow) row.append(create(document, 'span', 'opacity:0.75;', arrow))
-        row.append(create(document, 'span', 'flex:1;', nodeName(node)))
-        for (const more of [label, group])
-          if (more) row.append(create(document, 'span', 'opacity:0.75;', more))
+    fillList(
+      connections,
+      labels?.connections ?? 'Connected to',
+      near.slice(0, MAX_CONNECTIONS).map(({ node, arrow, label, group }) => {
+        const row = createRow(
+          ...(arrow ? [create(document, 'span', 'opacity:0.75;', arrow)] : []),
+          create(document, 'span', 'flex:1;', nodeName(node)),
+          ...[label, group].flatMap((more) =>
+            more ? [create(document, 'span', 'opacity:0.75;', more)] : []
+          )
+        )
         row.addEventListener('click', () => {
           if (!active) return
           stopOpening?.()
@@ -247,21 +318,23 @@ export function attachGraphDetails<NodeData, EdgeData>(
           selectItem(engine, target, options)
           showItem(engine, target, options)
         })
-        const entry = create(document, 'li')
-        entry.append(row)
-        return entry
-      })
+        return row
+      }),
+      near.length
     )
-    if (near.length > MAX_CONNECTIONS)
-      list.append(
-        create(
-          document,
-          'li',
-          'padding:4px 8px;',
-          `+ ${near.length - MAX_CONNECTIONS}`
-        )
-      )
-    connections.append(title, list)
+    const line = recordOf(next).key
+    fillList(
+      merged,
+      labels?.edges ?? 'Edges',
+      edges.slice(0, MAX_CONNECTIONS).map(([edge, text]) => {
+        const row = createRow(create(document, 'span', 'flex:1;', text))
+        row.addEventListener('click', () => {
+          if (active) openMerged(line, edge)
+        })
+        return row
+      }),
+      edges.length
+    )
     // The pressed button is gone. The panel itself announces the new name.
     if (
       hadFocus &&
@@ -355,7 +428,7 @@ export function attachGraphDetails<NodeData, EdgeData>(
   element.tabIndex = -1
   element.style.display = 'none'
   element.prepend(header, fields)
-  element.append(connections)
+  element.append(connections, merged)
   refresh()
   const stopRender = engine.onLifecycle('render:after', refresh)
   const stopDestroy = engine.onLifecycle('engine:destroyed', () => {
@@ -369,7 +442,7 @@ export function attachGraphDetails<NodeData, EdgeData>(
       stopRender()
       stopDestroy()
       element.removeEventListener('keydown', onKeyDown)
-      for (const part of [header, fields, connections]) part.remove()
+      for (const part of [header, fields, connections, merged]) part.remove()
       restore()
     },
     {

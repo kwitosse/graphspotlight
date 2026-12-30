@@ -182,6 +182,13 @@ export type {
   GraphChangesTexts,
   GraphChangesVersion
 } from './graph-changes.js'
+export { attachGraphSavedViews } from './graph-saved-views.js'
+export type {
+  GraphNamedView,
+  GraphSavedViewsHandle,
+  GraphSavedViewsOptions,
+  GraphSavedViewsTexts
+} from './graph-saved-views.js'
 export { attachGraphNotes } from './graph-notes.js'
 export type {
   GraphNotesHandle,
@@ -245,6 +252,27 @@ export type {
   GraphGroupingChoice,
   GraphOwnGroup
 } from './graph-grouping.js'
+export {
+  attachGraphMergedEdges,
+  getMergeMenuItems
+} from './graph-merged-edges.js'
+export type {
+  GraphMergedEdge,
+  GraphMergedEdgesHandle,
+  GraphMergedEdgesOptions,
+  GraphMergeMenuTexts
+} from './graph-merged-edges.js'
+export { getDownloadMenuItems } from './download-menu.js'
+export type {
+  GraphDownloadMenuOptions,
+  GraphDownloadMenuTexts
+} from './download-menu.js'
+export { getSelectMenuItems } from './select-menu.js'
+export type {
+  GraphSelectField,
+  GraphSelectMenuOptions,
+  GraphSelectMenuTexts
+} from './select-menu.js'
 export { attachGraphHiddenNote, getHideMenuItems } from './graph-hidden-note.js'
 export type {
   GraphHiddenNoteHandle,
@@ -391,6 +419,7 @@ export type {
   GraphGroupBackgroundOptions,
   GraphLayerRegistrar,
   GraphStructure,
+  GraphStructureClick,
   GraphStructureHost,
   GraphStructureOptions
 } from './structure.js'

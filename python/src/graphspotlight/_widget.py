@@ -26,6 +26,7 @@ _NODE_SHAPES = (
     "circle square diamond rounded-rect ellipse pill triangle pentagon hexagon octagon"
 ).split()
 _EDGE_SHAPES = ("line", "curve")
+_EDGE_LINES = ("solid", "dashed", "dotted", "thick")
 # The renderer is tuned for graphs up to this size.
 _COMFORTABLE_NODES = 10_000
 
@@ -54,6 +55,8 @@ class Graph(anywidget.AnyWidget):
         A ready-made look from ``graphspotlight.styles``, such as a card or a pie.
     node_shape:
         One shape such as ``"diamond"`` for all nodes, or values by node.
+    edge_line:
+        ``"dashed"``, ``"dotted"``, ``"thick"`` or ``"solid"``, or values by edge.
     group:
         Boxes that open and close, by the value of an attribute. A list of attributes
         puts groups inside groups.
@@ -78,9 +81,16 @@ class Graph(anywidget.AnyWidget):
     timeline:
         The attribute that says when a node or edge begins, or two for its start and end.
         Adds a time bar that plays how the graph grew.
+    events:
+        The attribute that says when an edge happens, or two for its start and end. Adds
+        a row for each node with its events in time, such as payments or calls.
     analysis:
         A menu of questions, such as which nodes connect the others. The answer colors
         the graph.
+    patterns:
+        Finds all places with the same structure, such as rings, stars or a part that
+        people select. ``True`` lets them choose what must be equal, a list such as
+        ``["type"]`` starts with that.
     before:
         An earlier version, as data or as another ``Graph``. Shows what is new, removed
         and changed.
@@ -138,6 +148,7 @@ class Graph(anywidget.AnyWidget):
         node_shape: Any = None,
         edge_style: str | styles.Style | None = None,
         edge_shape: str | None = None,
+        edge_line: Any = None,
         group: Any = None,
         collapsed: bool | Iterable[Any] = False,
         layout: str | layouts.Layout = "force",
@@ -146,7 +157,9 @@ class Graph(anywidget.AnyWidget):
         table: bool | Iterable[str] = False,
         minimap: bool = False,
         timeline: str | Iterable[str] | None = None,
+        events: str | Iterable[str] | None = None,
         analysis: bool = False,
+        patterns: bool | str | Iterable[str] = False,
         before: Any = None,
         notes: bool | Iterable[Mapping[str, Any]] = False,
         history: bool = False,
@@ -176,6 +189,7 @@ class Graph(anywidget.AnyWidget):
             "node_shape": node_shape,
             "edge_style": edge_style,
             "edge_shape": edge_shape,
+            "edge_line": edge_line,
             "group": group,
             "collapsed": collapsed,
             "layout": layout,
@@ -184,7 +198,9 @@ class Graph(anywidget.AnyWidget):
             "table": table,
             "minimap": minimap,
             "timeline": timeline,
+            "events": events,
             "analysis": analysis,
+            "patterns": patterns,
             "before": before,
             "notes": notes is not False,
             "history": history,
@@ -285,15 +301,14 @@ class Graph(anywidget.AnyWidget):
     def save_image(self, path: str | Path) -> None:
         """Save the whole graph as ``.png``, ``.svg`` or ``.pdf``.
 
+        ``GraphMap`` saves the part of the map on screen, and like ``Graph3D`` only as
+        ``.png``. Services for map tiles have to allow it with a CORS header.
+
         The browser draws the picture, so show the view first. The file appears a
         moment later, once the cell has finished.
         """
         target = Path(path)
         kind = target.suffix.lower().lstrip(".")
-        if not self._formats:
-            raise NotImplementedError(
-                f"{type(self).__name__} cannot save pictures. Use to_html to share the view."
-            )
         if kind not in self._formats:
             endings = " or ".join(f".{name}" for name in self._formats)
             raise ValueError(f"The name must end with {endings}, not {target.name!r}.")
@@ -516,6 +531,8 @@ class Graph(anywidget.AnyWidget):
         columns = Columns(node_values, edge_values)
         filters = columns.filters(settings["filters"])
         timeline = columns.timeline(settings["timeline"])
+        events = columns.events(settings["events"])
+        patterns = columns.patterns(settings["patterns"], headings)
         table = columns.table(settings["table"], headings)
         node_colors, node_scale = _style.colors(
             node_values, "node_color", settings["node_color"], limit
@@ -527,9 +544,11 @@ class Graph(anywidget.AnyWidget):
         owner = f"layouts.{layout.name}"
         node_layout = _values.read_fields(owner, node_values, layout.node_fields, key)
         edge_layout = _values.read_fields(owner, edge_values, layout.edge_fields, key)
-        node_look, node_style = _look(looks["node"], node_values, key)
+        is_box = looks["node"] is not None and looks["node"].name == "box"
+        node_look, node_style = _look(None if is_box else looks["node"], node_values, key)
         edge_look, edge_style = _look(looks["edge"], edge_values, key)
-        shapes = _shapes(node_values, settings["node_shape"])
+        shapes = _named(node_values, "node_shape", settings["node_shape"], _NODE_SHAPES)
+        lines = _named(edge_values, "edge_line", settings["edge_line"], _EDGE_LINES)
         nodes = [
             _filled(
                 id=self._node_keys.add(node.id),
@@ -547,7 +566,10 @@ class Graph(anywidget.AnyWidget):
         ]
 
         heading = dict(zip((node.id for node in graph.nodes), headings))
-        arrow = "→" if graph.directed else "–"
+
+        def is_directed(edge: Any) -> bool:
+            return graph.directed if edge.directed is None else edge.directed
+
         edge_colors, edge_scale = _style.colors(
             edge_values, "edge_color", settings["edge_color"], limit
         )
@@ -558,17 +580,21 @@ class Graph(anywidget.AnyWidget):
             edge_values,
             "edge_tooltip",
             settings["edge_tooltip"],
-            [f"{heading[edge.source]} {arrow} {heading[edge.target]}" for edge in graph.edges],
+            [
+                f"{heading[edge.source]} {'→' if is_directed(edge) else '–'} {heading[edge.target]}"
+                for edge in graph.edges
+            ],
         )
         edges = [
             _filled(
                 id=self._edge_keys.add(edge.id),
                 source=self._node_keys.add(edge.source),
                 target=self._node_keys.add(edge.target),
-                directed=graph.directed,
+                directed=is_directed(edge),
                 label=edge_names[index] or None,
                 color=edge_colors[index],
                 size=edge_sizes[index],
+                line=lines[index],
                 tooltip=edge_tips[index],
                 layout=edge_layout[index] or None,
                 style=edge_look[index] or None,
@@ -580,11 +606,14 @@ class Graph(anywidget.AnyWidget):
             "nodeColor": node_scale,
             "edgeColor": edge_scale,
             "nodeStyle": node_style,
+            "boxes": "always" if is_box else False,
             "edgeStyle": edge_style,
             "columns": columns.columns,
             "filters": filters,
             "table": table,
             "timeline": timeline,
+            "events": events,
+            "patterns": patterns,
             "layoutOptions": {
                 **layout.options,
                 **{
@@ -770,18 +799,21 @@ def _look(
     return rows, {"name": style.name, "options": options, "fields": list(style.fields)}
 
 
-def _shapes(resolver: _style.Resolver, spec: Any) -> list[str | None]:
+def _named(
+    resolver: _style.Resolver, option: str, spec: Any, known: tuple[str, ...]
+) -> list[str | None]:
+    """One of the ``known`` names for all items, or a name for each."""
     if spec is None:
         return [None] * len(resolver.ids)
-    if isinstance(spec, str) and spec in _NODE_SHAPES and spec not in resolver.names:
+    if isinstance(spec, str) and spec in known and spec not in resolver.names:
         return [spec] * len(resolver.ids)
     values = [
         None if _style.is_missing(value) else value
-        for value in resolver.values("node_shape", spec)
+        for value in resolver.values(option, spec)
     ]
     for value in values:
         if value is not None:
-            layouts.one_of("node_shape", value, _NODE_SHAPES)
+            layouts.one_of(option, value, known)
     return values
 
 

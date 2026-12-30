@@ -1,12 +1,17 @@
 import {
   createConnectionsQuestion,
   createConnectorsQuestion,
+  createChainSearch,
   createCoreQuestion,
   createGroupsQuestion,
   createInfluenceQuestion,
   createLinksQuestion,
   createPartsQuestion,
-  createWeakPointsQuestion
+  createRingSearch,
+  createStarSearch,
+  createTriangleSearch,
+  createWeakPointsQuestion,
+  findPatternInSlices
 } from '@graphspotlight/analytics'
 import type { GraphEdge, GraphNode, RawGraph } from '@graphspotlight/core'
 import {
@@ -14,12 +19,20 @@ import {
   attachGraphChanges,
   attachGraphHistory,
   attachGraphNotes,
+  attachGraphPatternFinder,
   attachGraphTimeline,
   type GraphChangesHandle,
   type GraphEngine,
   type GraphItem,
+  type GraphPatternField,
+  type GraphPatternFinderHandle,
+  type GraphPatternFinderOptions,
   type GraphTimelineHandle
 } from '@graphspotlight/engine'
+import {
+  attachGraphEventTimeline,
+  type GraphEventTimelineHandle
+} from '@graphspotlight/event-timeline'
 import {
   createGraphAnnotations,
   type GraphAnnotation
@@ -40,6 +53,7 @@ interface Parts {
   readonly stage: HTMLElement
   /** Below the graph. */
   readonly timeline: HTMLElement
+  readonly events: HTMLElement
   readonly toolbar: ReturnType<typeof createToolbar>
   readonly onSelectionChange: never
 }
@@ -94,6 +108,28 @@ export function attachPanels(parts: Parts) {
       Array.isArray(value) ? value.join(', ') : undefined
   })
 
+  let patterns: GraphPatternFinderHandle<NodeData, EdgeData> | undefined
+  let shownPatterns = ''
+  let patternFields: readonly GraphPatternField<NodeData, EdgeData>[] = []
+  let arePatternsChosen = false
+  const patternOptions = (): GraphPatternFinderOptions<NodeData, EdgeData> => ({
+    ...common,
+    find: findPatternInSlices,
+    shapes: [
+      createTriangleSearch(),
+      createStarSearch(),
+      createRingSearch(),
+      createChainSearch()
+    ],
+    fields: patternFields,
+    ...(arePatternsChosen && {
+      defaultFields: patternFields.map(({ id }) => id!)
+    })
+  })
+
+  let events: GraphEventTimelineHandle<NodeData, EdgeData> | undefined
+  let shownEvents = ''
+
   let time: GraphTimelineHandle<NodeData, EdgeData> | undefined
   let shownTime = ''
 
@@ -143,6 +179,13 @@ export function attachPanels(parts: Parts) {
         changes = undefined
       }
     }),
+    patterns: control(corners.left, (element) => {
+      patterns = attachGraphPatternFinder(element, engine, patternOptions())
+      return () => {
+        patterns?.()
+        patterns = undefined
+      }
+    }),
     notes: control(corners.right, (element) =>
       attachGraphNotes(element, engine, { ...common, notes })
     ),
@@ -163,6 +206,32 @@ export function attachPanels(parts: Parts) {
       }
       controls.changes(!!before)
 
+      const nextPatterns = JSON.stringify([options.patterns, options.columns])
+      if (nextPatterns !== shownPatterns) {
+        shownPatterns = nextPatterns
+        patternFields = toFields(options)
+        arePatternsChosen = !!options.patterns?.chosen
+        patterns?.update(patternOptions())
+      }
+      controls.patterns(!!options.patterns)
+
+      const nextEvents = JSON.stringify(options.events ?? null)
+      if (nextEvents !== shownEvents) {
+        shownEvents = nextEvents
+        events?.()
+        events = undefined
+        parts.events.replaceChildren()
+        if (options.events) {
+          const element = document.createElement('div')
+          element.style.height = '100%'
+          parts.events.append(element)
+          events = attachGraphEventTimeline(element, engine, {
+            ...common,
+            edgeTime: read(options.events) as never
+          })
+        }
+      }
+
       const { timeline } = options
       const next = JSON.stringify(timeline ?? null)
       if (next === shownTime) return
@@ -173,16 +242,6 @@ export function attachPanels(parts: Parts) {
       if (!timeline) return
       const element = document.createElement('div')
       parts.timeline.replaceChildren(element)
-      const read =
-        (columns: readonly number[] | undefined) =>
-        ({ data }: Item) => {
-          if (!columns) return null
-          const [from, to] = columns.map((index) =>
-            toTime(data?.values?.[index])
-          )
-          if (columns.length < 2) return from
-          return from == null && to == null ? null : { from, to }
-        }
       time = attachGraphTimeline(element, engine, {
         nodeTime: read(timeline.nodes) as never,
         edgeTime: read(timeline.edges) as never,
@@ -193,9 +252,46 @@ export function attachPanels(parts: Parts) {
       model.off('change:_notes', readNotes)
       stopNotes()
       time?.()
+      events?.()
       for (const set of Object.values(controls)) set(false)
     }
   }
+}
+
+/** Reads one moment, or a start and an end. */
+const read =
+  (columns: readonly number[] | undefined) =>
+  ({ data }: Item) => {
+    if (!columns) return null
+    const [from, to] = columns.map((index) => toTime(data?.values?.[index]))
+    if (columns.length < 2) return from
+    return from == null && to == null ? null : { from, to }
+  }
+
+/** The same name for nodes and edges stays two fields. */
+function toFields({
+  patterns,
+  columns
+}: Options): GraphPatternField<NodeData, EdgeData>[] {
+  if (!patterns) return []
+  const value =
+    (index: number) =>
+    ({ data }: Item) => {
+      const found = data?.values?.[index]
+      return typeof found === 'object' ? found?.join(', ') : found
+    }
+  return [
+    ...patterns.nodes.map((index) => ({
+      id: `nodes-${index}`,
+      label: columns!.nodes[index]!.label,
+      nodeValue: value(index)
+    })),
+    ...patterns.edges.map((index) => ({
+      id: `edges-${index}`,
+      label: columns!.edges[index]!.label,
+      edgeValue: value(index)
+    }))
+  ]
 }
 
 const toTime = (value: ColumnValue | undefined) =>

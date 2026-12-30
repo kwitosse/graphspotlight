@@ -31,6 +31,9 @@ import { createTreeLayout } from '@graphspotlight/layouts'
 import { createDoubleEdgeVisual } from '@graphspotlight/renderer'
 import {
   getExpandMenuItems,
+  getMergeMenuItems,
+  getDownloadMenuItems,
+  getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems,
   Graph,
@@ -50,7 +53,9 @@ import {
   GraphNeighborhood,
   GraphEdgeContent,
   GraphEdgeLine,
+  GraphMergedEdges,
   GraphNotes,
+  GraphSavedViews,
   GraphGrid,
   GraphMinimap,
   GraphPanel,
@@ -58,6 +63,7 @@ import {
   GraphPathFinder,
   GraphPatternFinder,
   GraphPopover,
+  GraphResultList,
   GraphSearch,
   GraphStylePicker,
   GraphTable,
@@ -68,11 +74,19 @@ import {
   type GraphEdgeLineItem,
   type GraphContextMenuExpose,
   type GraphExpandExpose,
+  type GraphMergedEdge,
+  type GraphMergedEdgesExpose,
   type GraphExpandTexts,
+  type ExplorationTarget,
+  type GraphNodeDragLifecycleEvent,
+  type GraphResultListRow,
+  type GraphSelectionInput,
   type GraphAnalysisChange,
   createGraphAnnotations,
   type GraphAnalysisExpose,
+  type GraphNamedView,
   type GraphNotesExpose,
+  type GraphSavedViewsExpose,
   type GraphEventTimelineExpose,
   type GraphExpose,
   type GraphFilterExpose,
@@ -148,6 +162,7 @@ const team = {
 }
 
 const layout = createTreeLayout({ nodeGap: 60, levelGap: 80 })
+const clickLayout = createTreeLayout({ nodeGap: 60, levelGap: 80 })
 const fixedLayout = createTreeLayout({ nodeGap: 100, levelGap: 80 })
 const fit = { padding: 32, extent: 'rendered', maxZoom: 1.25 } as const
 const zoomLabels = { group: 'Zoom the org chart' }
@@ -238,6 +253,72 @@ const OrgChart = defineComponent(() => {
       })
     ),
     h('output', { 'aria-label': 'Closed teams' }, closed.value.join(', '))
+  ]
+})
+
+const leaderRows = Object.entries(reports).map(
+  ([id, people]): GraphResultListRow => ({
+    key: id,
+    target: { type: 'node', nodeId: id },
+    label: id,
+    description: `Leads ${people.length} people`,
+    available: true,
+    unavailableReason: null
+  })
+)
+const leaders = {
+  status: 'ready',
+  message: `${leaderRows.length} people lead a team`,
+  rows: leaderRows
+} as const
+
+// A click on a person hides their team, and nobody else moves.
+const ClickableTeam = defineComponent(() => {
+  const chosen = shallowRef<GraphSelectionInput>({})
+  const gesture = shallowRef('None')
+  return () => [
+    h('h2', 'Results in a list, and a click that hides a team'),
+    h(GraphResultList, {
+      state: leaders,
+      label: 'People with a team',
+      onActivate: (target: ExplorationTarget) => {
+        if (target.type === 'node')
+          chosen.value = { selectedNodeIds: [target.nodeId] }
+      }
+    }),
+    h(Graph, {
+      graph: team,
+      layout: clickLayout,
+      collapsible: true,
+      collapseOnClick: true,
+      rearrangeOnCollapse: false,
+      // The focus stays in the list of results.
+      focusOnPointerDown: false,
+      interactive: { doubleClickZoom: 1.5 },
+      selection: chosen.value,
+      'onUpdate:selection': (next: GraphSelectionInput) => {
+        chosen.value = next
+      },
+      onNodeDragLifecycle: (event: GraphNodeDragLifecycleEvent) => {
+        gesture.value = `Drag of ${event.nodeId} ${event.phase}`
+      },
+      onPanCancel: (reason: string) => {
+        gesture.value = `Move of the view stopped: ${reason}`
+      },
+      onDoubleClickZoomLifecycle: ({ phase }) => {
+        gesture.value = `Zoom ${phase}`
+      },
+      fitToViewOnLayout: fit,
+      ariaLabel: 'Team to click',
+      class: 'graph',
+      style: 'height: 26rem'
+    }),
+    h(
+      'output',
+      { 'aria-label': 'Chosen people' },
+      chosen.value.selectedNodeIds?.join(', ') || 'None'
+    ),
+    h('output', { 'aria-label': 'Last gesture' }, gesture.value)
   ]
 })
 
@@ -978,6 +1059,52 @@ const NotesGraph = defineComponent(() => {
   ]
 })
 
+const viewTexts = { title: 'Team views' }
+const ViewsGraph = defineComponent(() => {
+  const control = shallowRef<GraphSavedViewsExpose | null>(null)
+  const saved = shallowRef('None')
+  const openFirst = () => {
+    const [first] = control.value?.getViews() ?? []
+    if (first) control.value?.open(first.id)
+  }
+  const keepSmall = () =>
+    control.value?.setViews(
+      control.value
+        .getViews()
+        .slice(0, 1)
+        // Without the places, a view is smaller.
+        .map((saved) => ({ ...saved, view: { ...saved.view, nodes: [] } }))
+    )
+  return () => [
+    h('h2', 'Save views'),
+    h(
+      Graph,
+      {
+        graph: services,
+        ariaLabel: 'Services with views',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphSavedViews, {
+          ref: control,
+          defaultOpen: true,
+          labels: viewTexts,
+          onViewsChange: (views: readonly GraphNamedView[]) =>
+            (saved.value = views.map(({ name }) => name).join(', '))
+        })
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.save('Morning') },
+      'Save the morning'
+    ),
+    h('button', { type: 'button', onClick: openFirst }, 'Open the first view'),
+    h('button', { type: 'button', onClick: keepSmall }, 'Keep the first view'),
+    h('output', { 'aria-label': 'Saved views' }, saved.value)
+  ]
+})
+
 const ChangesGraph = defineComponent(() => {
   const control = shallowRef<GraphChangesExpose | null>(null)
   const found = shallowRef('None')
@@ -1424,6 +1551,70 @@ const NeighborGraph = defineComponent(() => {
   ]
 })
 
+/** Three edges that share one line until someone opens it. */
+const payments = {
+  nodes: [
+    { id: 'ada', label: 'Ada' },
+    { id: 'ben', label: 'Ben' }
+  ],
+  edges: [1, 2, 3].map((id) => ({
+    id: `pay-${id}`,
+    source: 'ada',
+    target: 'ben'
+  }))
+}
+const describePayments = ({ id, isOpen }: GraphMergedEdge) => ({
+  line: id,
+  open: isOpen
+})
+const mergeMenu = (target: GraphMenuTarget, engine: GraphEngine) => [
+  ...getMergeMenuItems(engine, target),
+  ...getSelectMenuItems(engine, target),
+  ...getDownloadMenuItems(engine, target, { fileName: 'payments' })
+]
+
+const PaymentGraph = defineComponent(() => {
+  const lines = shallowRef<GraphMergedEdgesExpose | null>(null)
+  const opened = shallowRef(0)
+  return () => [
+    h('h2', 'Several edges as one line'),
+    h(
+      Graph,
+      {
+        graph: payments,
+        ariaLabel: 'Payments between accounts',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphMergedEdges, {
+          ref: lines,
+          label: ({ edges }) => `${edges.length} payments`,
+          data: describePayments,
+          onOpenedChange: (ids: readonly GraphId[]) =>
+            (opened.value = ids.length)
+        }),
+        h(GraphContextMenu, { items: mergeMenu })
+      ]
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => lines.value?.open('pay-1') },
+      'Show each payment'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          lines.value?.getOpened().forEach((id) => lines.value?.close(id))
+      },
+      'Merge payments'
+    ),
+    h('output', { 'aria-label': 'Opened lines' }, String(opened.value))
+  ]
+})
+
 createApp(() => [
   h('h1', 'Groups, controls and trees in Vue'),
   h(ServiceMap),
@@ -1441,8 +1632,11 @@ createApp(() => [
   h(PathGraph),
   h(ChangesGraph),
   h(NotesGraph),
+  h(ViewsGraph),
   h(QuestionGraph),
   h(PatternGraph),
   h(PinnedGraph),
-  h(NeighborGraph)
+  h(ClickableTeam),
+  h(NeighborGraph),
+  h(PaymentGraph)
 ]).mount('#app')

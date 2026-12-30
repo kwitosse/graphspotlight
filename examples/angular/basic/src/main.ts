@@ -22,6 +22,8 @@ import {
   createGraphAnnotations,
   GraphAnalysisComponent,
   GraphNotesComponent,
+  GraphResultListComponent,
+  GraphSavedViewsComponent,
   GraphComponent,
   GraphContextMenuComponent,
   type GraphContextMenuContext,
@@ -35,6 +37,7 @@ import {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphMergedEdgesComponent,
   GraphMinimapComponent,
   GraphGridComponent,
   GraphNeighborhoodComponent,
@@ -281,6 +284,16 @@ class Example {
     graph.nodeDragEnd.subscribe(({ nodeId }) =>
       this.lastInput.set(`drop ${nodeId}`)
     )
+    graph.nodeDragLifecycle.subscribe((event) => {
+      if (event.phase === 'cancelled')
+        this.lastInput.set(`drag cancelled: ${event.reason}`)
+    })
+    graph.panCancel.subscribe((reason) =>
+      this.lastInput.set(`view stopped: ${reason}`)
+    )
+    graph.doubleClickZoomLifecycle.subscribe(({ phase }) =>
+      this.lastInput.set(`zoom ${phase}`)
+    )
     graph.longPress.subscribe(({ target }) =>
       this.lastInput.set(`held ${target?.type ?? 'background'}`)
     )
@@ -460,12 +473,36 @@ class Example {
 
     const { instance: buttons } = controls
     const { instance: overview } = minimap
+    const list = this.below.createComponent(GraphResultListComponent)
+    list.setInput('label', 'Found services')
+    list.setInput('state', {
+      status: 'ready',
+      message: '1 service found',
+      rows: [
+        {
+          key: 'worker',
+          target: { type: 'node', nodeId: 'worker' },
+          label: 'Worker',
+          description: null,
+          available: true,
+          unavailableReason: null
+        }
+      ]
+    })
+    const { instance: found } = list
+    found.activate.subscribe((target) => {
+      if (target.type === 'node') this.selected.set(String(target.nodeId))
+    })
     this.partSummary.set(
       [
         `${graph.groups()?.length} group`,
         graph.groupBackground() && 'group background',
         graph.collapsible() && 'collapsible',
         graph.collapseControls() && 'collapse buttons',
+        graph.collapseOnClick() || 'a click only selects',
+        graph.rearrangeOnCollapse() && 'makes room after closing',
+        graph.focusOnPointerDown() && 'takes the focus',
+        `${found.label()}: ${found.state()?.rows.length} row`,
         `closed by the app: ${
           [
             ...(graph.collapsedGroupIds() ?? []),
@@ -549,6 +586,16 @@ class Example {
     grid.setInput('color', '#64748b')
     grid.setInput('opacity', 0.5)
     grid.setInput('thickness', 2)
+    const merged = outlet.createComponent(GraphMergedEdgesComponent)
+    merged.setInput('engine', engine)
+    merged.setInput('by', () => 'call')
+    merged.setInput('amount', () => 1)
+    merged.setInput('label', false)
+    merged.setInput('data', () => undefined)
+    merged.setInput('minEdges', 3)
+    merged.setInput('showAmount', false)
+    merged.setInput('doubleClick', false)
+    merged.setInput('defaultOpened', [])
     const loading = outlet.createComponent(GraphLoadingComponent)
     loading.setInput('engine', engine)
     loading.setInput('delayMs', 500)
@@ -712,12 +759,30 @@ class Example {
     pinned.setInput('formatTime', String)
     pinned.setInput('labels', { title: 'Service notes' })
 
+    const stops = outlet.createComponent(GraphSavedViewsComponent)
+    stops.setInput('engine', engine)
+    stops.setInput('position', 'bottom-left')
+    stops.setInput('defaultViews', [])
+    stops.setInput('defaultViewId', undefined)
+    stops.setInput('defaultOpen', false)
+    stops.setInput('readOnly', true)
+    stops.setInput('positions', false)
+    stops.setInput('labels', { title: 'Service views' })
+    const { instance: tour } = stops
+    let views = ''
+    tour.viewsChange.subscribe((all) => {
+      views = all.map(({ name, view }) => `${name} ${typeof view}`).join()
+    })
+    tour.save('First')
+    tour.setViews([...tour.getViews()])
+
     const { instance: noted } = pinned
     const { instance: asked } = analysis
     const { instance: shape } = patterns
     const { instance: way } = finder
     const { instance: rows } = table
     const { instance: callers } = expand
+    const { instance: thick } = merged
     const events = outlet.createComponent(GraphEventTimelineComponent)
     events.setInput('engine', engine)
     events.setInput('edgeTime', () => [2020, { from: 2022, to: 2023 }])
@@ -781,6 +846,11 @@ class Example {
     past.historyChange.subscribe(({ steps, current }) => {
       if (current < steps.length - 1) this.explored.set('Went back')
     })
+    thick.openedChange.subscribe((ids) =>
+      this.explored.set(`${ids.length} lines open`)
+    )
+    thick.open('none')
+    thick.close()
     callers.openedChange.subscribe((ids) =>
       this.explored.set(`${ids.length} services show callers`)
     )
@@ -841,10 +911,12 @@ class Example {
           paper.engine() === engine &&
           rows.engine() === engine &&
           callers.engine() === engine &&
+          thick.engine() === engine &&
           compared.engine() === engine &&
           asked.engine() === engine &&
           shape.engine() === engine &&
           noted.engine() === engine &&
+          tour.engine() === engine &&
           dates.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
@@ -918,6 +990,14 @@ class Example {
           rows.edgeColumns() === false &&
           !rows.openGroups() &&
           `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`,
+        thick.by() &&
+          thick.amount() &&
+          thick.data() &&
+          thick.label() === false &&
+          !thick.showAmount() &&
+          !thick.doubleClick() &&
+          thick.defaultOpened()?.length === 0 &&
+          `lines from ${thick.minEdges()} edges, ${thick.getOpened().length} open`,
         callers.load() &&
           callers.neighborCount() &&
           callers.defaultOpened()?.length === 0 &&
@@ -940,6 +1020,12 @@ class Example {
           noted.openGroups() &&
           noted.formatTime()?.(5) === '5' &&
           `${noted.labels()?.title} at ${noted.position()}, ${noted.notes().capture().annotations.length} of ${noted.types()?.length} type by ${noted.author()}, ${noted.defaultState()} and ${noted.defaultSort()} first`,
+        tour.readOnly() &&
+          !tour.positions() &&
+          !tour.defaultOpen() &&
+          !tour.defaultViewId() &&
+          !tour.open('unknown') &&
+          `${tour.labels()?.title} at ${tour.position()}, ${tour.defaultViews()?.length} at first, ${views || 'none'} now`,
         dates.edgeTime() &&
           dates.groupBy() &&
           dates.defaultPinned()?.length === 0 &&
@@ -991,6 +1077,7 @@ class Example {
       () => new GraphGridComponent(),
       () => new GraphNeighborhoodComponent(),
       () => new GraphLoadingComponent(),
+      () => new GraphMergedEdgesComponent(),
       () => new GraphToolbarComponent(),
       () => new GraphPopoverComponent(),
       () => new GraphEdgeContentComponent(),
@@ -1007,6 +1094,8 @@ class Example {
       () => new GraphAnalysisComponent(),
       () => new GraphPatternFinderComponent(),
       () => new GraphNotesComponent(),
+      () => new GraphResultListComponent(),
+      () => new GraphSavedViewsComponent(),
       () => new GraphEventTimelineComponent(),
       () => new GraphNodeDirective(),
       () => new GraphEdgeDirective(),
@@ -1043,6 +1132,8 @@ class Example {
       'ɵfac' in GraphGridComponent && GraphGridComponent.ɵfac,
       'ɵcmp' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵcmp,
       'ɵfac' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵfac,
+      'ɵcmp' in GraphMergedEdgesComponent && GraphMergedEdgesComponent.ɵcmp,
+      'ɵfac' in GraphMergedEdgesComponent && GraphMergedEdgesComponent.ɵfac,
       'ɵcmp' in GraphLoadingComponent && GraphLoadingComponent.ɵcmp,
       'ɵfac' in GraphLoadingComponent && GraphLoadingComponent.ɵfac,
       'ɵcmp' in GraphToolbarComponent && GraphToolbarComponent.ɵcmp,
@@ -1077,6 +1168,10 @@ class Example {
       'ɵfac' in GraphAnalysisComponent && GraphAnalysisComponent.ɵfac,
       'ɵcmp' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵcmp,
       'ɵfac' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵfac,
+      'ɵcmp' in GraphResultListComponent && GraphResultListComponent.ɵcmp,
+      'ɵfac' in GraphResultListComponent && GraphResultListComponent.ɵfac,
+      'ɵcmp' in GraphSavedViewsComponent && GraphSavedViewsComponent.ɵcmp,
+      'ɵfac' in GraphSavedViewsComponent && GraphSavedViewsComponent.ɵfac,
       'ɵcmp' in GraphNotesComponent && GraphNotesComponent.ɵcmp,
       'ɵfac' in GraphNotesComponent && GraphNotesComponent.ɵfac,
       'ɵcmp' in GraphEventTimelineComponent && GraphEventTimelineComponent.ɵcmp,

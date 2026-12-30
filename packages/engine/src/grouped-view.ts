@@ -458,11 +458,9 @@ export function evaluateGrouping<N, E>(
     let edgeType: string | null = null
     if (attribute !== undefined) {
       if ([from, to].some((end) => outputNodes[end].key.length > 4096))
-        throw new Error(
-          'Grouped edge classification endpoint exceeds 4096 characters.'
-        )
+        throw new Error('Grouped edge identity exceeds 4096 characters.')
       if (++classifiedEdges > aggregationLimits.maxEdges[0])
-        throw new Error('Grouped edge classification input budget exceeded.')
+        throw new Error('Grouped edge input budget exceeded.')
       const field = Object.getOwnPropertyDescriptor(edge.attributes, attribute)
       if (
         field &&
@@ -498,7 +496,7 @@ export function evaluateGrouping<N, E>(
         (buckets.size >= aggregationLimits.maxOutputEdges[0] ||
           identityCharacters > aggregationLimits.maxIdentityCharacters[0])
       )
-        throw new Error('Grouped edge classification output budget exceeded.')
+        throw new Error('Grouped edge output budget exceeded.')
       if (
         aggregation &&
         (buckets.size >= aggregation.config.maxBuckets ||
@@ -507,7 +505,7 @@ export function evaluateGrouping<N, E>(
       )
         throw new GraphViewAggregationError(
           'limit',
-          'Grouped aggregation output/identity budget exceeded.'
+          'Grouped aggregation output budget exceeded.'
         )
       buckets.set(name, {
         key,

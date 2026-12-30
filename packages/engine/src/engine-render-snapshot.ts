@@ -1040,6 +1040,7 @@ function projectInteraction<NodeData, EdgeData>(
     return interaction
   }
   if (
+    snapshot.mergedEdges ||
     snapshot.provenance.nodes.some((provenance) => provenance.kind === 'group')
   )
     return projectGroupedInteraction(interaction, snapshot)

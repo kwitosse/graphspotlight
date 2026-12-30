@@ -21,6 +21,10 @@ import {
   type LabelRangeBox
 } from '../packages/renderer/src/label-ranges.js'
 import {
+  quadraticPoint,
+  resolveEdgeGeometries
+} from '../packages/renderer/src/edge-geometry.js'
+import {
   freezeRenderSnapshot,
   prepareRecords
 } from '../packages/renderer/src/immutable-snapshot.js'
@@ -327,6 +331,42 @@ describe('edge labels while the camera moves', () => {
     )
     return (labels[0].screenPoint.x - 450) / zoom
   }
+
+  it('stays on its own line among many parallel edges', () => {
+    const one = make()
+    const ids = Array.from({ length: 40 }, (_, index) => `e${index}`)
+    const snapshot = freezeRenderSnapshot({
+      ...one,
+      nodes: [place(0, 0, -120), place(1, 0, 120)],
+      edges: ids.map((id) => ({
+        ...one.edges[0],
+        id,
+        key: id,
+        sourcePoint: { x: 0, y: -120 },
+        targetPoint: { x: 0, y: 120 }
+      })),
+      labels: ids.map((id) => ({
+        ...one.labels[0],
+        id: `label ${id}`,
+        ownerId: id,
+        ownerKey: id
+      }))
+    })
+    const lines = resolveEdgeGeometries(snapshot)
+    const { labels } = resolveRenderLabelLayouts(snapshot, draw)
+    expect(labels.length).toBeGreaterThan(5)
+    for (const { ownerKey, screenPoint } of labels) {
+      const line = lines.get(ownerKey)
+      if (line?.kind !== 'quadratic') throw new Error('Expected a curve.')
+      const distances = Array.from({ length: 101 }, (_, step) => {
+        const { source, control, target } = line
+        const point = quadraticPoint(source, control, target, step / 100)
+        return Math.hypot(point.x - screenPoint.x, point.y - screenPoint.y)
+      })
+      // The label touches its line, and does not lie beyond the nodes.
+      expect(Math.min(...distances)).toBeLessThan(9)
+    }
+  })
 
   it('keeps the place it had to take beside a node', () => {
     const snapshot = make()

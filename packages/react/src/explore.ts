@@ -12,8 +12,10 @@ import {
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
+  attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
+  attachGraphSavedViews,
   attachGraphPathFinder,
   attachGraphPatternFinder,
   attachGraphPopover,
@@ -46,10 +48,15 @@ import {
   type GraphMenuEntry as EngineMenuEntry,
   type GraphMenuItem as EngineMenuItem,
   type GraphMenuTarget,
+  type GraphMergedEdgesHandle,
+  type GraphMergedEdgesOptions,
   type GraphNeighborhoodOptions,
   type GraphPathFinderHandle,
+  type GraphNamedView,
   type GraphNotesHandle,
   type GraphNotesOptions,
+  type GraphSavedViewsHandle,
+  type GraphSavedViewsOptions,
   type GraphPathFinderOptions,
   type GraphPatternFinderHandle,
   type GraphPatternFinderOptions,
@@ -759,6 +766,61 @@ export function GraphGrid<NodeData = unknown, EdgeData = unknown>({
   return null
 }
 
+export interface GraphMergedEdgesProps<
+  NodeData = unknown,
+  EdgeData = unknown
+> extends Omit<GraphMergedEdgesOptions<EdgeData>, 'onError'> {
+  /** Only needed outside `Graph`: the view passed to `onReady`. */
+  readonly view?: GraphRef<NodeData, EdgeData> | null
+}
+
+export interface GraphMergedEdgesRef {
+  /** Shows each edge of a line. Takes the id of the line or of an edge in it. */
+  open(edgeId: GraphId): void
+  /** Draws the edges as one line again. Without an id, all of them. */
+  close(edgeId?: GraphId): void
+  getOpened(): readonly GraphId[]
+}
+
+export type GraphMergedEdgesComponent = <
+  NodeData = unknown,
+  EdgeData = unknown
+>(
+  props: GraphMergedEdgesProps<NodeData, EdgeData> &
+    React.RefAttributes<GraphMergedEdgesRef>
+) => React.ReactElement | null
+
+function GraphMergedEdgesInner<NodeData, EdgeData>(
+  { view, ...options }: GraphMergedEdgesProps<NodeData, EdgeData>,
+  ref: React.ForwardedRef<GraphMergedEdgesRef>
+): null {
+  const handle = useControl<
+    NodeData,
+    EdgeData,
+    GraphMergedEdgesOptions<EdgeData>,
+    GraphMergedEdgesHandle<EdgeData>
+  >(view, options, attachGraphMergedEdges)
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      open: (edgeId) => handle.current?.open(edgeId),
+      close: (edgeId) => handle.current?.close(edgeId),
+      getOpened: () => handle.current?.getOpened() ?? []
+    }),
+    []
+  )
+  return null
+}
+
+/**
+ * Draws all edges in one direction between the same two nodes as one line that
+ * gets wider with their number. A double click shows each of them. Your graph
+ * stays as it is. Put it inside `Graph`. Works with every renderer.
+ */
+export const GraphMergedEdges = /* @__PURE__ */ React.forwardRef(
+  GraphMergedEdgesInner
+) as GraphMergedEdgesComponent
+
 export interface GraphPathFinderProps<
   NodeData = unknown,
   EdgeData = unknown
@@ -965,6 +1027,76 @@ export const GraphNotes = /* @__PURE__ */ React.forwardRef<
     () => ({
       goTo: (id) => handle.current?.goTo(id),
       add: (anchor) => handle.current?.add(anchor)
+    }),
+    []
+  )
+  return placed(element, { position, view, className, style })
+})
+
+export interface GraphSavedViewsProps extends Omit<
+  GraphSavedViewsOptions,
+  keyof GraphItemControlOptions | 'onError'
+> {
+  /**
+   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
+   * it, for example in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /**
+   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
+   * where you put it.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  readonly view?: GraphRef<any, any> | null
+  readonly className?: string
+  readonly style?: React.CSSProperties
+}
+
+export interface GraphSavedViewsRef {
+  /**
+   * Saves what the graph shows now. Without a name, it gets one such as `View 3`.
+   * Null before the first layout is ready.
+   */
+  save(name?: string): GraphNamedView | null
+  /**
+   * Shows the graph as it was in this view. Returns false when there is no such
+   * view.
+   */
+  open(id: string): boolean
+  getViews(): readonly GraphNamedView[]
+  /** Replaces all views, for example with those from your server. */
+  setViews(views: readonly GraphNamedView[]): void
+}
+
+/**
+ * A list of views that people save under a name and open again: closed groups,
+ * filters, hidden items, the selection, the places of the nodes and the camera.
+ * Your app stores them in `onViewsChange`. Put it inside `Graph`. Works with
+ * every renderer.
+ */
+export const GraphSavedViews = /* @__PURE__ */ React.forwardRef<
+  GraphSavedViewsRef,
+  GraphSavedViewsProps
+>(function GraphSavedViews(
+  { position = 'top-left', view, className, style, ...options },
+  ref
+) {
+  const element = React.useRef<HTMLDivElement>(null)
+  const handle = useControl<
+    unknown,
+    unknown,
+    GraphSavedViewsOptions,
+    GraphSavedViewsHandle
+  >(view, options, (engine, connected) =>
+    attachGraphSavedViews(element.current!, engine, connected)
+  )
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      save: (name) => handle.current?.save(name) ?? null,
+      open: (id) => handle.current?.open(id) ?? false,
+      getViews: () => handle.current?.getViews() ?? [],
+      setViews: (views) => handle.current?.setViews(views)
     }),
     []
   )

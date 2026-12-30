@@ -10,13 +10,7 @@ const REACT_ONLY: Readonly<Record<string, string>> = {
   className: 'a class on the element does it',
   style: 'a style on the element does it',
   role: 'an attribute on the element does it',
-  tabIndex: 'an attribute on the element does it',
-  focusOnPointerDown: 'open',
-  collapseOnClick: 'open',
-  rearrangeOnCollapse: 'open',
-  onPanCancel: 'open',
-  onDoubleClickZoomLifecycle: 'open',
-  onNodeDragLifecycle: 'open'
+  tabIndex: 'an attribute on the element does it'
 }
 
 /** Two-way bindings are named after the value in Vue and Angular. */

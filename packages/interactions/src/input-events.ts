@@ -65,6 +65,16 @@ export interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
   readonly cancelReason?: string
 }
 
+/**
+ * The start and the end of a drag. Every drag that starts also ends, with
+ * `completed` or with `cancelled` and the reason.
+ */
+export type GraphNodeDragLifecycleEvent<N = unknown> = GraphNodeDragEvent<N> &
+  (
+    | { readonly phase: 'started' | 'completed' }
+    | { readonly phase: 'cancelled'; readonly reason: string }
+  )
+
 /** A touch that stays in place on a node, an edge or the background. */
 export interface GraphLongPressEvent<
   N = unknown,
@@ -94,6 +104,7 @@ export interface GraphInputEventListeners<N = unknown, E = unknown> {
   readonly onNodeDragStart?: (event: GraphNodeDragEvent<N>) => void
   readonly onNodeDrag?: (event: GraphNodeDragEvent<N>) => void
   readonly onNodeDragEnd?: (event: GraphNodeDragEvent<N>) => void
+  readonly onNodeDragLifecycle?: (event: GraphNodeDragLifecycleEvent<N>) => void
 }
 
 /** Turns raw input into component events. Spread it into `attachGraphInput`. */
@@ -103,11 +114,18 @@ export function createGraphInputEvents<N, E>(
 ): Required<
   Pick<
     GraphInputControllerOptions<N, E>,
-    'onClick' | 'onHoverChange' | 'onDragStart' | 'onDrag' | 'onDragEnd'
+    | 'onClick'
+    | 'onHoverChange'
+    | 'onDragStart'
+    | 'onDrag'
+    | 'onDragEnd'
+    | 'onDragLifecycle'
   >
 > {
-  const dragEvent = (drag: GraphInputDragEvent<N>): GraphNodeDragEvent<N> => {
-    const viewport = host.getViewport()
+  const dragEvent = (
+    drag: GraphInputDragEvent<N>,
+    viewport = host.getViewport()
+  ): GraphNodeDragEvent<N> => {
     return {
       screenPoint: drag.input.point,
       worldPoint: screenToWorld(viewport, drag.input.point),
@@ -159,7 +177,14 @@ export function createGraphInputEvents<N, E>(
       listeners.onHoverChange?.(hoverTargetFromPick(pick)),
     onDragStart: (drag) => listeners.onNodeDragStart?.(dragEvent(drag)),
     onDrag: (drag) => listeners.onNodeDrag?.(dragEvent(drag)),
-    onDragEnd: (drag) => listeners.onNodeDragEnd?.(dragEvent(drag))
+    onDragEnd: (drag) => listeners.onNodeDragEnd?.(dragEvent(drag)),
+    onDragLifecycle: (drag) =>
+      listeners.onNodeDragLifecycle?.({
+        ...dragEvent(drag, drag.viewport),
+        ...(drag.phase === 'cancelled'
+          ? { phase: drag.phase, reason: drag.reason }
+          : { phase: drag.phase })
+      })
   }
 }
 

@@ -201,13 +201,24 @@ export function attachSearch<NodeData, EdgeData>(
     return { count, items: ranked.flat().slice(0, options.maxResults ?? 8) }
   }
 
-  /** What the graph shows for an item: itself, its closed group, or nothing. */
+  /**
+   * What the graph shows for an item: itself, its closed group, the line that
+   * stands for several edges, or nothing.
+   */
   function shownFor(item: Item): Item | null {
     const view = engine.getViewState()
     if (view.status !== 'current') return null
     const { nodes, edges, provenance } = view.snapshot
     if (item.type === 'edge') {
-      const edge = edges.find(({ key }) => key === item.edge.key)
+      const { key } = item.edge
+      const edge =
+        edges.find((shown) => shown.key === key) ??
+        edges[
+          provenance.edges.findIndex(
+            ({ kind, sourceEdgeKeys }) =>
+              kind === 'aggregate' && sourceEdgeKeys.includes(key)
+          )
+        ]
       return edge ? edgeItem(edge, view.snapshot) : null
     }
     const key =

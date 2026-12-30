@@ -598,7 +598,8 @@ function edgePath<NodeData, EdgeData>(
   const control = curveControlPoint(
     canonicalSource,
     canonicalTarget,
-    signedSlot
+    signedSlot,
+    count
   )
   const target = nodeBoundary(targetNode, rawTarget, control, zoom)
   const start = nodeBoundary(sourceNode, source, control, zoom)
@@ -652,9 +653,13 @@ export function selfLoopExtents(
 /** Slot of the middle edge in an odd fan, unless it is drawn straight. */
 const MIDDLE_SLOT = 0.65
 
-/** CSS pixels from one control point of a fan to the next. */
-function curveOffset(length: number): number {
-  return Math.min(44, length / 4)
+/**
+ * CSS pixels from one control point of a fan to the next. Up to five edges get
+ * their full room. With more, the fan gets no wider than half its length, so that
+ * many edges between two nodes do not cover the rest of the graph.
+ */
+function curveOffset(length: number, count: number): number {
+  return Math.min(44, length / Math.max(4, count - 1))
 }
 
 function fanLane(
@@ -672,7 +677,7 @@ function fanLane(
     slot,
     last: (count - 1) / 2,
     // The middle of a quadratic is halfway to its control point.
-    gap: curveOffset(length) / 2,
+    gap: curveOffset(length, count) / 2,
     middle,
     dx: dx / length,
     dy: dy / length
@@ -682,14 +687,15 @@ function fanLane(
 function curveControlPoint(
   source: ScreenPoint,
   target: ScreenPoint,
-  slot: number
+  slot: number,
+  count: number
 ): ScreenPoint {
   const dx = target.x - source.x
   const dy = target.y - source.y
   const length = Math.hypot(dx, dy)
   const middle = midpoint(source, target)
   if (length === 0) return middle
-  const offset = curveOffset(length) * slot
+  const offset = curveOffset(length, count) * slot
   return {
     x: middle.x - (dy / length) * offset,
     y: middle.y + (dx / length) * offset

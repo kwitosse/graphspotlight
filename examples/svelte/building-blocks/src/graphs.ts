@@ -16,10 +16,14 @@ import {
 import {
   getGraphEngine,
   getExpandMenuItems,
+  getMergeMenuItems,
+  getDownloadMenuItems,
+  getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems,
   Graph,
   GraphAnalysis,
+  GraphResultList,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
@@ -33,9 +37,11 @@ import {
   GraphHistory,
   GraphGrid,
   GraphLoading,
+  GraphMergedEdges,
   GraphMinimap,
   GraphNeighborhood,
   GraphNotes,
+  GraphSavedViews,
   GraphPanel,
   GraphChanges,
   GraphPathFinder,
@@ -60,6 +66,9 @@ import {
   type GraphLegendSection,
   type GraphExpandExports,
   type GraphExpandProps,
+  type GraphMergedEdge,
+  type GraphMergedEdgesExports,
+  type GraphMergedEdgesProps,
   type GraphFilterExports,
   type GraphFilterProps,
   type GraphGridProps,
@@ -92,7 +101,14 @@ import {
   type GraphSearchExports,
   createGraphAnnotations,
   type GraphAnalysisExports,
+  type ExplorationTarget,
+  type GraphNodeDragLifecycleEvent,
+  type GraphResultListProps,
+  type GraphResultListRow,
+  type GraphResultListState,
   type GraphNotesExports,
+  type GraphSavedViewsExports,
+  type GraphSavedViewsProps,
   type GraphNotesProps,
   type GraphAnalysisProps,
   type GraphPatternFinderExports,
@@ -128,13 +144,16 @@ export const parts = {
   GraphHiddenNote,
   GraphGrid,
   GraphLoading,
+  GraphMergedEdges,
   GraphMinimap,
   GraphNeighborhood,
   GraphNotes,
+  GraphSavedViews,
   GraphPanel,
   GraphEdgeContent,
   GraphEdgeLine,
   GraphPopover,
+  GraphResultList,
   GraphSearch,
   GraphStylePicker,
   GraphTable,
@@ -1107,6 +1126,46 @@ export function hidePeople(expand: GraphExpandExports): void {
   for (const id of expand.getOpened()) expand.close(id)
 }
 
+/** Three edges that share one line until someone opens it. */
+export const paymentGraph: GraphProps = {
+  graph: {
+    nodes: [
+      { id: 'ada', label: 'Ada' },
+      { id: 'ben', label: 'Ben' }
+    ],
+    edges: [1, 2, 3].map((id) => ({
+      id: `pay-${id}`,
+      source: 'ada',
+      target: 'ben'
+    }))
+  },
+  ariaLabel: 'Payments between accounts'
+}
+const describePayments = ({ id, isOpen }: GraphMergedEdge) => ({
+  line: id,
+  open: isOpen
+})
+export const paymentLines = (
+  engine: GraphEngine | null,
+  report: (count: number) => void
+): GraphMergedEdgesProps => ({
+  engine,
+  label: ({ edges }) => `${edges.length} payments`,
+  data: describePayments,
+  onopenedChange: (ids) => report(ids.length)
+})
+export const mergeMenu: GraphContextMenuProps = {
+  items: (target, engine) => [
+    ...getMergeMenuItems(engine, target),
+    ...getSelectMenuItems(engine, target),
+    ...getDownloadMenuItems(engine, target, { fileName: 'payments' })
+  ]
+}
+export const showPayments = (lines: GraphMergedEdgesExports) =>
+  lines.open('pay-1')
+export const mergePayments = (lines: GraphMergedEdgesExports) =>
+  lines.getOpened().forEach((id) => lines.close(id))
+
 const registry = createGraphAnnotations({
   version: 1,
   annotations: [
@@ -1143,6 +1202,39 @@ export const teamNotes: GraphNotesProps = {
   formatTime: (time) => String(new Date(time).getUTCFullYear()),
   labels: { title: 'Team notes' }
 }
+export const viewedGraph: GraphProps = {
+  graph: services,
+  ariaLabel: 'Services with views'
+}
+export const teamViews = (report: Report): GraphSavedViewsProps => ({
+  position: 'top-left',
+  defaultOpen: true,
+  labels: { title: 'Team views' },
+  onviewsChange: (views) => report(views.map(({ name }) => name).join(', '))
+})
+export const saveMorning = (views: GraphSavedViewsExports) =>
+  views.save('Morning')
+export const openFirst = (views: GraphSavedViewsExports) => {
+  const [first] = views.getViews()
+  if (first) views.open(first.id)
+}
+/** Without the places, a view is smaller. */
+export const keepSmall = (views: GraphSavedViewsExports) =>
+  views.setViews(
+    views
+      .getViews()
+      .slice(0, 1)
+      .map((saved) => ({ ...saved, view: { ...saved.view, nodes: [] } }))
+  )
+/** Views to open, next to another graph. */
+export const sideViews = (
+  engine: GraphEngine | null
+): GraphSavedViewsProps => ({
+  engine,
+  position: 'static',
+  readOnly: true,
+  labels: { title: 'No views' }
+})
 const createdOnce = createGraphAnnotations()
 /** Notes to read, next to another graph. */
 export const sideNotes = (engine: GraphEngine | null): GraphNotesProps => ({
@@ -1158,3 +1250,67 @@ export const writeNote = (notes: GraphNotesExports) =>
   notes.add({ type: 'node', id: 'web' })
 export const noteCount = (report: Report) =>
   registry.subscribe(({ annotations }) => report(String(annotations.length)))
+
+const describeDrag = (event: GraphNodeDragLifecycleEvent) => {
+  switch (event.phase) {
+    case 'started':
+      return `Drag of ${event.nodeId} ${event.phase}`
+    case 'completed':
+      return `Drag of ${event.nodeId} ${event.phase}`
+    case 'cancelled':
+      return `Drag of ${event.nodeId} ${event.phase}: ${event.reason}`
+  }
+}
+
+/** A click on a person hides their team, and nobody else moves. */
+export function clickableTeam(
+  selection: Change<'selection'>,
+  onselectionChange: Change<'onselectionChange'>,
+  report: Report
+): GraphProps {
+  return {
+    graph: team,
+    createLayout: () => createTreeLayout({ nodeGap: 60, levelGap: 80 }),
+    fitToViewOnLayout: { padding: 32, extent: 'rendered', maxZoom: 1.25 },
+    collapsible: true,
+    collapseOnClick: true,
+    rearrangeOnCollapse: false,
+    // The focus stays in the list of results.
+    focusOnPointerDown: false,
+    interactive: { doubleClickZoom: 1.5 },
+    selection,
+    onselectionChange,
+    onnodeDragLifecycle: (event) => report(describeDrag(event)),
+    onpanCancel: (reason) => report(`Move of the view stopped: ${reason}`),
+    ondoubleClickZoomLifecycle: ({ phase }) => report(`Zoom ${phase}`),
+    ariaLabel: 'Team to click'
+  }
+}
+
+const leaders = Object.entries(reports).map(
+  ([id, people]): GraphResultListRow => ({
+    key: id,
+    target: { type: 'node', nodeId: id },
+    label: id,
+    description: `Leads ${people.length} people`,
+    available: true,
+    unavailableReason: null
+  })
+)
+const results: GraphResultListState = {
+  status: 'ready',
+  message: `${leaders.length} people lead a team`,
+  rows: leaders
+}
+
+/** The list reports the pressed row. What happens next is up to the app. */
+export const leaderList = (select: (id: GraphId) => void) =>
+  ({
+    state: results,
+    label: 'People with a team',
+    class: 'results',
+    style: 'padding: 0.5rem',
+    onactivate: (target: ExplorationTarget) => {
+      if (target.type === 'node') select(target.nodeId)
+    }
+  }) satisfies GraphResultListProps

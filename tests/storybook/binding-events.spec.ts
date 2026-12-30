@@ -146,6 +146,9 @@ for (const framework of ['React', 'Vue']) {
             position: expect.any(Object),
             previousPosition: expect.any(Object)
           })
+        await expect
+          .poll(() => latest('drag lifecycle completed'))
+          .toMatchObject({ nodeId: 'edge', team: 'Platform' })
         await action('Clear selection and remembered positions')
         await expect
           .poll(() => latest('inspect clear'))
@@ -181,49 +184,47 @@ for (const framework of ['React', 'Vue']) {
           await cdp.detach()
         }
       }
-      if (framework === 'React') {
-        await canvas.dblclick({ position: background })
+      await canvas.dblclick({ position: background })
+      await expect
+        .poll(() => latest('double click completed'))
+        .toBeGreaterThan(1.25)
+      await region.evaluate((element) => {
+        element.addEventListener(
+          'pointerdown',
+          (event) => {
+            element.dataset.pointer = String(event.pointerId)
+          },
+          { capture: true, once: true }
+        )
+      })
+      await canvas.hover({ position: background })
+      const panBounds = await readBounds()
+      await page.mouse.down({ button: 'middle' })
+      try {
+        await page.mouse.move(
+          panBounds.x + background.x + 20,
+          panBounds.y + background.y,
+          { steps: 3 }
+        )
+        await region
+          .getByRole('group', { name: framework + ' service graph' })
+          .evaluate((element) => {
+            const pointer = element.closest('section')?.dataset.pointer
+            if (!pointer || !element.hasPointerCapture(Number(pointer)))
+              throw new Error(
+                'The graph did not capture the middle-button pan.'
+              )
+            element.releasePointerCapture(Number(pointer))
+          })
+        await page.mouse.move(
+          panBounds.x + background.x + 22,
+          panBounds.y + background.y
+        )
         await expect
-          .poll(() => latest('double click completed'))
-          .toBeGreaterThan(1.25)
-        await region.evaluate((element) => {
-          element.addEventListener(
-            'pointerdown',
-            (event) => {
-              element.dataset.pointer = String(event.pointerId)
-            },
-            { capture: true, once: true }
-          )
-        })
-        await canvas.hover({ position: background })
-        const bounds = await readBounds()
-        await page.mouse.down({ button: 'middle' })
-        try {
-          await page.mouse.move(
-            bounds.x + background.x + 20,
-            bounds.y + background.y,
-            { steps: 3 }
-          )
-          await region
-            .getByRole('group', { name: 'React service graph' })
-            .evaluate((element) => {
-              const pointer = element.closest('section')?.dataset.pointer
-              if (!pointer || !element.hasPointerCapture(Number(pointer)))
-                throw new Error(
-                  'The graph did not capture the middle-button pan.'
-                )
-              element.releasePointerCapture(Number(pointer))
-            })
-          await page.mouse.move(
-            bounds.x + background.x + 22,
-            bounds.y + background.y
-          )
-          await expect
-            .poll(() => latest('pan cancelled'))
-            .toBe('lost-pointer-capture')
-        } finally {
-          await page.mouse.up({ button: 'middle' })
-        }
+          .poll(() => latest('pan cancelled'))
+          .toBe('lost-pointer-capture')
+      } finally {
+        await page.mouse.up({ button: 'middle' })
       }
       expect(await latest('graph event')).toEqual(expect.any(String))
     }

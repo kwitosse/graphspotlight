@@ -1,6 +1,8 @@
+import type { GraphAttributes } from '@graphspotlight/core'
 import {
   GRAPHORA_NODE_SIZE_ATTRIBUTE,
   GRAPHORA_STYLE_ATTRIBUTE,
+  type BuiltInNodeShape,
   type CanvasNodeVisual
 } from '@graphspotlight/renderer'
 import type { EdgeData, GraphData, NodeData } from './model'
@@ -15,6 +17,8 @@ export interface Boxes {
   readonly width: number
   readonly height: number
   readonly lines: ReadonlyMap<string, readonly string[]>
+  /** A diamond cannot stretch, so each one is as large as its own name needs. */
+  readonly diamonds: ReadonlyMap<string, number>
 }
 
 export function measureBoxes({ nodes }: GraphData): Boxes {
@@ -30,7 +34,16 @@ export function measureBoxes({ nodes }: GraphData): Boxes {
     width: Math.ceil(Math.max(WIDTH.min, widest + 2 * PADDING.x)),
     height:
       Math.max(1, ...all.map(({ length }) => length)) * LINE + 2 * PADDING.y,
-    lines
+    lines,
+    diamonds: new Map(
+      nodes
+        .filter(({ shape }) => shape === 'diamond')
+        .map(({ id }) => {
+          const own = lines.get(id)!
+          const room = Math.max(...own.map(measure)) + own.length * LINE
+          return [id, Math.ceil(room / 2 + PADDING.y)]
+        })
+    )
   }
 }
 
@@ -54,13 +67,33 @@ function wrap(text: string, measure: (text: string) => number): string[] {
   return first ? [first, rest] : [rest]
 }
 
-export const boxAttributes = ({
-  width,
-  height
-}: Pick<Boxes, 'width' | 'height'>) => ({
-  [GRAPHORA_NODE_SIZE_ATTRIBUTE]: { width, height },
-  [GRAPHORA_STYLE_ATTRIBUTE]: { shape: 'rounded-rect' }
-})
+/** Outlines with less room for a name in their corners are larger. */
+const ROOM: Partial<Record<BuiltInNodeShape, readonly [number, number]>> = {
+  square: [1, 1],
+  'rounded-rect': [1, 1],
+  pill: [1.1, 1],
+  hexagon: [1.25, 1.1],
+  octagon: [1.15, 1.2],
+  ellipse: [1.25, 1.3],
+  circle: [1.25, 1.3]
+}
+
+export function boxAttributes(
+  { width, height }: Pick<Boxes, 'width' | 'height'>,
+  wanted: BuiltInNodeShape = 'rounded-rect',
+  diamond?: number
+): GraphAttributes {
+  if (diamond)
+    return { [GRAPHORA_STYLE_ATTRIBUTE]: { shape: wanted, radius: diamond } }
+  const shape = ROOM[wanted] ? wanted : 'rounded-rect'
+  const [x, y] = ROOM[shape]!
+  return {
+    [GRAPHORA_NODE_SIZE_ATTRIBUTE]: { width: width * x, height: height * y },
+    [GRAPHORA_STYLE_ATTRIBUTE]: {
+      shape: shape === 'circle' ? 'ellipse' : shape
+    }
+  }
+}
 
 export function createBoxText(
   boxes: () => Boxes | undefined,
@@ -86,6 +119,8 @@ export function createBoxText(
         context.fillText(line, 0, (index - (lines.length - 1) / 2) * LINE)
       )
     },
+    // The shape of the node goes below the name, in the colors of its style.
+    body: () => ({}),
     hitTest: () => true
   }
 }

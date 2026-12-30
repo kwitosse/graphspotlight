@@ -202,3 +202,31 @@ describe('parallel edges in a growing graph', () => {
     }
   })
 })
+
+describe('a fan of many edges', () => {
+  const fan = (count: number) =>
+    shapesOf(
+      Array.from({ length: 6 }, (_, id) => nodeAt(id)),
+      Array.from({ length: count }, (_, id) => edgeAt(id, [0, 5]))
+    )
+  /** How far the middle of the outermost edge is from the straight line. */
+  const reach = (count: number) =>
+    Math.max(
+      ...fan(count).map((shape) =>
+        shape.kind === 'quadratic' ? Math.abs(shape.control.y - 300) / 2 : 0
+      )
+    )
+
+  it('gets no wider than half its length', () => {
+    const length = 250
+    for (const count of [6, 12, 40, 200])
+      expect(2 * reach(count)).toBeLessThanOrEqual(length / 2)
+    expect(reach(200)).toBeCloseTo(length / 4)
+  })
+
+  it('keeps the full room for up to five edges', () => {
+    // 44 px from one control point to the next, and the curve reaches half.
+    for (const count of [2, 3, 4, 5])
+      expect(reach(count)).toBeCloseTo((44 * (count - 1)) / 4)
+  })
+})

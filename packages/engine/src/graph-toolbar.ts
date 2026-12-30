@@ -26,7 +26,9 @@ import {
   ROW_STYLE,
   rowHeight,
   showsSameItem,
-  type GraphItem
+  keepSelectionReport,
+  type GraphItem,
+  type GraphItemControlOptions
 } from './graph-items.js'
 import { createItemsPlace } from './item-place.js'
 import { dangerColor, drawPath } from './menu-icon.js'
@@ -142,6 +144,7 @@ export function attachGraphToolbar<NodeData, EdgeData>(
   const tip = create(document, 'div')
   tip.setAttribute('aria-hidden', 'true')
   let options = initialOptions
+  keepSelectionReport(engine, options as GraphItemControlOptions)
   let active = true
   let items: readonly Item[] = []
   let refs: readonly GraphItemRef[] = []
@@ -717,6 +720,7 @@ export function attachGraphToolbar<NodeData, EdgeData>(
     {
       update(next: GraphToolbarOptions<NodeData, EdgeData>) {
         options = next
+        keepSelectionReport(engine, next as GraphItemControlOptions)
         refresh()
       }
     }

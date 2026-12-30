@@ -93,6 +93,40 @@ Graph(order, tasks, directed=True, node_color="team", layout=layouts.timeline("s
     layout="snake",
     height=320,
 )""",
+    """## A Mermaid flowchart, and events in time
+
+`from_mermaid` and `from_dot` read diagrams you already have. `events` adds a row for
+each node, and `patterns` finds rings, stars and other shapes.""",
+    '''from graphspotlight import from_mermaid
+
+flow = from_mermaid(
+    """
+    flowchart LR
+      subgraph shop [Web shop]
+        cart([Cart]) --> paid{Paid?}
+        paid -. no .-> cart
+      end
+      paid -- yes --> pack[Pack the parcel] ==> ship([Ship])
+    """,
+    height=300,
+)
+flow''',
+    """payments = pd.DataFrame(
+    [
+        ("Ada", "Bo", "2026-03-02", 120),
+        ("Bo", "Cem", "2026-03-03", 118),
+        ("Cem", "Ada", "2026-03-04", 115),
+        ("Dana", "Bo", "2026-03-09", 40),
+        ("Ada", "Dana", "2026-03-17", 60),
+        ("Bo", "Cem", "2026-03-21", 75),
+    ],
+    columns=["source", "target", "date", "euros"],
+)
+
+money = Graph(
+    payments, directed=True, edge_width="euros", events="date", patterns=True, height=360
+)
+money""",
     """## On a map and in space
 
 `GraphMap` puts nodes at their latitude and longitude. The land comes with the package.
@@ -120,7 +154,7 @@ space""",
 
 
 def cell(index: int, source: str) -> dict:
-    kind = "markdown" if index in (0, 2, 4, 7, 9, 11, 13, 16) else "code"
+    kind = "markdown" if index in (0, 2, 4, 7, 9, 11, 13, 16, 19) else "code"
     extra = {} if kind == "markdown" else {"execution_count": None, "outputs": []}
     return {
         "cell_type": kind,

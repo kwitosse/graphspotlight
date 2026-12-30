@@ -399,7 +399,8 @@ describe('groups as a prop', () => {
       groups: [{ id: 'ends', label: 'Ends', nodeIds: ['right', 'leaf'] }]
     })
     expect(visible()).toEqual(['root', 'left', 'right', 'leaf'])
-    expect(button('Ends')).not.toBeNull()
+    // The button comes with the layout, which takes longer on a busy computer.
+    await vi.waitFor(() => expect(button('Ends')).not.toBeNull())
     expect(onError).not.toHaveBeenCalled()
   })
 

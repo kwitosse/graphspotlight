@@ -24,6 +24,10 @@ _NAMES = frozenset(
 )
 
 
+class CssColor(str):
+    """A color that a reader has already checked, such as ``lightblue``."""
+
+
 def is_missing(value: Any) -> bool:
     if value is None or type(value).__name__ in ("NaTType", "NAType"):
         return True
@@ -39,7 +43,7 @@ def is_number(value: Any) -> bool:
 
 
 def is_color(value: Any) -> bool:
-    return isinstance(value, str) and bool(
+    return isinstance(value, CssColor) or isinstance(value, str) and bool(
         _HEX.fullmatch(value) or _FUNCTION.fullmatch(value) or value.lower() in _NAMES
     )
 

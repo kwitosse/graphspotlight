@@ -70,10 +70,21 @@ Sections, to search for when the file is too long to read at once: Before you wr
   inside `Graph`. For groups from a selection, add `getGroupMenuItems(engine, target)` to
   the `items` of `GraphContextMenu`. Do not compute `groups` for this yourself. Angular
   has `graphspotlight-group-picker`.
+- When the same two nodes have many edges, such as payments or calls, put
+  `GraphMergedEdges` inside `Graph`. It draws one line with the number, and a double click
+  shows each edge. For a sum, pass `amount={(edge) => edge.data?.amount}`. Do not merge the
+  edges in your data. Angular has `graphspotlight-merged-edges`.
+- To let people select everything with the same value, add
+  `getSelectMenuItems(engine, target)` to the `items` of `GraphContextMenu`. To let them
+  save a picture as PNG or SVG, add `getDownloadMenuItems(engine, target)`.
 - To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
   `graphspotlight-path-finder` and `graphspotlight-history`.
+- To let people save how the graph looks under a name and open it again, put
+  `GraphSavedViews defaultViews={stored} onViewsChange={store}` inside `Graph`. The views
+  are plain JSON. `defaultViewId` opens one from a link. Do not store the camera or the
+  filter yourself. Angular has `graphspotlight-saved-views`.
 - To load the neighbors of a node when someone opens it, put
   `GraphExpand load={async ({ node, signal }) => ({ nodes, edges })}` inside `Graph`. It
   has the buttons, the double click, paging with `next`, closing and errors. Do not merge
@@ -585,7 +596,7 @@ function OrgChart() {
 
 Use `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`
 when edges point from child to parent. A click arranges the tree again and keeps the
-clicked node in place. In React, `collapseOnClick` also opens and closes a branch with
+clicked node in place. `collapseOnClick` also opens and closes a branch with
 a click on its node, and `rearrangeOnCollapse={false}` leaves all other
 nodes where they are. To keep the closed nodes in your state,
 pass `collapsedNodeIds` and `onCollapsedNodesChange`.
@@ -610,7 +621,7 @@ function GroupedMap() {
 }
 ```
 
-In React, add `collapseOnClick` to open and close a group with a click anywhere on
+Add `collapseOnClick` to open and close a group with a click anywhere on
 its box or its node. In a `collapsible` tree, a click on a node with children does
 the same.
 
@@ -729,7 +740,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu, and `GraphToolbar` shows buttons at the selection. `GraphExpand` loads the neighbors of a node when someone opens it. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphChanges` shows what changed between two versions. `GraphAnalysis` offers questions such as which nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and mark them as done. `GraphEventTimeline` shows when each edge happened. `GraphPopover` shows your own content at a node or edge, `GraphEdgeLine` and `GraphEdgeContent` let your components draw edges and stand on them, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu, and `GraphToolbar` shows buttons at the selection. `GraphExpand` loads the neighbors of a node when someone opens it. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphMergedEdges` draws many edges between the same two nodes as one line, and `getSelectMenuItems` selects everything with the same value. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphChanges` shows what changed between two versions. `GraphAnalysis` offers questions such as which nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and mark them as done. `GraphSavedViews` saves how the graph looks under a name and opens it again. `GraphEventTimeline` shows when each edge happened. `GraphPopover` shows your own content at a node or edge, `GraphEdgeLine` and `GraphEdgeContent` let your components draw edges and stand on them, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time
@@ -1053,7 +1064,8 @@ The background around the graph belongs to your page. The
 
 ### Download a PNG
 
-In React, use the view from `<Graph ref={view}>`:
+To let people save the graph from its context menu, add
+[`getDownloadMenuItems`](https://graphspotlight.dev/docs/guides/explore.html#context-menu). For your own button in React, use the view from `<Graph ref={view}>`:
 
 ```ts
 function download() {

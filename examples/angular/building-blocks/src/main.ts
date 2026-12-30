@@ -15,6 +15,9 @@ import {
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
   getExpandMenuItems,
+  getMergeMenuItems,
+  getDownloadMenuItems,
+  getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems,
   GraphAnalysisComponent,
@@ -31,10 +34,12 @@ import {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphMergedEdgesComponent,
   GraphGridComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphNotesComponent,
+  GraphSavedViewsComponent,
   GraphPanelComponent,
   GraphChangesComponent,
   GraphPathFinderComponent,
@@ -44,6 +49,7 @@ import {
   GraphEdgeLineDirective,
   GraphPatternFinderComponent,
   GraphPopoverComponent,
+  GraphResultListComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
   GraphTableComponent,
@@ -53,6 +59,10 @@ import {
   type GraphEdgeLineTemplateContext,
   type GraphEdgeTemplateContext,
   createGraphAnnotations,
+  type ExplorationTarget,
+  type GraphNodeDragLifecycleEvent,
+  type GraphResultListRow,
+  type GraphResultListState,
   type GraphAnalysisChange,
   type GraphContextMenuEvent,
   type GraphFilterRanges,
@@ -64,6 +74,7 @@ import {
   type GraphLegendScale,
   type GraphLegendSection,
   type GraphPanelPosition,
+  type GraphNamedView,
   type GraphNeighborRequest,
   type GraphNeighbors,
   type GraphChangeSet,
@@ -84,9 +95,13 @@ import type {
   GraphItem,
   GraphMenuEntry,
   GraphMenuTarget,
+  GraphMergedEdge,
   GraphStyleRules
 } from '@graphspotlight/engine'
-import type { HoverTarget } from '@graphspotlight/interactions'
+import type {
+  HoverTarget,
+  SelectionStateInput
+} from '@graphspotlight/interactions'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 
@@ -337,6 +352,22 @@ const machines: RawGraph<Machine> = {
     { id: 'drill-oven', source: 'drill', target: 'oven' }
   ]
 }
+const leaderRows = Object.entries(reports).map(
+  ([id, people]): GraphResultListRow => ({
+    key: id,
+    target: { type: 'node', nodeId: id },
+    label: id,
+    description: `Leads ${people.length} people`,
+    available: true,
+    unavailableReason: null
+  })
+)
+const leaders: GraphResultListState = {
+  status: 'ready',
+  message: `${leaderRows.length} people lead a team`,
+  rows: leaderRows
+}
+
 const machineFields: GraphStyleField<Machine>[] = [
   { label: 'Load', nodeValue: ({ data }) => data?.load },
   { label: 'Hall', nodeValue: ({ data }) => data?.hall }
@@ -360,6 +391,8 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     CenterButton,
     GraphAnalysisComponent,
     GraphNotesComponent,
+    GraphResultListComponent,
+    GraphSavedViewsComponent,
     GraphComponent,
     GraphContextMenuComponent,
     GraphControlsComponent,
@@ -373,6 +406,7 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     GraphHiddenNoteComponent,
     GraphHistoryComponent,
     GraphLoadingComponent,
+    GraphMergedEdgesComponent,
     GraphGridComponent,
     GraphMinimapComponent,
     GraphNeighborhoodComponent,
@@ -824,6 +858,28 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     </button>
     <output aria-label="Notes">{{ noted() }}</output>
 
+    <h2>Save views</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="services" ariaLabel="Services with views">
+        <graphspotlight-saved-views
+          #views
+          [defaultOpen]="true"
+          [labels]="{ title: 'Team views' }"
+          (viewsChange)="saved.set(namesOf($event))"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="views.save('Morning')">
+      Save the morning
+    </button>
+    <button type="button" (click)="openFirst(views)">
+      Open the first view
+    </button>
+    <button type="button" (click)="keepSmall(views)">
+      Keep the first view
+    </button>
+    <output aria-label="Saved views">{{ saved() }}</output>
+
     <h2>Ask about the graph</h2>
     <div class="graph">
       <graphspotlight-graph [graph]="team" ariaLabel="Teams with questions">
@@ -907,6 +963,35 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     <button type="button" (click)="lookCloser()">Look closer</button>
     <output aria-label="Last action">{{ action() }}</output>
 
+    <h2>Results in a list, and a click that hides a team</h2>
+    <graphspotlight-result-list
+      [state]="leaders"
+      label="People with a team"
+      (activate)="choose($event)"
+    />
+    <div class="graph">
+      <!-- The focus stays in the list, and nobody else moves. -->
+      <graphspotlight-graph
+        [graph]="team"
+        [createLayout]="createLayout"
+        [fitToViewOnLayout]="fit"
+        [collapsible]="true"
+        [collapseOnClick]="true"
+        [rearrangeOnCollapse]="false"
+        [focusOnPointerDown]="false"
+        [interactive]="{ doubleClickZoom: 1.5 }"
+        [(selection)]="chosenPeople"
+        ariaLabel="Team to click"
+        (nodeDragLifecycle)="describeDrag($event)"
+        (panCancel)="gesture.set('Move of the view stopped: ' + $event)"
+        (doubleClickZoomLifecycle)="gesture.set('Zoom ' + $event.phase)"
+      />
+    </div>
+    <output aria-label="Chosen people">{{
+      chosenPeople().selectedNodeIds?.join(', ') || 'None'
+    }}</output>
+    <output aria-label="Last gesture">{{ gesture() }}</output>
+
     <h2>Open the neighbors of a node</h2>
     <div class="graph">
       <graphspotlight-graph [graph]="growingTeam" ariaLabel="Growing team">
@@ -925,6 +1010,27 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     <button type="button" (click)="showPeople(expand)">Show people</button>
     <button type="button" (click)="hidePeople(expand)">Hide people</button>
     <output aria-label="Opened nodes">{{ opened() }}</output>
+
+    <h2>Several edges as one line</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="payments"
+        ariaLabel="Payments between accounts"
+      >
+        <graphspotlight-merged-edges
+          #lines
+          [label]="countPayments"
+          [data]="describePayments"
+          (openedChange)="openedLines.set($event.length)"
+        />
+        <graphspotlight-context-menu [items]="mergeMenu" />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="lines.open('pay-1')">
+      Show each payment
+    </button>
+    <button type="button" (click)="lines.close()">Merge payments</button>
+    <output aria-label="Opened lines">{{ openedLines() }}</output>
   `,
   styles: [
     '.graph { height: 26rem; border: 1px solid; }',
@@ -934,6 +1040,50 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
   ]
 })
 class Example {
+  readonly leaders = leaders
+  readonly chosenPeople = signal<SelectionStateInput>({})
+  readonly gesture = signal('None')
+  /** The list reports the pressed row. What happens next is up to the app. */
+  choose(target: ExplorationTarget): void {
+    if (target.type === 'node')
+      this.chosenPeople.set({ selectedNodeIds: [target.nodeId] })
+  }
+  describeDrag(event: GraphNodeDragLifecycleEvent): void {
+    const drag = `Drag of ${event.nodeId}`
+    switch (event.phase) {
+      case 'started':
+        return this.gesture.set(`${drag} ${event.phase}`)
+      case 'completed':
+        return this.gesture.set(`${drag} ${event.phase}`)
+      case 'cancelled':
+        return this.gesture.set(`${drag} ${event.phase}: ${event.reason}`)
+    }
+  }
+
+  /** Three edges that share one line until someone opens it. */
+  readonly payments = {
+    nodes: [
+      { id: 'ada', label: 'Ada' },
+      { id: 'ben', label: 'Ben' }
+    ],
+    edges: [1, 2, 3].map((id) => ({
+      id: `pay-${id}`,
+      source: 'ada',
+      target: 'ben'
+    }))
+  }
+  readonly openedLines = signal(0)
+  readonly countPayments = ({ edges }: GraphMergedEdge) =>
+    `${edges.length} payments`
+  readonly describePayments = ({ id, isOpen }: GraphMergedEdge) => ({
+    line: id,
+    open: isOpen
+  })
+  readonly mergeMenu = (target: GraphMenuTarget, engine: GraphEngine) => [
+    ...getMergeMenuItems(engine, target),
+    ...getSelectMenuItems(engine, target),
+    ...getDownloadMenuItems(engine, target, { fileName: 'payments' })
+  ]
   /** Every team has six people. Four of them come first, the others later. */
   readonly growingTeam = { nodes: [{ id: 'team', label: 'Team' }], edges: [] }
   readonly opened = signal('None')
@@ -974,6 +1124,21 @@ class Example {
   readonly noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
   readonly writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
   readonly noted = signal(2)
+  readonly saved = signal('None')
+  readonly namesOf = (views: readonly GraphNamedView[]) =>
+    views.map(({ name }) => name).join(', ')
+  readonly openFirst = (views: GraphSavedViewsComponent) => {
+    const [first] = views.getViews()
+    if (first) views.open(first.id)
+  }
+  /** Without the places, a view is smaller. */
+  readonly keepSmall = (views: GraphSavedViewsComponent) =>
+    views.setViews(
+      views
+        .getViews()
+        .slice(0, 1)
+        .map((saved) => ({ ...saved, view: { ...saved.view, nodes: [] } }))
+    )
   readonly goToFirst = (notes: GraphNotesComponent) => notes.goTo('slow')
   readonly writeAboutShop = (notes: GraphNotesComponent) =>
     notes.add({ type: 'node', id: 'web' })

@@ -1,0 +1,519 @@
+[
+  {
+    "format": "mermaid",
+    "source": "flowchart LR\nA-->B\nA --- B\nA -- some text --> B\nA -->|\"q | p\"| B\nA -. dotted .-> B\nA == thick ==> B\nA <--> B\nA --o B\nA x--x B\nA ----> B & C\nA\n--> D --> E\nA ~~~ E",
+    "expected": {
+      "direction": "right",
+      "title": null,
+      "nodes": [
+        ["A", "A", null, []],
+        ["B", "B", null, []],
+        ["C", "C", null, []],
+        ["D", "D", null, []],
+        ["E", "E", null, []]
+      ],
+      "edges": [
+        ["A", "B", true, ""],
+        ["A", "B", false, ""],
+        ["A", "B", true, "some text"],
+        ["A", "B", true, "q | p"],
+        ["A", "B", true, "dotted"],
+        ["A", "B", true, "thick"],
+        ["A", "B", true, ""],
+        ["A", "B", true, ""],
+        ["A", "B", true, ""],
+        ["A", "B", true, ""],
+        ["A", "C", true, ""],
+        ["A", "D", true, ""],
+        ["D", "E", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "flowchart LR\na-b.c/d-->end1\nA---oB\nA&B-->x_y",
+    "expected": {
+      "direction": "right",
+      "title": null,
+      "nodes": [
+        ["a-b.c/d", "a-b.c/d", null, []],
+        ["end1", "end1", null, []],
+        ["A", "A", null, []],
+        ["B", "B", null, []],
+        ["A&B", "A&B", null, []],
+        ["x_y", "x_y", null, []]
+      ],
+      "edges": [
+        ["a-b.c/d", "end1", true, ""],
+        ["A", "B", true, ""],
+        ["A&B", "x_y", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "flowchart LR\na[Box] --> b(Round) --> c([Pill])\nd((Circle)) --> e{Choice} --> f{{Hex}}\ng[(\"Orders<br/>of #quot;today#quot; &amp; #9829;\")]\nh[\"`**bold** and _soft_`\"]\ni[\"fa:fa-user Person\"]\nj@{ shape: tri, label: \"Up, down\" }\nk@{\n  shape: doc\n  label: \"Two\nlines\"\n}\nl[/Slanted/]\nm",
+    "expected": {
+      "direction": "right",
+      "title": null,
+      "nodes": [
+        ["a", "Box", "square", []],
+        ["b", "Round", "rounded-rect", []],
+        ["c", "Pill", "pill", []],
+        ["d", "Circle", "circle", []],
+        ["e", "Choice", "diamond", []],
+        ["f", "Hex", "hexagon", []],
+        ["g", "Orders\nof \"today\" & ♥", "pill", []],
+        ["h", "bold and soft", "square", []],
+        ["i", "Person", "square", []],
+        ["j", "Up, down", "triangle", []],
+        ["k", "Two\nlines", "square", []],
+        ["l", "Slanted", "square", []],
+        ["m", "m", null, []]
+      ],
+      "edges": [
+        ["a", "b", true, ""],
+        ["b", "c", true, ""],
+        ["d", "e", true, ""],
+        ["e", "f", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "flowchart LR\nsubgraph outer [Whole shop]\n  a --> b\n  subgraph \"Data store\"\n    b --> c\n  end\nend\nsubgraph other\n  c --> d\nend",
+    "expected": {
+      "direction": "right",
+      "title": null,
+      "nodes": [
+        ["a", "a", null, ["Whole shop"]],
+        ["b", "b", null, ["Whole shop", "Data store"]],
+        ["c", "c", null, ["Whole shop", "Data store"]],
+        ["d", "d", null, ["other"]]
+      ],
+      "edges": [
+        ["a", "b", true, ""],
+        ["b", "c", true, ""],
+        ["c", "d", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "flowchart LR\na -->|buys| shop\nsubgraph shop [Shop]\n  b --> c --> d\n  subgraph inner\n    e\n  end\nend\nsubgraph empty\nend\nempty --> a\nshop ==> empty\nshop --> inner2\nsubgraph inner2\n  f\nend",
+    "expected": {
+      "direction": "right",
+      "title": null,
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, ["Shop"]],
+        ["c", "c", null, ["Shop"]],
+        ["d", "d", null, ["Shop"]],
+        ["e", "e", null, ["Shop", "inner"]],
+        ["empty", "empty", null, []],
+        ["f", "f", null, ["inner2"]]
+      ],
+      "edges": [
+        ["a", "b", true, "buys"],
+        ["b", "c", true, ""],
+        ["c", "d", true, ""],
+        ["empty", "a", true, ""],
+        ["d", "empty", true, ""],
+        ["d", "f", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "flowchart LR\nsubgraph shop [Shop]\n  b --> shop\nend\na --> shop",
+    "expected": {
+      "direction": "right",
+      "title": null,
+      "nodes": [
+        ["b", "b", null, ["Shop"]],
+        ["shop", "Shop", null, ["Shop"]],
+        ["a", "a", null, []]
+      ],
+      "edges": [
+        ["b", "shop", true, ""],
+        ["a", "shop", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "flowchart LR\na:::hot --> b\nb ~~~ c\nb --> c\nclassDef default fill:#eee\nclassDef hot fill:#f96,stroke:rgb(1, 2, 3),color:white\nclass b hot\nstyle b fill:red,stroke-width:4px\nlinkStyle 2 stroke:blue,stroke-dasharray:5 5\nlinkStyle 9 stroke:blue",
+    "expected": {
+      "direction": "right",
+      "title": null,
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, []],
+        ["c", "c", null, []]
+      ],
+      "edges": [
+        ["a", "b", true, ""],
+        ["b", "c", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "flowchart LR\na & b & c\nclick a \"https://example.com/a\" \"Open it\" _blank\nclick b href \"javascript:alert(1)\"\nclick c run \"Tip\"",
+    "expected": {
+      "direction": "right",
+      "title": null,
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, []],
+        ["c", "c", null, []]
+      ],
+      "edges": []
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "flowchart LR\na --> b\na --> b\na main@--> b\nmain@{ animate: true }",
+    "expected": {
+      "direction": "right",
+      "title": null,
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, []]
+      ],
+      "edges": [
+        ["a", "b", true, ""],
+        ["a", "b", true, ""],
+        ["a", "b", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "flowchart TB\nsubgraph kitchen\n  direction LR\n  dough --> oven\n  subgraph ovens\n    direction BT\n    oven\n  end\nend\nsubgraph empty\n  direction LR\nend\nkitchen2 --> dough",
+    "expected": {
+      "direction": "down",
+      "title": null,
+      "nodes": [
+        ["dough", "dough", null, ["kitchen"]],
+        ["oven", "oven", null, ["kitchen", "ovens"]],
+        ["empty", "empty", null, []],
+        ["kitchen2", "kitchen2", null, []]
+      ],
+      "edges": [
+        ["dough", "oven", true, ""],
+        ["kitchen2", "dough", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "flowchart LR\nsubgraph a\nb\nend",
+    "expected": {
+      "direction": "right",
+      "title": null,
+      "nodes": [["b", "b", null, ["a"]]],
+      "edges": []
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "---\ntitle: \"My shop\"\nconfig:\n  look: classic\n---\n%%{init: {\n  \"theme\": \"dark\" }}%%\n%% a comment\ngraph BT; a --> b %% another\naccDescr { several\nlines }\n  b --> c",
+    "expected": {
+      "direction": "up",
+      "title": "My shop",
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, []],
+        ["c", "c", null, []]
+      ],
+      "edges": [
+        ["a", "b", true, ""],
+        ["b", "c", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "graph TD\na --> b\nb -->\n\nc[open\nd e\nsubgraph x\n  f",
+    "expected": {
+      "error": "Line 5, column 2: The bracket is not closed. Text with brackets or quotes needs quotes around it."
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "sequenceDiagram\nA->>B: Hi",
+    "expected": {
+      "error": "Line 1, column 1: This is a Mermaid sequenceDiagram. Only flowcharts can be read."
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "a --> b",
+    "expected": {
+      "error": "Line 1, column 1: A flowchart starts with \"flowchart\" or \"graph\" and a direction such as LR."
+    }
+  },
+  {
+    "format": "mermaid",
+    "source": "",
+    "expected": {
+      "error": "Line 1, column 1: A flowchart starts with \"flowchart\" or \"graph\" and a direction such as LR."
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\na -> b -> c [label=\"x\"]\na, b -> d\n{ a b } -> { c; d }\n\"two words\":p:n -> -1.5\n}",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, []],
+        ["c", "c", null, []],
+        ["d", "d", null, []],
+        ["two words", "two words", null, []],
+        ["-1.5", "-1.5", null, []]
+      ],
+      "edges": [
+        ["a", "b", true, "x"],
+        ["b", "c", true, "x"],
+        ["a", "d", true, ""],
+        ["b", "d", true, ""],
+        ["a", "c", true, ""],
+        ["a", "d", true, ""],
+        ["b", "c", true, ""],
+        ["b", "d", true, ""],
+        ["two words", "-1.5", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\na\nnode [team=Web]\nb\nsubgraph { node [team=Data]; c; a }\nd [team=\"\"]\ne\n}",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, []],
+        ["c", "c", null, []],
+        ["d", "d", null, []],
+        ["e", "e", null, []]
+      ],
+      "edges": []
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\ncompound=true\nsubgraph cluster_a { a; b }\nc -> a [lhead=cluster_a]\nb -> c [ltail=cluster_a]\na -> b [lhead=cluster_a]\n}",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [
+        ["a", "a", null, ["cluster_a"]],
+        ["b", "b", null, ["cluster_a"]],
+        ["c", "c", null, []]
+      ],
+      "edges": [
+        ["c", "a", true, ""],
+        ["b", "c", true, ""],
+        ["a", "b", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\nsubgraph cluster_a { a; b }\nc -> a [lhead=cluster_a]\nb -> c [ltail=cluster_a]\na -> b [lhead=cluster_a]\n}",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [
+        ["a", "a", null, ["cluster_a"]],
+        ["b", "b", null, ["cluster_a"]],
+        ["c", "c", null, []]
+      ],
+      "edges": [
+        ["c", "a", true, ""],
+        ["b", "c", true, ""],
+        ["a", "b", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\nsubgraph cluster_a {\n  label=\"Shop\"\n  a\n  subgraph helper { subgraph cluster_b { label=<<b>Data</b>> b } }\n}\nsubgraph { rank=same; c; a }\nsubgraph marked { cluster=true; d }\n}",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [
+        ["a", "a", null, ["Shop"]],
+        ["b", "b", null, ["Shop", "Data"]],
+        ["c", "c", null, []],
+        ["d", "d", null, ["marked"]]
+      ],
+      "edges": []
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\na [label=\"One\\nTwo\\l \\\"x\\\"\"]\nb [label=\"\\N in \\G\"]\nc [label=<<table><tr><td>Left</td><td>Right &amp; up</td></tr><tr><td>Down</td></tr></table>>]\nd [shape=record, label=\"{<in> In | Out \\| x}\"]\ne [label=\"long\" + \"er\"]\nf [label=\"\"]\ng\n}",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [
+        ["a", "One\nTwo\n\"x\"", null, []],
+        ["b", "b in", null, []],
+        ["c", "Left Right & up\nDown", null, []],
+        ["d", "In\nOut | x", "square", []],
+        ["e", "longer", null, []],
+        ["f", "", null, []],
+        ["g", "g", null, []]
+      ],
+      "edges": []
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\na [shape=box, style=\"rounded,filled\", fillcolor=lightblue2, color=gray]\nb [fillcolor=red, color=\"0.0 1.0 1.0\", penwidth=3]\na -> b [style=dashed, color=\"red:blue\", arrowhead=odot]\na -> b [dir=both, arrowtail=tee]\na -> b [dir=none]\na -> b [style=invis]\n}",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [
+        ["a", "a", "rounded-rect", []],
+        ["b", "b", null, []]
+      ],
+      "edges": [
+        ["a", "b", true, ""],
+        ["a", "b", true, ""],
+        ["a", "b", false, ""]
+      ]
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\na -> b [arrowhead=crow]\na -> b [arrowhead=empty]\na -> b [arrowhead=ediamond]\na -> b [arrowhead=vee]\na -> b [arrowhead=open]\na -> b [arrowhead=obox]\na -> b [arrowhead=olnormal]\na -> b [arrowhead=teetee]\n}",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, []]
+      ],
+      "edges": [
+        ["a", "b", true, ""],
+        ["a", "b", true, ""],
+        ["a", "b", true, ""],
+        ["a", "b", true, ""],
+        ["a", "b", true, ""],
+        ["a", "b", true, ""],
+        ["a", "b", true, ""],
+        ["a", "b", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "dot",
+    "source": "/* made by a build */\ndigraph deps {\n  graph [bb=\"0,0,100,200\", rankdir=RL, label=\"Build \\G\"]\n# a preprocessor line\n  a [owner=\"Mara\", __proto__=\"x\", URL=\"/a.html\", fontname=Arial, pos=\"10,20\"]\n  b [href=\"javascript:x()\", fontname=Arial, pos=\"30,40!\"]\n  a -> b [weight=3, minlen=2] // done\n}",
+    "expected": {
+      "direction": "left",
+      "title": "Build deps",
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, []]
+      ],
+      "edges": [["a", "b", true, ""]]
+    }
+  },
+  {
+    "format": "dot",
+    "source": "graph { a [pos=\"1,2\"] }",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [["a", "a", null, []]],
+      "edges": []
+    }
+  },
+  {
+    "format": "dot",
+    "source": "strict graph { a -- b [x=1]; b -- a [y=2] }",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, []]
+      ],
+      "edges": [["a", "b", false, ""]]
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\na -> b [key=1]; a -> b [key=1]; a -> b\n}",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [
+        ["a", "a", null, []],
+        ["b", "b", null, []]
+      ],
+      "edges": [
+        ["a", "b", true, ""],
+        ["a", "b", true, ""]
+      ]
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\n  a -- b\n}",
+    "expected": {
+      "error": "Line 2, column 5: A digraph connects nodes with \"->\"."
+    }
+  },
+  {
+    "format": "dot",
+    "source": "graph {\n  a -> b\n}",
+    "expected": {
+      "error": "Line 2, column 5: A graph connects nodes with \"--\". Use \"digraph\" for arrows."
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\n  a -> \n}",
+    "expected": {
+      "error": "Line 3, column 1: Expected a name instead of \"}\"."
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\n  a [label=\"x]\n}",
+    "expected": {
+      "error": "Line 2, column 12: This quote is not closed."
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph {\n  a\n",
+    "expected": {
+      "error": "Line 1, column 9: This bracket is not closed."
+    }
+  },
+  {
+    "format": "dot",
+    "source": "a -> b",
+    "expected": {
+      "error": "Line 1, column 1: A DOT file starts with \"graph\" or \"digraph\"."
+    }
+  },
+  {
+    "format": "dot",
+    "source": "digraph { a } digraph { b }",
+    "expected": {
+      "direction": null,
+      "title": null,
+      "nodes": [["a", "a", null, []]],
+      "edges": []
+    }
+  }
+]
