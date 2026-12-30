@@ -17,6 +17,7 @@ import {
   getGraphEngine,
   getExpandMenuItems,
   getMergeMenuItems,
+  getDownloadMenuItems,
   getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems,
@@ -1145,7 +1146,8 @@ export const paymentLines = (
 export const mergeMenu: GraphContextMenuProps = {
   items: (target, engine) => [
     ...getMergeMenuItems(engine, target),
-    ...getSelectMenuItems(engine, target)
+    ...getSelectMenuItems(engine, target),
+    ...getDownloadMenuItems(engine, target, { fileName: 'payments' })
   ]
 }
 export const showPayments = (lines: GraphMergedEdgesExports) =>

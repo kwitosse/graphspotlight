@@ -61,6 +61,8 @@ export interface MergedPicture<N = unknown, E = unknown> {
   readonly provenance: GraphViewProvenance
   readonly merged: ReadonlyMap<string, GraphMergedEdge<E>>
   readonly lines: ReadonlyMap<string, GraphEdge<E>>
+  /** Whether anything looks different than without merging. */
+  readonly hasLines: boolean
   readonly sorted: SortedEdges<E>
 }
 
@@ -273,11 +275,15 @@ function sortEdges<E>(
 export function mergeEdges<N, E>(
   nodes: readonly GraphNode<N>[],
   edges: readonly GraphEdge<E>[],
-  provenance: Partial<GraphViewProvenance> | undefined,
+  /** What groups tell, or only the edges of hidden paths and summaries. */
+  derived:
+    Partial<GraphViewProvenance> | readonly ViewEdgeProvenance[] | undefined,
   source: readonly GraphEdge<E>[],
   merging: EdgeMerging<E>,
   last?: MergedPicture<N, E>
 ): MergedPicture<N, E> {
+  const provenance =
+    derived && 'length' in derived ? { edges: derived } : derived
   const from = { nodes, edges, provenance, source }
   const hasSameNodes = !!last && haveSameKeys(last.from.nodes, nodes)
   const hasSameEdges =
@@ -302,7 +308,7 @@ export function mergeEdges<N, E>(
     rules,
     last && hasSameEdges ? last.sorted : undefined
   )
-  const { order, derived, most } = sorted
+  const { order, derived: standsFor, most } = sorted
   if (
     hasSameNodes &&
     sorted === last.sorted &&
@@ -378,12 +384,12 @@ export function mergeEdges<N, E>(
       const { line, edges: members, amount } = item
       add(
         members.length > 1 || showsEach ? restyle(line, members, amount) : line,
-        derived.get(line.key)!
+        standsFor.get(line.key)!
       )
       continue
     }
     if (!('first' in item)) {
-      add(item, derived.get(item.key)!)
+      add(item, standsFor.get(item.key)!)
       continue
     }
     const { first, value, amount, from: start, to: end } = item
@@ -495,6 +501,7 @@ export function mergeEdges<N, E>(
         ? last.merged
         : merged,
     lines,
+    hasLines: merged.size + lines.size > 0,
     sorted
   }
 }

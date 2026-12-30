@@ -57,7 +57,7 @@ import {
   parseOpaqueColor,
   readableInk
 } from './opaque-color.js'
-import { isCrowded, parallelLabelPoint } from './parallel-labels.js'
+import { CROWDED, parallelLabelPoint } from './parallel-labels.js'
 import {
   createScreenProjector,
   worldToScreen,
@@ -1198,9 +1198,11 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     const lengths = pathLengths(path)
     const total = lengths[lengths.length - 1]
     // In a crowded fan the label is no longer at the middle of its edge.
-    const middle = isCrowded(edgeLane(geometry))
-      ? entry.point
-      : pathFrame(path, lengths, total / 2)
+    const lane = edgeLane(geometry)
+    const middle =
+      lane && lane.last > CROWDED
+        ? entry.point
+        : pathFrame(path, lengths, total / 2)
     for (const share of [kept ?? 0.5, ...EDGE_LABEL_SHARES]) {
       const { x, y } = pathFrame(path, lengths, total * share)
       const point = {

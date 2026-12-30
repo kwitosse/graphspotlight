@@ -474,17 +474,6 @@ class ArrangedNodes {
     forgetPrevious(): void;
 }
 
-// Bundle
-interface Bundle<E> {
-    id: string;
-    readonly from: string;
-    readonly to: string;
-    readonly first: GraphEdge<E>;
-    readonly value: boolean | number | string | undefined;
-    readonly edges: GraphEdge<E>[];
-    amount: number;
-}
-
 // CachedRecord
 interface CachedRecord<Record> {
     readonly record: Record;
@@ -513,23 +502,6 @@ interface EarlierPictures {
     canReturn(nodes: readonly {
         readonly key: string;
     }[]): boolean;
-}
-
-// EdgeMergeRules
-interface EdgeMergeRules<EdgeData = unknown> {
-    readonly by?: (edge: GraphEdge<EdgeData>) => boolean | number | string | null | undefined;
-    readonly amount?: (edge: GraphEdge<EdgeData>) => number | null | undefined;
-    readonly label?: ((merged: GraphMergedEdge<EdgeData>) => string | undefined) | false;
-    readonly data?: (merged: GraphMergedEdge<EdgeData>) => EdgeData | undefined;
-    readonly minEdges: number;
-    readonly showAmount: boolean;
-}
-
-// EdgeMerging
-interface EdgeMerging<EdgeData = unknown> {
-    readonly rules: EdgeMergeRules<EdgeData>;
-    readonly open: ReadonlySet<string>;
-    readonly merge: typeof mergeEdges;
 }
 
 // EdgeProvenance
@@ -765,8 +737,6 @@ class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     setConfiguration(source: GraphSnapshot<NodeData, EdgeData>, filters: readonly GraphViewFilter<NodeData, EdgeData>[], grouping: GraphViewGrouping | undefined, projection?: GraphViewProjection | null, edgeAggregation?: GraphViewEdgeAggregation<NodeData, EdgeData> | null): GraphViewRefreshResult<NodeData, EdgeData>;
     setProjection(source: GraphSnapshot<NodeData, EdgeData>, projection: GraphViewProjection | undefined): GraphViewRefreshResult<NodeData, EdgeData>;
     setEdgeAggregation(source: GraphSnapshot<NodeData, EdgeData>, aggregation: GraphViewEdgeAggregation<NodeData, EdgeData> | undefined): GraphViewRefreshResult<NodeData, EdgeData>;
-    setEdgeMerging(source: GraphSnapshot<NodeData, EdgeData>, merging: EdgeMerging<EdgeData> | undefined): GraphViewRefreshResult<NodeData, EdgeData>;
-    getEdgeMerging(): EdgeMerging<EdgeData> | undefined;
     setSyntheticPositions(source: GraphSnapshot<NodeData, EdgeData>, updates: readonly NodePositionUpdate[]): GraphViewRefreshResult<NodeData, EdgeData>;
     applySyntheticPositions(updates: readonly NodePositionUpdate[]): void;
     updateFilter(source: GraphSnapshot<NodeData, EdgeData>, id: string, replacement: GraphViewFilter<NodeData, EdgeData>): GraphViewRefreshResult<NodeData, EdgeData>;
@@ -774,13 +744,6 @@ class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     refresh(source: GraphSnapshot<NodeData, EdgeData>, markStaleOnFailure?: boolean): GraphViewRefreshResult<NodeData, EdgeData>;
     noteSourceChangeDuringEvaluation(sourceVersion: number): boolean;
     destroy(): void;
-}
-
-// GroupLine
-interface GroupLine<E> {
-    readonly line: GraphEdge<E>;
-    readonly edges: readonly GraphEdge<E>[];
-    readonly amount: number;
 }
 
 // HiddenItems
@@ -869,22 +832,6 @@ class LoadedNeighbors<N, E> {
         graph: RawGraphInput<N, E>;
     } | null;
     follow(): void;
-}
-
-// MergedPicture
-interface MergedPicture<N = unknown, E = unknown> {
-    readonly merging: EdgeMerging<E>;
-    readonly from: {
-        readonly edges: readonly GraphEdge<E>[];
-        readonly nodes: readonly GraphNode<N>[];
-        readonly provenance: Partial<GraphViewProvenance> | undefined;
-        readonly source: readonly GraphEdge<E>[];
-    };
-    readonly edges: readonly GraphEdge<E>[];
-    readonly provenance: GraphViewProvenance;
-    readonly merged: ReadonlyMap<string, GraphMergedEdge<E>>;
-    readonly lines: ReadonlyMap<string, GraphEdge<E>>;
-    readonly sorted: SortedEdges<E>;
 }
 
 // NodeMeasurementRegistry
@@ -1032,15 +979,6 @@ interface SimulationController extends GraphSimulationHandle {
     endDrag(): void;
 }
 
-// SortedEdges
-interface SortedEdges<E> {
-    readonly values: readonly Bundle<E>['value'][];
-    readonly amounts: readonly number[];
-    readonly derived: ReadonlyMap<string, ViewEdgeProvenance>;
-    readonly order: readonly (Bundle<E> | GraphEdge<E> | GroupLine<E>)[];
-    readonly most: number;
-}
-
 // SourceEdges
 type SourceEdges = readonly GraphEdge[];
 
@@ -1063,7 +1001,4 @@ function createLayoutPreviewGate(): {
     ready: Promise<void>;
     terminate(next: "discarded" | "error" | "stale", message: string): void;
 };
-
-// mergeEdges
-function mergeEdges<N, E>(nodes: readonly GraphNode<N>[], edges: readonly GraphEdge<E>[], provenance: Partial<GraphViewProvenance> | undefined, source: readonly GraphEdge<E>[], merging: EdgeMerging<E>, last?: MergedPicture<N, E>): MergedPicture<N, E>;
 ```

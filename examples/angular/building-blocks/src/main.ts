@@ -16,6 +16,7 @@ import { bootstrapApplication } from '@angular/platform-browser'
 import {
   getExpandMenuItems,
   getMergeMenuItems,
+  getDownloadMenuItems,
   getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems,
@@ -981,7 +982,8 @@ class Example {
   })
   readonly mergeMenu = (target: GraphMenuTarget, engine: GraphEngine) => [
     ...getMergeMenuItems(engine, target),
-    ...getSelectMenuItems(engine, target)
+    ...getSelectMenuItems(engine, target),
+    ...getDownloadMenuItems(engine, target, { fileName: 'payments' })
   ]
   /** Every team has six people. Four of them come first, the others later. */
   readonly growingTeam = { nodes: [{ id: 'team', label: 'Team' }], edges: [] }

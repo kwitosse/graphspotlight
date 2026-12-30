@@ -9,18 +9,14 @@ import {
 import { pathFrame, pathLengths } from './label-placement.js'
 import type { ScreenPoint } from './viewport.js'
 
+/** Beyond this outermost slot, labels stay on their own lines. */
+export const CROWDED = 2
+
 // Automatic mode keeps 3 px free around each label.
 const LABEL_GAP = 7
 
 /** CSS pixels between a routed loop and its label. */
 const LOOP_LABEL_GAP = 4
-
-/**
- * Whether more than five edges join the same two nodes. Their labels stay on
- * their own lines, because next to such a fan one would stand alone.
- */
-export const isCrowded = (lane: EdgeLane | undefined): boolean =>
-  lane !== undefined && lane.last > 2
 
 /**
  * The center of an edge label. The label of a routed loop lies outside it, not
@@ -62,7 +58,8 @@ export function parallelLabelPoint(
   across = clamp(across, -size.height / 2, size.height / 2)
   const steep = Math.abs(dy),
     flat = Math.abs(dx)
-  if (rank === last && !isCrowded(lane)) {
+  // Next to a fan of more than five edges, a label would stand alone.
+  if (rank === last && last <= CROWDED) {
     // Two boxes on opposite sides, each this far out, never overlap if they
     // have the same height. Side by side on steep edges, else one above.
     const column = Math.max(size.width, size.height) + LABEL_GAP
