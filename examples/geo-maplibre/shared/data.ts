@@ -192,10 +192,7 @@ export function admitCsv(nodes: string, edges: string): RawGraph<ServiceData> {
           )
         location[field] = Number(cell)
       }
-      return {
-        ...node,
-        data: { ...node.data, service: node.label?.toString(), location }
-      }
+      return { ...node, data: { ...node.data, service: node.label, location } }
     })
   }
   return admitJson(JSON.stringify(converted))

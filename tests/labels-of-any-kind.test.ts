@@ -5,7 +5,6 @@ import {
   createGraphStore,
   reconcileGraph,
   validateRawGraph,
-  type GraphLabel,
   type RawGraph
 } from '@graphspotlight/core'
 import { parseGexf, serializeGexf } from '@graphspotlight/adapter-gexf'
@@ -20,16 +19,17 @@ vi.mock(
 useFrameworks()
 
 /** Data often comes from a database, where a name can be missing or a number. */
-const graph = (first: GraphLabel, second: GraphLabel): RawGraph => ({
-  nodes: [
-    { id: 'a', label: first, position: { x: 0, y: 0 } },
-    { id: 'b', label: second, position: { x: 90, y: 0 } }
-  ],
-  edges: [
-    { id: 'ab', source: 'a', target: 'b', label: first },
-    { id: 'ba', source: 'b', target: 'a', label: second }
-  ]
-})
+const graph = (first: unknown, second: unknown) =>
+  ({
+    nodes: [
+      { id: 'a', label: first, position: { x: 0, y: 0 } },
+      { id: 'b', label: second, position: { x: 90, y: 0 } }
+    ],
+    edges: [
+      { id: 'ab', source: 'a', target: 'b', label: first },
+      { id: 'ba', source: 'b', target: 'a', label: second }
+    ]
+  }) as RawGraph
 const labels = (store: {
   getNodes(): readonly { label?: string }[]
   getEdges(): readonly { label?: string }[]

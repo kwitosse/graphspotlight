@@ -3,7 +3,6 @@ import {
   validateRawGraph,
   type GraphAttributeValue,
   type GraphId,
-  type GraphLabel,
   type GraphNode,
   type GraphSnapshot,
   type Point,
@@ -251,7 +250,7 @@ export function createGraphPositionMemory(
             const membership = membershipOf?.(key)
             rooms.set(key, {
               size,
-              label: labelRoom(label),
+              label: label ? labelRoom(label) : undefined,
               groups: membership?.groups,
               unseen: hidden.has(key) || membership?.closedGroupId !== undefined
             })
@@ -310,7 +309,7 @@ export function createGraphPositionMemory(
                   size:
                     getSourceNodeSize(attributes) ??
                     measured.get(normalizedKey(id)),
-                  label: labelRoom(label)
+                  label: label ? labelRoom(label) : undefined
                 }
               }
             : []
@@ -906,11 +905,10 @@ function isWithin(small: NodeSize | undefined, large: NodeSize | undefined) {
 }
 
 /** Room for a label in the default style below its node. */
-function labelRoom(label: GraphLabel | undefined): NodeSize | undefined {
-  const text = String(label ?? '')
-  if (!text) return undefined
+function labelRoom(text: string): NodeSize {
   const style = DEFAULT_RENDER_THEME.label
-  const lines = text.split('\n')
+  // Data without types can have a number here.
+  const lines = String(text).split('\n')
   const longest = lines.reduce((a, b) => (b.length > a.length ? b : a))
   const { width, height } = estimateNodeLabelBlock({ text: longest, style }, 0)
   return {

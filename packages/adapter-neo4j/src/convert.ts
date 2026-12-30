@@ -1,4 +1,4 @@
-import type { GraphLabel, RawEdge, RawNode } from '@graphspotlight/core'
+import type { RawEdge, RawNode } from '@graphspotlight/core'
 import type {
   Neo4jGraphOptions,
   Neo4jGraphResult,
@@ -127,7 +127,7 @@ export function neo4jToGraph(
   }
 }
 
-function withLabel<T extends { label?: GraphLabel }>(
+function withLabel<T extends { label?: string }>(
   item: T,
   label: string | undefined
 ): T {

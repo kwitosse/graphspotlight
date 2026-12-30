@@ -15,7 +15,6 @@ import {
 import type {
   GraphAttributeValue,
   GraphId,
-  GraphLabel,
   Point,
   RawEdge,
   RawGraph,
@@ -98,7 +97,7 @@ function isGraphAttributeValue(
   }
 }
 
-export function isLabel(label: unknown): label is GraphLabel | undefined {
+export function isLabel(label: unknown): boolean {
   return label == null || typeof label === 'string' || typeof label === 'number'
 }
 

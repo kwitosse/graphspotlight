@@ -171,7 +171,7 @@ export function createPreparedPlacement(store: GraphStore) {
             ? [
                 Object.freeze({
                   id: String(op.node.id),
-                  label: String(op.node.label ?? ''),
+                  label: op.node.label ?? '',
                   position: Object.freeze({ ...op.node.position })
                 })
               ]

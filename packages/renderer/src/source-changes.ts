@@ -4,7 +4,6 @@ import {
   type GraphBatchOperation,
   type GraphEdge,
   type GraphId,
-  type GraphLabel,
   type GraphNode,
   type GraphSnapshot,
   type Point,
@@ -16,7 +15,7 @@ import { markCheckedGraph } from './large-graphs.js'
 import { areFewChanges } from './record-changes.js'
 
 /** The same rule as in Core: a number is text, and null is no label. */
-export const labelText = (label: GraphLabel | undefined) =>
+export const labelText = (label: unknown) =>
   label == null ? undefined : String(label)
 
 /** Core reports these operations as a load. An older Core reports a batch. */

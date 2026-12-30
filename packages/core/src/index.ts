@@ -92,7 +92,6 @@ export type {
   GraphBounds,
   GraphEdge,
   GraphId,
-  GraphLabel,
   GraphLoadedEvent,
   GraphMutationResult,
   GraphNode,

@@ -30,16 +30,10 @@ export interface RawGraphInput<NodeData = unknown, EdgeData = unknown> {
   readonly edges?: readonly RawEdge<EdgeData>[]
 }
 
-/**
- * The name of an item as databases and JSON services return it. A number is
- * shown as text, and `null` means that the item has no name.
- */
-export type GraphLabel = string | number | null
-
 export interface RawNode<NodeData = unknown> {
   id: GraphId
   data?: NodeData
-  label?: GraphLabel
+  label?: string
   position?: Point
   attributes?: GraphAttributes
 }
@@ -49,7 +43,7 @@ export interface RawEdge<EdgeData = unknown> {
   source: GraphId
   target: GraphId
   data?: EdgeData
-  label?: GraphLabel
+  label?: string
   directed?: boolean
   attributes?: GraphAttributes
 }
@@ -153,12 +147,12 @@ export type GraphBatchOperation<NodeData = unknown, EdgeData = unknown> =
   | {
       readonly type: 'update-node-label'
       readonly id: GraphId
-      readonly label: GraphLabel | undefined
+      readonly label: string | undefined
     }
   | {
       readonly type: 'update-edge-label'
       readonly id: GraphId
-      readonly label: GraphLabel | undefined
+      readonly label: string | undefined
     }
   | {
       readonly type: 'update-edge-endpoints'

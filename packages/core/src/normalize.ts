@@ -7,7 +7,6 @@ import type {
   GraphAttributes,
   GraphEdge,
   GraphId,
-  GraphLabel,
   GraphNode,
   Point,
   RawEdge,
@@ -53,8 +52,11 @@ export function edgeEndsOf(
   return known?.nodes === nodes ? known.ends : undefined
 }
 
-/** The text that an item shows, or undefined without a label. */
-export function labelText(label: GraphLabel | undefined): string | undefined {
+/**
+ * The text that an item shows, or undefined without a label. Databases and JSON
+ * services also return null and numbers.
+ */
+export function labelText(label: unknown): string | undefined {
   return label == null ? undefined : String(label)
 }
 
