@@ -150,6 +150,12 @@ apps that use them.
   parts.
 - **Messages:** errors about an unknown option name it and those that are allowed.
 
+**Fixed**
+
+- Repeating `createTidyLayout` until it finds nothing better always comes to an end. In
+  rare graphs, a step removed a crossing that came back in the next one. `tidyWhenIdle`
+  stopped early in such a case, and now goes on to the better picture.
+
 **Faster**
 
 We measured these against alpha.8 on a computer without a graphics card:
