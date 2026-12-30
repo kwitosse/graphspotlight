@@ -200,6 +200,7 @@ export default defineConfig({
           { text: 'Nuxt', link: '/getting-started/nuxt.html' },
           { text: 'SvelteKit', link: '/getting-started/sveltekit.html' },
           { text: 'Astro', link: '/getting-started/astro.html' },
+          { text: 'Python and Jupyter', link: '/getting-started/python.html' },
           { text: 'Playground', link: '/guides/playground.html' },
           { text: 'Templates', link: '/guides/templates.html' },
           { text: 'Common tasks', link: '/guides/common-tasks.html' },
