@@ -12,7 +12,7 @@ import {
   highlightToInteractionRenderState,
   type NeighborhoodHighlightMode
 } from './highlight.js'
-import { isGraphKeyTarget } from './item-list.js'
+import { isGraphKeyTarget } from './input-target.js'
 import {
   tooltipEventFromPick,
   type EdgeTooltipEvent,

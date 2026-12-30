@@ -405,6 +405,10 @@ interface GraphInputHost<N = unknown, E = unknown> {
         updateNodePosition(id: GraphId, position: Point): unknown;
     };
     acquireMotion?(reason: string): () => void;
+    onAnyLifecycle?(handler: (event: {
+        readonly reasons?: readonly string[];
+        readonly type: string;
+    }) => void): () => void;
 }
 
 // GraphInputModeKeys
@@ -493,12 +497,7 @@ interface GraphItemListHandle<NodeData = unknown, EdgeData = unknown> {
 }
 
 // GraphItemListHost
-type GraphItemListHost<NodeData = unknown, EdgeData = unknown> = GraphInputHost<NodeData, EdgeData> & ExplorationHost<NodeData, EdgeData> & {
-    onAnyLifecycle(handler: (event: {
-        readonly reasons?: readonly string[];
-        readonly type: string;
-    }) => void): () => void;
-};
+type GraphItemListHost<NodeData = unknown, EdgeData = unknown> = GraphInputHost<NodeData, EdgeData> & ExplorationHost<NodeData, EdgeData> & Required<Pick<GraphInputHost<NodeData, EdgeData>, 'onAnyLifecycle'>>;
 
 // GraphItemListOptions
 interface GraphItemListOptions<NodeData = unknown, EdgeData = unknown> {
