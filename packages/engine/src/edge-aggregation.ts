@@ -369,7 +369,7 @@ export function evaluateEdgeAggregation<N, E>(
         (retainedIdentityCharacters += identity.length) >
           config.maxIdentityCharacters
       )
-        fail('limit', 'Aggregation identity budget exceeded.')
+        fail('limit', 'Aggregation retained-identity budget exceeded.')
       bucket = {
         a,
         b,
