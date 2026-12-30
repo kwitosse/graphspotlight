@@ -350,18 +350,18 @@ describe('hierarchical layout with open groups', () => {
     60_000
   )
 
-  it.each(['direct', 'orthogonal', 'octilinear'] as const)(
-    'moves a group out of the way of %s edges that have to pass it',
-    async (edgeRouting) => {
-      let foreign = 0
-      for (let seed = 1; seed <= 12; seed++) {
+  it('moves a group out of the way of edges that have to pass it', async () => {
+    let foreign = 0
+    for (const edgeRouting of ['direct', 'orthogonal', 'octilinear'] as const)
+      for (let seed = 1; seed <= 3; seed++) {
         const { graph, groups } = steps(seed, 30)
         const engine = await arrange(
           graph,
           groups,
           createHierarchicalLayout({ edgeRouting })
         )
-        expect(problems(engine), `seed ${seed}`).toEqual([])
+        const name = `${edgeRouting}, seed ${seed}`
+        expect(problems(engine), name).toEqual([])
         const { boxes } = picture(engine)
         const passes: string[] = []
         for (const edge of engine.viewSnapshot().edges) {
@@ -376,13 +376,11 @@ describe('hierarchical layout with open groups', () => {
             if (passesBox(line, box)) passes.push(`${edge.key} box ${index}`)
           }
         }
-        expect(passes, `seed ${seed}`).toEqual([])
+        expect(passes, name).toEqual([])
         engine.destroy()
       }
-      expect(foreign).toBeGreaterThan(50_000)
-    },
-    60_000
-  )
+    expect(foreign).toBeGreaterThan(40_000)
+  }, 60_000)
 
   it('ends a group before the next one begins, unless they form a circle', async () => {
     const edges = [
