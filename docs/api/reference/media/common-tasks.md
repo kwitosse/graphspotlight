@@ -876,7 +876,8 @@ The background around the graph belongs to your page. The
 
 ## Download a PNG
 
-In React, use the view from `<Graph ref={view}>`:
+To let people save the graph from its context menu, add
+[`getDownloadMenuItems`](./explore.md#context-menu). For your own button in React, use the view from `<Graph ref={view}>`:
 
 ```ts
 function download() {

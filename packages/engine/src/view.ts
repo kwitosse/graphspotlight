@@ -471,24 +471,6 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     )
   }
 
-  /** Without rules, each edge is drawn on its own again. */
-  setEdgeMerging(
-    source: GraphSnapshot<NodeData, EdgeData>,
-    merging: EdgeMerging<EdgeData> | undefined
-  ): GraphViewRefreshResult<NodeData, EdgeData> {
-    const rejected = this.begin(source)
-    if (rejected) return rejected
-    const previous = this.edgeMerging
-    this.edgeMerging = merging
-    const result = this.evaluate({ source, configurationChanged: true })
-    if (!result.ok) this.edgeMerging = previous
-    return result
-  }
-
-  getEdgeMerging(): EdgeMerging<EdgeData> | undefined {
-    return this.edgeMerging
-  }
-
   setSyntheticPositions(
     source: GraphSnapshot<NodeData, EdgeData>,
     updates: readonly NodePositionUpdate[]
@@ -764,43 +746,36 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         grouped?.aggregationReport === undefined
           ? aggregated
           : { report: grouped.aggregationReport }
-      const { edgeMerging } = this
-      const mergedPicture =
-        edgeMerging &&
-        edgeMerging.merge(
-          nodes,
-          edges,
-          grouped?.provenance ?? {
-            edges: (aggregated ?? projected)?.provenance
-          },
-          options.source.edges,
-          edgeMerging,
-          this.lastMerged
-        )
-      // Without parallel edges, the picture stays as cheap as without merging.
-      const merged =
-        mergedPicture?.merged.size || mergedPicture?.lines.size
-          ? mergedPicture
-          : undefined
-      if (merged) edges = merged.edges
-      const previousSnapshot = this.requireCurrentSnapshot()
       const derived =
         grouped?.provenance ?? (aggregated ?? projected)?.provenance
+      const { edgeMerging } = this
+      const mergedPicture = edgeMerging?.merge(
+        nodes,
+        edges,
+        derived,
+        options.source.edges,
+        edgeMerging,
+        this.lastMerged
+      )
+      // Without parallel edges, the picture stays as cheap as without merging.
+      const merged = mergedPicture?.hasLines ? mergedPicture : undefined
+      if (merged) edges = merged.edges
+      const previousSnapshot = this.requireCurrentSnapshot()
       const hasChanged = () =>
         !haveSameKeys(previousSnapshot.nodes, nodes) ||
         !haveSameKeys(previousSnapshot.edges, edges) ||
         previousSnapshot.mergedEdges !== merged?.merged ||
-        (merged && merged.provenance !== previousSnapshot.provenance) ||
-        (derived !== undefined &&
-          !merged &&
-          isDifferent(
-            derived,
-            grouped
-              ? previousSnapshot.provenance
-              : previousSnapshot.provenance.edges.filter(
-                  ({ kind }) => kind !== 'source'
-                )
-          )) ||
+        (merged
+          ? merged.provenance !== previousSnapshot.provenance
+          : derived !== undefined &&
+            isDifferent(
+              derived,
+              grouped
+                ? previousSnapshot.provenance
+                : previousSnapshot.provenance.edges.filter(
+                    ({ kind }) => kind !== 'source'
+                  )
+            )) ||
         isDifferent(projected?.report, previousSnapshot.projectionReport) ||
         isDifferent(summary?.report, previousSnapshot.edgeAggregationReport)
       const hasView =
@@ -808,7 +783,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         grouping !== undefined ||
         projection !== undefined ||
         aggregation !== undefined ||
-        merged !== undefined
+        !!merged
       let nextViewVersion = this.viewVersion
       if (
         hasView &&
@@ -1031,7 +1006,7 @@ function createViewSnapshot<NodeData, EdgeData>(
     groups === undefined &&
     projected === undefined &&
     aggregated === undefined &&
-    mergedEdges === undefined
+    !mergedEdges
   const reusableProvenance =
     sourceOnly && sameTopology && isSourceOnlyView(previous)
       ? previous.provenance
@@ -1114,7 +1089,7 @@ export function isSourceOnlyView(
     snapshot.groups === undefined &&
     snapshot.projectionReport === undefined &&
     snapshot.edgeAggregationReport === undefined &&
-    snapshot.mergedEdges === undefined
+    !snapshot.mergedEdges
   )
 }
 

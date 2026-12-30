@@ -245,7 +245,16 @@ export const setEdgeMerging = <NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
   merging: EdgeMerging<EdgeData> | undefined
 ): GraphViewRefreshResult<NodeData, EdgeData> =>
-  changeView(runtime, (view, source) => view.setEdgeMerging(source, merging))
+  changeView(runtime, (view, source) => {
+    // Not a method of the view, so that only apps that merge edges load it.
+    const rejected = view['begin'](source)
+    if (rejected) return rejected
+    const previous = view['edgeMerging']
+    view['edgeMerging'] = merging
+    const result = view['evaluate']({ source, configurationChanged: true })
+    if (!result.ok) view['edgeMerging'] = previous
+    return result
+  })
 
 export function setSyntheticNodePositions<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,

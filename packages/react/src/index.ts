@@ -119,6 +119,7 @@ export {
   bridgeHiddenNodes,
   getExpandMenuItems,
   getMergeMenuItems,
+  getDownloadMenuItems,
   getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems
@@ -142,6 +143,8 @@ export type {
   GraphMergeMenuTexts,
   GraphSelectField,
   GraphSelectMenuOptions,
+  GraphDownloadMenuOptions,
+  GraphDownloadMenuTexts,
   GraphSelectMenuTexts,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,

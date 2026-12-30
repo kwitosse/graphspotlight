@@ -520,6 +520,18 @@ interface GraphDiagnosticsSnapshot {
     readonly entries: readonly GraphDiagnosticsEntry[];
 }
 
+// GraphDownloadMenuOptions
+interface GraphDownloadMenuOptions {
+    readonly fileName?: string;
+    readonly labels?: GraphDownloadMenuTexts;
+}
+
+// GraphDownloadMenuTexts
+interface GraphDownloadMenuTexts {
+    readonly png?: string;
+    readonly svg?: string;
+}
+
 // GraphEdgeAnchorInput
 interface GraphEdgeAnchorInput<NodeData = unknown, EdgeData = unknown> {
     readonly edge: GraphEdge<EdgeData>;
@@ -3323,6 +3335,9 @@ function frameInitialGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 }): {
     readonly pending: boolean;
 };
+
+// getDownloadMenuItems
+function getDownloadMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fileName, labels }?: GraphDownloadMenuOptions): readonly GraphMenuItem[];
 
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];

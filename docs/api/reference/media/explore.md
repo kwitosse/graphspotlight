@@ -1525,6 +1525,22 @@ select only what the graph shows, and your `onSelectionChange` hears about it. T
 into a submenu, pass them as its `items`. In a
 `GraphToolbar`, pass the first of its items as `target`.
 
+**Save a picture:** `getDownloadMenuItems` adds `Download as PNG` and `Download as SVG` to
+the menu of the background. The file shows the whole graph as it looks now, without what
+is hidden or filtered out:
+
+```tsx
+<GraphContextMenu
+  items={(target, engine) =>
+    getDownloadMenuItems(engine, target, { fileName: 'services' })
+  }
+/>
+```
+
+`labels` translates the texts. For other sizes, see
+[download a PNG](./common-tasks.md#download-a-png), and for paper
+[PDF export](../concepts/pdf-export.md).
+
 For an entry that pins a node, see
 <a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">the
 example in Storybook</a>.

@@ -15,3 +15,6 @@ context menu. In Angular, use `graphspotlight-merged-edges`, and without a frame
 
 `getSelectMenuItems` adds entries to a context menu or a toolbar that select everything
 with the same value, a node with its neighbors, all nodes or the other ones.
+
+`getDownloadMenuItems` adds entries to a context menu that save the whole graph as PNG or
+SVG.

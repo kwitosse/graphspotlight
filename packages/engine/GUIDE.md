@@ -75,7 +75,8 @@ Sections, to search for when the file is too long to read at once: Before you wr
   shows each edge. For a sum, pass `amount={(edge) => edge.data?.amount}`. Do not merge the
   edges in your data. Angular has `graphspotlight-merged-edges`.
 - To let people select everything with the same value, add
-  `getSelectMenuItems(engine, target)` to the `items` of `GraphContextMenu`.
+  `getSelectMenuItems(engine, target)` to the `items` of `GraphContextMenu`. To let them
+  save a picture as PNG or SVG, add `getDownloadMenuItems(engine, target)`.
 - To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
@@ -1225,7 +1226,8 @@ The background around the graph belongs to your page. The
 
 ### Download a PNG
 
-In React, use the view from `<Graph ref={view}>`:
+To let people save the graph from its context menu, add
+[`getDownloadMenuItems`](https://graphspotlight.dev/docs/guides/explore.html#context-menu). For your own button in React, use the view from `<Graph ref={view}>`:
 
 ```ts
 function download() {

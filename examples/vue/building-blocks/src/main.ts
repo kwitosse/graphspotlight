@@ -32,6 +32,7 @@ import { createDoubleEdgeVisual } from '@graphspotlight/renderer'
 import {
   getExpandMenuItems,
   getMergeMenuItems,
+  getDownloadMenuItems,
   getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems,
@@ -1519,7 +1520,8 @@ const describePayments = ({ id, isOpen }: GraphMergedEdge) => ({
 })
 const mergeMenu = (target: GraphMenuTarget, engine: GraphEngine) => [
   ...getMergeMenuItems(engine, target),
-  ...getSelectMenuItems(engine, target)
+  ...getSelectMenuItems(engine, target),
+  ...getDownloadMenuItems(engine, target, { fileName: 'payments' })
 ]
 
 const PaymentGraph = defineComponent(() => {

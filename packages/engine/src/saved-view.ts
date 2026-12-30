@@ -769,6 +769,8 @@ export function restoreSavedView<N, E>(
   const preview = new GraphViewRuntime(previewSource)
   let visibleNodes: Map<string, GraphId>, visibleEdges: Map<string, GraphId>
   let candidateView: GraphViewSnapshot<N, E>
+  // Lines that stand for several edges can be selected too.
+  preview['edgeMerging'] = engine['state'].viewRuntime['edgeMerging']
   try {
     const config = preview.setConfiguration(
       previewSource,
@@ -778,9 +780,6 @@ export function restoreSavedView<N, E>(
       aggregation ?? null
     )
     if (!config.ok) throw config.error
-    // Lines that stand for several edges can be selected too.
-    const merging = engine['state'].viewRuntime.getEdgeMerging()
-    if (merging) preview.setEdgeMerging(previewSource, merging)
     const positions = preview.setSyntheticPositions(
       previewSource,
       state.syntheticPositions

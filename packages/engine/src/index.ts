@@ -255,6 +255,11 @@ export type {
   GraphMergedEdgesOptions,
   GraphMergeMenuTexts
 } from './graph-merged-edges.js'
+export { getDownloadMenuItems } from './download-menu.js'
+export type {
+  GraphDownloadMenuOptions,
+  GraphDownloadMenuTexts
+} from './download-menu.js'
 export { getSelectMenuItems } from './select-menu.js'
 export type {
   GraphSelectField,

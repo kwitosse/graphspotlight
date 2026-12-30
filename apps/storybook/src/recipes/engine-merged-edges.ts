@@ -3,6 +3,7 @@ import {
   attachGraphMergedEdges,
   createGraphEngine,
   getMergeMenuItems,
+  getDownloadMenuItems,
   getSelectMenuItems,
   startInitialLayout,
   type GraphMergedEdge,
@@ -75,7 +76,8 @@ export function mountCalls(
   const menu = attachGraphContextMenu(engine, {
     items: (target) => [
       ...getMergeMenuItems(engine, target),
-      ...getSelectMenuItems(engine, target)
+      ...getSelectMenuItems(engine, target),
+      ...getDownloadMenuItems(engine, target, { fileName: 'payments' })
     ]
   })
 

@@ -110,6 +110,7 @@ export {
   getGroupMenuItems,
   getHideMenuItems,
   getMergeMenuItems,
+  getDownloadMenuItems,
   getSelectMenuItems
 } from '@graphspotlight/engine'
 export type {
@@ -136,6 +137,8 @@ export type {
   GraphMergeMenuTexts,
   GraphSelectField,
   GraphSelectMenuOptions,
+  GraphDownloadMenuOptions,
+  GraphDownloadMenuTexts,
   GraphSelectMenuTexts,
   GraphNeighborRequest,
   GraphNeighborhoodDirection,
