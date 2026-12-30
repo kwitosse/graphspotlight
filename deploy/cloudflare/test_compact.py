@@ -220,6 +220,23 @@ class CompactTests(unittest.TestCase):
                 with self.subTest(name=name, link=link), self.assertRaisesRegex(ValueError, "Duplicate"):
                     compact.checked_html(name, cards + page([*links, link]))
 
+    def test_guides_may_link_to_example_sources(self):
+        source = compact.REPOSITORY + "/blob/main/examples/react/repo-map/src/github.ts"
+        for name in ("docs/guides/repo-map.html", "docs/assets/guides_repo-map.md.AbCd-_12.js"):
+            scan_markers(name, compact.mask_reviewed(name, page([source])))
+        guide = "docs/guides/service-map.html"
+        compact.checked_html(guide, page([source]))
+        for held in (source.replace("examples", "release"), source.replace("src/", "../"),
+                     source.replace("main", "other"), source + "?raw=1", source.replace("graphspotlight", "private")):
+            with self.subTest(held=held):
+                with self.assertRaises(ValueError):
+                    compact.checked_html(guide, page([held]))
+                with self.assertRaises(ValueError):
+                    scan_markers(guide, compact.mask_reviewed(guide, page([held])))
+        for name in ("docs/compare/ogma.html", "index.html", "docs/guides/nested/page.html"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                scan_markers(name, compact.mask_reviewed(name, page([source])))
+
     def test_home_install_command_is_exact(self):
         command = compact.HOME_INSTALL
         for replacement in (b"", command + command, command.replace(b"layouts", b"unknown"),

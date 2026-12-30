@@ -62,8 +62,12 @@ getting-started page selects the matching checks. The public installer page
 and its single VitePress hydration file may contain the two reviewed
 Vanilla and React commands without a tag or with `@0.1.0-alpha.10`. The commands
 stay in the checked assets. Elsewhere the scan
-accepts a complete `npm install` command only when it names nothing but the 23
-published packages without a tag or version.
+accepts a complete `npm install` command only when it names nothing but the
+packages in `PUBLISHED`, without a version or with a published one.
+
+Guides and concept pages may link to files under `examples/` and `scripts/` on
+the `main` branch of the public repository. The private filter turns the links to
+the hosted source copies, which the export leaves out, into these links.
 
 In the compact browser check, follow **Build your first graph** on Home, then
 **installation guide**, and open each starter guide. Source-checkout and privately supplied preview

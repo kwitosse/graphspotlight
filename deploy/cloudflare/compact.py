@@ -265,6 +265,9 @@ REPOSITORY_LINKS = {
     AGENT_GUIDE: STARTERS,
     AGENT_START: set(),
 }
+# Guides and concept pages may link to the public source files of the examples they explain.
+EXAMPLE_SOURCE = re.compile(re.escape(REPOSITORY) + r"/blob/main/(?:examples|scripts)(?:/[\w-][\w.-]*)+")
+SOURCE_PAGE = re.compile(r"docs/(?:(?:guides|concepts)/[\w-]+\.html|assets/(?:guides|concepts)_[\w-]+\.md\.[\w-]{8}(?:\.lean)?\.js)")
 # This script repeats the links of the docs footer.
 DOCS_THEME = re.compile(r"docs/assets/chunks/theme\.[\w-]{8}\.js")
 VITEPRESS_CHUNK = re.compile(r"docs/assets/([\w-]+)\.md\.[\w-]{8}(?:\.lean)?\.js")
@@ -302,6 +305,8 @@ def mask_reviewed(name, data, alpha=True):
     links = {REPOSITORY} | REPOSITORY_LINKS.get("docs/index.html" if DOCS_THEME.fullmatch(name) else page, set())
     for link in links:
         data = re.sub(rb"(?<=[\"(])" + re.escape(link.encode()) + rb"(?=[\")])", b"", data)
+    if SOURCE_PAGE.fullmatch(name):
+        data = re.sub(rb"(?<=[\"(])" + EXAMPLE_SOURCE.pattern.encode() + rb"(?=[\")])", b"", data)
     if REPO_MAP_SAMPLE.fullmatch(name):
         data = data.replace(b'"kwitosse/graphspotlight"', b'""', 1)
     if page == AGENT_START:
@@ -424,7 +429,8 @@ def checked_html(name, data, alpha=False):
         if "\\" in href or href.startswith("//") or href != href.strip():
             raise ValueError(f"Ambiguous link in {name}")
         if link.scheme or link.netloc:
-            external.add(href)
+            if not (SOURCE_PAGE.fullmatch(name) and EXAMPLE_SOURCE.fullmatch(href)):
+                external.add(href)
         else:
             local.add(urljoin("/" + name, href))
     if external != expected:

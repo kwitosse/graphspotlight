@@ -79,8 +79,8 @@ outside the export.
 Held pages carry a noindex tag of their own. The launch headers repeat it for
 whole folders of previews and embeds, including `/blog/demos/`. A rule for each
 approved page would exceed the 100 header rules that Cloudflare reads. Only an
-approved page inside such a folder, such as the npm explorer and the other apps
-under `/react/`, gets exact rules that lift the header again. A missing page elsewhere returns 404 without the
+approved page inside such a folder, such as the npm explorer or the graphify
+viewer, gets exact rules that lift the header again. A missing page elsewhere returns 404 without the
 header, and the error page keeps its noindex tag.
 
 Preview keeps private, no-store caching. In launch mode browsers may store
