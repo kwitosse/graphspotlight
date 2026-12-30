@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Hashable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 SOURCE_NAMES = ("source", "from", "src", "u")
@@ -22,6 +22,8 @@ class Edge:
     source: Hashable
     target: Hashable
     attributes: dict[str, Any] = field(default_factory=dict)
+    # Only diagrams mix lines with and without an arrow.
+    directed: bool | None = None
 
 
 @dataclass
@@ -40,7 +42,13 @@ def read_graph(
     node_id: str | None = None,
     directed: bool | None = None,
 ) -> GraphInput:
-    if _is_networkx(data):
+    if isinstance(data, GraphInput):
+        graph = GraphInput(
+            [Node(row.id, dict(row.attributes)) for row in data.nodes],
+            [replace(edge, directed=edge.directed if directed is None else None) for edge in data.edges],
+            data.directed,
+        )
+    elif _is_networkx(data):
         graph = _from_networkx(data)
     elif _is_igraph(data):
         graph = _from_igraph(data)

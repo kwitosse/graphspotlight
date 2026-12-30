@@ -201,7 +201,14 @@
 .graphspotlight-message:empty {
   display: none;
 }
+.graphspotlight-events {
+  flex: none;
+  height: 300px;
+  padding: 8px;
+  border-top: 1px solid var(--gs-line);
+}
 .graphspotlight-timeline:empty,
+.graphspotlight-events:empty,
 .graphspotlight-table:empty {
   display: none;
 }

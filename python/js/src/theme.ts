@@ -258,3 +258,15 @@ export function interactionStyles({
     }
   }
 }
+
+/** The bars and tables around the picture follow a palette of its own ground. */
+export function paintFrame(
+  { style }: HTMLElement,
+  palette: PaletteName | undefined,
+  { surface, text }: Colors
+) {
+  for (const [name, value] of Object.entries({ surface, ink: text }))
+    if (palette && palette !== 'default')
+      style.setProperty(`--gs-${name}`, value)
+    else style.removeProperty(`--gs-${name}`)
+}

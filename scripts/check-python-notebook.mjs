@@ -296,12 +296,34 @@ try {
   )
   await screenshot('3-table')
 
-  // The map and the view in space share the selection with Python, too.
+  // A Mermaid flowchart, and a pattern with its events.
   await notebook
     .getByRole('heading', { name: 'More layouts and looks' })
     .click()
   await runCells(6)
-  const world = notebook.locator('.graphspotlight').nth(4)
+  const flow = notebook.locator('.graphspotlight').nth(4)
+  await flow.waitFor()
+  await flow.scrollIntoViewIfNeeded()
+  await flow.getByRole('combobox', { name: 'Find a node' }).fill('Paid?')
+  await page.keyboard.press('Enter')
+  await waitFor(
+    async () => (await evaluate('flow.selected_nodes'))[0] === 'paid',
+    'the node of the flowchart in Python'
+  )
+  await screenshot('8-mermaid')
+  const money = notebook.locator('.graphspotlight').nth(5)
+  await money.waitFor()
+  await money.scrollIntoViewIfNeeded()
+  await money.getByRole('button', { name: 'Find pattern' }).click()
+  await money.getByRole('button', { name: 'Triangles' }).click()
+  await money.getByText('Bo, Ada, Cem').click()
+  await money.getByText('Place 1 of 2').waitFor()
+  await screenshot('9-events')
+
+  // The map and the view in space share the selection with Python, too.
+  await notebook.getByRole('heading', { name: 'On a map and in space' }).click()
+  await runCells(3)
+  const world = notebook.locator('.graphspotlight').nth(6)
   await world.waitFor()
   await world.scrollIntoViewIfNeeded()
   await world.getByRole('combobox', { name: 'Find a node' }).fill('Nairobi')
@@ -310,8 +332,13 @@ try {
     async () => (await evaluate('world.selected_nodes'))[0] === 'Nairobi',
     'the place in Python'
   )
+  await kernel('world.save_image("world.png")')
+  await waitFor(async () => {
+    const file = await readFile(path.join(folder, 'world.png'), 'latin1')
+    return file.slice(0, 8).includes('PNG')
+  }, 'world.png')
   await screenshot('6-map')
-  const space = notebook.locator('.graphspotlight').nth(5)
+  const space = notebook.locator('.graphspotlight').nth(7)
   await space.waitFor()
   await space.scrollIntoViewIfNeeded()
   await space.getByRole('searchbox', { name: 'Find a node' }).fill('Database')

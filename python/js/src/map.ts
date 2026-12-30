@@ -11,12 +11,14 @@ import 'leaflet/dist/leaflet.css'
 import land from '../../../examples/geo-maplibre/other-maps/land.json'
 import { createToolbar } from './controls'
 import { attachExploring } from './explore'
+import { exportMap } from './map-picture'
 import type { EdgeData, GraphData, Model, NodeData } from './model'
 import {
   arrowSize,
   createColorReader,
   defined,
   readRadius,
+  readDash,
   readWidth
 } from './scales'
 import { createShell } from './shell'
@@ -25,6 +27,7 @@ import {
   getColors,
   interactionStyles,
   mix,
+  paintFrame,
   renderTheme,
   watchMode
 } from './theme'
@@ -45,12 +48,23 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   const toolbar = createToolbar(document, {
     zoom: (factor) => void map.setZoom(map.getZoom() + Math.sign(factor - 1)),
     fit: () => fit(400),
+    async saveImage() {
+      try {
+        const link = document.createElement('a')
+        link.href = await picture()
+        link.download = 'map.png'
+        link.click()
+      } catch (error) {
+        message.textContent = (error as Error).message
+        setTimeout(showMessage, 6000)
+      }
+    },
     toggleTable() {
       exploring.toggleTable(options)
       updateHeight()
     }
   })
-  const { root, stage, message, legend, timeline, table } = createShell(
+  const { root, stage, message, legend, timeline, events, table } = createShell(
     el,
     toolbar.element
   )
@@ -70,6 +84,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
   map.attributionControl.setPrefix(false)
   let ground: L.Layer[] = []
   let drawnGround = ''
+  let drawnColors = getColors('default', 'light')
   const overlay = document.createElement('div')
   overlay.className = 'graphspotlight-map-graph'
   place.append(overlay)
@@ -147,6 +162,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
       toolbar,
       legend,
       timeline,
+      events,
       table,
       select(selection) {
         applySelection(selection)
@@ -204,6 +220,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     const colors = getColors(options.palette, mode)
     const color = createColorReader(colors)
     root.dataset.mode = mode
+    paintFrame(root, options.palette, colors)
     updateHeight()
     stage.setAttribute(
       'aria-label',
@@ -238,6 +255,7 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
               edge: defined({
                 stroke: color(data?.color, options.edgeColor),
                 strokeWidth: width,
+                strokeDash: readDash(data),
                 arrow: width && !large ? { size: arrowSize(width) } : undefined
               })
             }
@@ -257,12 +275,13 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
 
   function drawGround(colors: ReturnType<typeof getColors>) {
     const { tiles } = options
+    drawnColors = colors
     const key = JSON.stringify([tiles, colors.surface, colors.edge])
     if (key === drawnGround) return
     drawnGround = key
     for (const layer of ground) layer.remove()
-    const dark = colors.mode === 'dark'
-    place.style.background = mix(colors.edge, colors.surface, dark ? 0.3 : 0.28)
+    const { water, land: earth, coast } = groundLook(colors)
+    place.style.background = water
     // Tiles repeat the world on their own, shapes need a copy on each side.
     ground = tiles
       ? [L.tileLayer(tiles.url, { attribution: tiles.attribution })]
@@ -272,8 +291,8 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
             coordsToLatLng: ([longitude, latitude]) =>
               L.latLng(latitude!, longitude! + world),
             style: {
-              color: mix(colors.edge, colors.surface, 0.7),
-              fillColor: colors.surface,
+              color: coast,
+              fillColor: earth,
               fillOpacity: 1,
               weight: 1
             },
@@ -281,6 +300,23 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
           })
         )
     for (const layer of ground) layer.addTo(map)
+  }
+
+  const picture = () =>
+    exportMap({
+      map,
+      overlay,
+      colors: drawnColors,
+      look: groundLook(drawnColors),
+      ...(!options.tiles && { land: land.geometry.coordinates.flat() })
+    })
+  /** Python writes the file, because it knows the folder of the notebook. */
+  async function savePicture(id: number | undefined) {
+    try {
+      model.send?.({ type: 'saved', id, data: await picture() })
+    } catch (error) {
+      model.send?.({ type: 'saved', id, error: String(error) })
+    }
   }
 
   function onData() {
@@ -298,9 +334,14 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     options = model.get('_options')
     updateLook()
   }
-  const onMessage = (content: { type?: string; ids?: string[] }) => {
+  const onMessage = (content: {
+    type?: string
+    ids?: string[]
+    id?: number
+  }) => {
     if (content.type === 'focus') focus(content.ids ?? [])
     if (content.type === 'fit') fit(400)
+    if (content.type === 'save') void savePicture(content.id)
   }
   const showMessage = () => {
     message.textContent =
@@ -340,6 +381,12 @@ function render({ model, el }: { model: Model; el: HTMLElement }) {
     root.remove()
   }
 }
+
+const groundLook = ({ edge, surface, mode }: ReturnType<typeof getColors>) => ({
+  water: mix(edge, surface, mode === 'dark' ? 0.3 : 0.28),
+  land: surface,
+  coast: mix(edge, surface, 0.7)
+})
 
 const toRawGraph = ({
   nodes,

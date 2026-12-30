@@ -26,6 +26,8 @@ Graph(
   cards and small charts as nodes, groups that open and close, and color palettes.
 - **Made for exploring.** Search, filters, a table, the ways between two nodes, a time
   bar, notes, and a view of what changed since the last version.
+- **Your diagrams, too.** `from_mermaid` and `from_dot` turn Mermaid flowcharts and
+  Graphviz files into graphs that people can search, filter and fold.
 - **Maps and three dimensions.** `GraphMap` for places, `Graph3D` for heights and tiers.
 - **Offline and private.** The package contains everything the browser needs. It
   loads nothing from the network, except pictures and map tiles that you give as a web
@@ -73,6 +75,25 @@ Graph(calls, services, node_id="name", node_color="team")
 Graph({"nodes": [{"id": 1, "label": "One"}, {"id": 2}], "edges": [(1, 2)]})
 ```
 
+Mermaid flowcharts and Graphviz files have functions of their own:
+
+```python
+from pathlib import Path
+from graphspotlight import from_dot, from_mermaid
+
+from_mermaid("""
+flowchart LR
+  cart([Cart]) --> paid{Paid?}
+  paid -- yes --> pack[Pack the parcel]
+  paid -. no .-> cart
+""")
+from_dot(Path("dependencies.dot"), node_color="team")
+```
+
+Shapes, colors, line styles, labels and subgraphs come from the text. All options of
+`Graph` work and win over it. Mistakes are reported with their line and column. Other
+kinds of Mermaid diagrams, icons and pictures are not supported.
+
 Edges of NetworkX graphs are identified by `(source, target)`, or by
 `(source, target, key)` in a multigraph. In all other cases, an edge is identified by
 its row number, starting at 0.
@@ -117,7 +138,7 @@ Graph(
 | --------- | ----------------------------------------------------------------------------------------------------------- |
 | Cards     | `card`, `metric_card`, `field_card`, `progress_card`                                                        |
 | Charts    | `progress_ring`, `activity_rings`, `pie`, `gauge`, `bars`, `sparkline`, `radar`, `fill_level`, `heat_tiles` |
-| Others    | `avatar` with a picture or initials, `pulse`                                                                |
+| Others    | `box` with the name inside, `avatar` with a picture or initials, `pulse`                                    |
 
 Edges can be `gradient`, `flow`, `comet`, `tapered`, `double`, `road`, `rail`,
 `chevron`, `wave`, `progress` or `neon`. Styles that need no values go by their name.
@@ -125,8 +146,9 @@ Values for charts are a list per node or a list of columns, such as
 `styles.pie(["north", "south"])`. Bars, radars and tiles use one scale for all nodes.
 Diagrams that draw their own nodes, such as Sankey, ignore `node_style`.
 
-`node_shape` is a shape such as `"diamond"`, or values by node. `edge_shape="curve"`
-bends the edges. `palette` changes all colors: `"ember"`, `"fjord"`, `"graphite"`,
+`node_shape` is a shape such as `"diamond"`, or values by node. `edge_line` is
+`"dashed"`, `"dotted"` or `"thick"`, or values by edge. `edge_shape="curve"` bends the
+edges. `palette` changes all colors: `"ember"`, `"fjord"`, `"graphite"`,
 `"meadow"` or `"orchid"`, each for light and dark notebooks.
 
 ## Groups
@@ -156,6 +178,21 @@ These work without an option:
 - **Find path:** choose two nodes to see the ways between them.
 - **Right click:** hide nodes and edges, or show only the selected ones.
 
+## Patterns and events
+
+```python
+Graph(payments, patterns=True)                    # where are there rings or stars?
+Graph(payments, accounts, patterns=["type"], node_color="type")
+Graph(payments, events="date")                    # what happened when?
+```
+
+- `patterns` adds a button that finds all triangles, stars, rings and chains, or every
+  place that looks like the nodes people selected. A list such as `["type"]` also asks
+  for equal values.
+- `events` adds a row for each node below the graph with its edges as marks in time. Use
+  `("start", "end")` for events that last. Selecting a mark selects the edge. The rows
+  come on top of `height`.
+
 ## Questions, changes, time and notes
 
 ```python
@@ -179,7 +216,7 @@ Graph(graph, notes=[{"text": "Still used?", "node": "Audit"}])
 
 `view.save_image("graph.svg")` saves the whole graph as `.png`, `.svg` or `.pdf`. The view
 has to be visible, because the browser draws the file. It appears shortly after the cell
-has finished. `Graph3D` saves `.png` only, and `GraphMap` cannot save pictures yet.
+has finished. `Graph3D` and `GraphMap` save `.png` only, and a map saves the part on screen.
 
 ## Maps
 
@@ -191,12 +228,13 @@ GraphMap(flights, airports, node_size="passengers", edge_width="flights")
 
 Nodes need a latitude and a longitude. Columns called `latitude` or `lat`, and
 `longitude`, `lon` or `lng`, are found automatically. Colors, sizes, texts, `filters`,
-`table`, `timeline` and `analysis` work as above.
+`table`, `timeline`, `events`, `patterns` and `analysis` work as above.
 
 - The map shows the land of the world and works offline. It has no streets or towns.
 - `tiles="https://…/{z}/{x}/{y}.png"` adds map pictures from a service of your choice.
   Everyone who opens the view then loads them from there. Name the service with
-  `attribution`, and check that its terms allow your use.
+  `attribution`, and check that its terms allow your use. `save_image` needs a service
+  that sends a CORS header, which most do.
 - `route` takes the way of an edge as a list of `(longitude, latitude)`.
 
 ## Three dimensions
@@ -276,7 +314,7 @@ Tab to reach the graph and the arrow keys to move between nodes and edges.
   JupyterLab has **Settings > Save Widget State Automatically** for that. GitHub does
   not show interactive widgets.
 - An exported page contains all labels and tooltips, and the values of `filters`,
-  `table`, `timeline` and `before`. Limit them with `node_tooltip`, `edge_tooltip` and a list of columns before you
+  `table`, `timeline`, `events`, `patterns` and `before`. Limit them with `node_tooltip`, `edge_tooltip` and a list of columns before you
   share it.
 - Above 250 nodes, the view leaves out arrowheads. In our cloud test, 3,000 nodes with
   6,000 edges appeared after 2 seconds and 10,000 nodes with 10,000 edges after 3

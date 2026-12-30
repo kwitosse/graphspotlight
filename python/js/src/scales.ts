@@ -3,7 +3,7 @@ import type { ColorScale, ColorValue, EdgeData, NodeData } from './model'
 import type { Colors } from './theme'
 
 export const RADIUS = { default: 14, min: 8, max: 30 }
-const EDGE_WIDTH = { min: 1, max: 7 }
+const EDGE_WIDTH = { min: 1, max: 7, thick: 3.5 }
 
 /** Turns what Python sends into a CSS color. */
 export function createColorReader(colors: Colors) {
@@ -34,7 +34,15 @@ export const readRadius = (
 export const readWidth = (data: EdgeData | undefined): number | undefined =>
   typeof data?.size === 'number'
     ? EDGE_WIDTH.min + (EDGE_WIDTH.max - EDGE_WIDTH.min) * data.size
-    : undefined
+    : data?.line === 'thick'
+      ? EDGE_WIDTH.thick
+      : undefined
+
+const DASHES = { dashed: [7, 5], dotted: [2, 4] }
+
+export const readDash = (
+  data: EdgeData | undefined
+): readonly number[] | undefined => DASHES[data?.line as keyof typeof DASHES]
 
 /** An arrowhead has to be wider than its line. */
 export const arrowSize = (width: number) => 5 + width * 1.8

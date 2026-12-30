@@ -33,41 +33,64 @@ class Columns:
         """The columns next to the labels. ``True`` takes all that fit in a cell."""
         if spec is None or spec is False:
             return None
+        return self._all(names) if spec is True else self._chosen("table", spec)
+
+    def patterns(self, spec: Any, names: list[str]) -> dict[str, Any] | None:
+        """What can be equal in a pattern. ``True`` offers all, a list also asks for it."""
+        if spec is None or spec is False:
+            return None
+        shown = self._all(names) if spec is True else self._chosen("patterns", spec)
+        return {**shown, "chosen": spec is not True}
+
+    def events(self, spec: Any) -> list[int] | None:
+        """One attribute of the edges with a moment, or two with a start and an end."""
+        if spec is None:
+            return None
+        found = self.timeline(spec, "events")
+        if found is None or "edges" not in found:
+            if not self._resolvers["edges"].ids:
+                return None
+            raise ValueError("events must be an attribute of the edges, such as their date.")
+        return found["edges"]
+
+    def _all(self, names: list[str]) -> dict[str, list[int]]:
         shown: dict[str, list[int]] = {"nodes": [], "edges": []}
-        if spec is True:
-            for part, resolver in self._resolvers.items():
-                for name in resolver.names:
-                    values = _read_column(resolver, name)
-                    # The table already starts with the names of the nodes.
-                    is_name = part == "nodes" and [_style.text(value) for value in values] == names
-                    if _fits(values) and not is_name:
-                        shown[part].append(self._add(part, name))
-            return shown
-        for name, parts in self._read("table", spec):
+        for part, resolver in self._resolvers.items():
+            for name in resolver.names:
+                values = _read_column(resolver, name)
+                # The names of the nodes already show.
+                is_name = part == "nodes" and [_style.text(value) for value in values] == names
+                if _fits(values) and not is_name:
+                    shown[part].append(self._add(part, name))
+        return shown
+
+    def _chosen(self, option: str, spec: Any) -> dict[str, list[int]]:
+        shown: dict[str, list[int]] = {"nodes": [], "edges": []}
+        for name, parts in self._read(option, spec):
             for part in parts:
                 shown[part].append(self._add(part, name))
         return shown
 
-    def timeline(self, spec: Any) -> dict[str, list[int]] | None:
+    def timeline(self, spec: Any, option: str = "timeline") -> dict[str, list[int]] | None:
         """One attribute with a moment, or two with a start and an end."""
         if spec is None:
             return None
-        found = self._read("timeline", spec)
+        found = self._read(option, spec)
         if len(found) > 2:
-            raise ValueError("timeline must be one attribute, or two for a start and an end.")
+            raise ValueError(f"{option} must be one attribute, or two for a start and an end.")
         places = {}
         for part in ("nodes", "edges"):
             if all(part in parts for _, parts in found):
                 places[part] = [self._add(part, name) for name, _ in found]
         if not places and len(found) == 2 and all(parts for _, parts in found):
-            raise ValueError("timeline: the start and the end must belong to the same items.")
+            raise ValueError(f"{option}: the start and the end must belong to the same items.")
         for part, indices in places.items():
             for index in indices:
                 column = self.columns[part][index]
                 values = [value for value in self._rows[part][index] if value is not None]
                 if column["kind"] == "text" and not all(map(_is_time_text, values)):
                     raise ValueError(
-                        f"timeline: {column['label']!r} must have dates or numbers. "
+                        f"{option}: {column['label']!r} must have dates or numbers. "
                         "pandas.to_datetime turns texts into dates."
                     )
         return places or None

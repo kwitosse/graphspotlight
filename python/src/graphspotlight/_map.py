@@ -39,7 +39,7 @@ class GraphMap(Graph):
     _kind = "map"
     _esm = STATIC / "map" / "view.js"
     _css = STATIC / "map" / "view.css"
-    _formats = ()
+    _formats = ("png",)
 
     def __init__(
         self,
@@ -60,6 +60,7 @@ class GraphMap(Graph):
         node_size: Any = None,
         node_tooltip: Any = None,
         node_shape: Any = None,
+        edge_line: Any = None,
         edge_label: Any = None,
         edge_color: Any = None,
         edge_width: Any = None,
@@ -67,7 +68,9 @@ class GraphMap(Graph):
         filters: str | Iterable[str] | None = None,
         table: bool | Iterable[str] = False,
         timeline: str | Iterable[str] | None = None,
+        events: str | Iterable[str] | None = None,
         analysis: bool = False,
+        patterns: bool | str | Iterable[str] = False,
         height: int = 480,
         theme: str = "auto",
         palette: str = "default",
@@ -94,6 +97,7 @@ class GraphMap(Graph):
             node_size=node_size,
             node_tooltip=node_tooltip,
             node_shape=node_shape,
+            edge_line=edge_line,
             edge_label=edge_label,
             edge_color=edge_color,
             edge_width=edge_width,
@@ -101,7 +105,9 @@ class GraphMap(Graph):
             filters=filters,
             table=table,
             timeline=timeline,
+            events=events,
             analysis=analysis,
+            patterns=patterns,
             height=height,
             theme=theme,
             palette=palette,
