@@ -4,12 +4,8 @@ import type { GraphLayerContext, RenderNode } from '@graphspotlight/renderer'
 import { graphScreenPoint } from '@graphspotlight/renderer/internal'
 
 import { cameraToShow } from './camera-to-show.js'
-import {
-  createCollapseControlLayer,
-  nodeCorner,
-  TARGET_PIXELS,
-  type CollapseControl
-} from './collapse-controls.js'
+import { TARGET_PIXELS, type CollapseControl } from './collapse-control.js'
+import { createCollapseControlLayer, nodeCorner } from './collapse-controls.js'
 import { sceneExtentItems, visibleNodeKeys } from './engine-camera.js'
 import { isGraphDrawing, type GraphMenuTarget } from './graph-context-menu.js'
 import type { GraphEngine } from './graph-engine.js'
@@ -477,7 +473,15 @@ export function attachGraphExpand<NodeData, EdgeData>(
       const corner = node && nodeCorner(layer, shown)
       if (!corner) continue
       const { id } = node
-      const base = { key: `${key}\0+`, ...corner, align: 'center' } as const
+      const left = countLeft(node)
+      const canClose = entry !== undefined && loaded.canClose(entry)
+      const base = {
+        key: `${key}\0+`,
+        ...corner,
+        // People use an open node, so its buttons stay, also over a name.
+        ...((canClose || now !== 'closed') && { node: { id } }),
+        align: 'center'
+      } as const
       const named = (label: string) => `${label}: ${nodeName(node)}`
       if (now === 'loading') {
         yield {
@@ -489,8 +493,6 @@ export function attachGraphExpand<NodeData, EdgeData>(
         }
         continue
       }
-      const left = countLeft(node)
-      const canClose = entry !== undefined && loaded.canClose(entry)
       const [plus, minus] =
         left !== 0 && canClose
           ? bothCorners(layer, shown, corner)

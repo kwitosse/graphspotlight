@@ -134,6 +134,7 @@ interface Entry<N, E> {
   readonly layer: GraphLayer<N, E>
   readonly sequence: number
   readonly handle: GraphLayerHandle
+  /** Never true once it is disposed. */
   enabled: boolean
   disposed: boolean
   session: Session | null
@@ -171,8 +172,7 @@ export class CanvasLayerRuntime<N, E> {
     layer: GraphLayer<N, E>,
     options: { readonly enabled?: boolean } = {}
   ): GraphLayerHandle {
-    if (this.exportDrawing)
-      throw new Error('Layer registry cannot change during export drawing.')
+    this.assertChangeable()
     if (this.destroyed) throw new Error('Layer runtime is destroyed.')
     if (typeof layer.id !== 'string' || layer.id.trim() === '')
       throw new TypeError('Layer id must be nonempty.')
@@ -233,20 +233,14 @@ export class CanvasLayerRuntime<N, E> {
           return entry.disposed
         },
         enable: () => {
-          if (this.exportDrawing)
-            throw new Error(
-              'Layer registry cannot change during export drawing.'
-            )
+          this.assertChangeable()
           if (entry.disposed) throw new Error(`Layer ${id} is disposed.`)
           if (entry.enabled) return
           entry.enabled = true
           this.invalidate()
         },
         disable: () => {
-          if (this.exportDrawing)
-            throw new Error(
-              'Layer registry cannot change during export drawing.'
-            )
+          this.assertChangeable()
           if (!entry.enabled) return
           entry.enabled = false
           try {
@@ -256,10 +250,7 @@ export class CanvasLayerRuntime<N, E> {
           }
         },
         dispose: () => {
-          if (this.exportDrawing)
-            throw new Error(
-              'Layer registry cannot change during export drawing.'
-            )
+          this.assertChangeable()
           if (entry.disposed) return
           entry.disposed = true
           entry.enabled = false
@@ -284,13 +275,16 @@ export class CanvasLayerRuntime<N, E> {
     }
     return entry.handle
   }
+  private assertChangeable(): void {
+    if (this.exportDrawing)
+      throw new Error('Layer registry cannot change during export drawing.')
+  }
   mount(host: HTMLElement): void {
     this.host = host
   }
   unmount(): void {
     const errors: unknown[] = []
-    for (const entry of [...this.entries.values()])
-      attempt(() => this.stop(entry), errors)
+    this.entries.forEach((entry) => attempt(() => this.stop(entry), errors))
     this.restorePosition()
     this.host = null
     throwErrors(errors)
@@ -305,8 +299,8 @@ export class CanvasLayerRuntime<N, E> {
     throwErrors(errors)
   }
   hasEnabledLayers(type?: 'canvas' | 'html'): boolean {
-    for (const { enabled, disposed, layer } of this.entries.values())
-      if (enabled && !disposed && (!type || layer.type === type)) return true
+    for (const { enabled, layer } of this.entries.values())
+      if (enabled && (!type || layer.type === type)) return true
     return false
   }
 
@@ -327,10 +321,9 @@ export class CanvasLayerRuntime<N, E> {
     selected?: ReadonlySet<string>
   ): readonly GraphLayerBounds[] {
     const result: GraphLayerBounds[] = []
-    for (const { layer, enabled, disposed } of this.entries.values()) {
+    for (const { layer, enabled } of this.entries.values()) {
       if (
         !enabled ||
-        disposed ||
         layer.type !== 'canvas' ||
         !layer.bounds ||
         (selected && !selected.has(layer.id))
@@ -358,9 +351,8 @@ export class CanvasLayerRuntime<N, E> {
     const { theme } = snapshot
     const backgroundColor = theme.labelHaloColor ?? theme.backgroundColor
     const areas = (['background', 'underlay'] as const).flatMap((order) =>
-      [...this.entries.values()].flatMap(({ layer, enabled, disposed }) =>
+      [...this.entries.values()].flatMap(({ layer, enabled }) =>
         enabled &&
-        !disposed &&
         layer.type === 'canvas' &&
         layer.order === order &&
         layer.labelBackgrounds &&
@@ -416,7 +408,6 @@ export class CanvasLayerRuntime<N, E> {
       const layer = entry.layer
       if (
         !entry.enabled ||
-        entry.disposed ||
         !entry.session ||
         layer.type !== 'canvas' ||
         !selected.has(layer.id) ||
@@ -453,14 +444,13 @@ export class CanvasLayerRuntime<N, E> {
       const layer = entry.layer
       if (
         !entry.enabled ||
-        entry.disposed ||
         layer.type !== 'canvas' ||
         (exporting !== undefined && !exporting.has(layer.id)) ||
         (layer.order ?? 'overlay') !== order
       )
         continue
       if (exporting === undefined) this.ensureSession(entry, snapshot)
-      if (!entry.enabled || entry.disposed || !entry.session) continue
+      if (!entry.enabled || !entry.session) continue
       canvas.save()
       canvas.beginPath()
       try {
@@ -492,11 +482,10 @@ export class CanvasLayerRuntime<N, E> {
   }
   drawHtml(snapshot: RenderSnapshot<N, E>): void {
     for (const entry of [...this.entries.values()]) {
-      if (!entry.enabled || entry.disposed || entry.layer.type !== 'html')
-        continue
+      if (!entry.enabled || entry.layer.type !== 'html') continue
       this.ensureSession(entry, snapshot)
       const root = entry.session?.root
-      if (!entry.enabled || entry.disposed || !root) continue
+      if (!entry.enabled || !root) continue
       this.positionRoot(root, entry.layer, snapshot)
       entry.layer.update?.(root, this.context(snapshot))
     }
