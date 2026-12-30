@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { expect, test, type Locator } from '@playwright/test'
 import { stubOpenFreeMap } from '../../examples/geo-maplibre/tests/openfreemap-stub.js'
+import { resizeWindow } from './support/viewport.js'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
@@ -60,7 +61,7 @@ for (const example of manifest.examples) {
       await expect(canvas).toBeVisible()
 
       for (const width of [390, 320, 768, 1440, 390]) {
-        await page.setViewportSize({ width, height: 844 })
+        await resizeWindow(page, { width, height: 844 })
         if (width <= 390) {
           // Closed, the menu is one row. Open, it lies over the demo, so the
           // graph keeps its place and size.
@@ -354,7 +355,7 @@ test('keeps all seven topology nodes painted inside the geographic example on re
     '#overlay canvas[data-graphora-renderer="canvas-2d"]'
   )
   for (const width of [390, 320, 1440, 390]) {
-    await page.setViewportSize({ width, height: 844 })
+    await resizeWindow(page, { width, height: 844 })
     await expect
       .poll(() =>
         canvas.evaluate((element: HTMLCanvasElement) => {
