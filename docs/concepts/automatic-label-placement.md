@@ -199,8 +199,9 @@ placement, exact edge picking, rerouting after movement and refresh after zoom.
 Every label is painted with a halo in the label backplate color, or the theme
 background, so edges and outlines do not run through glyphs. The halo defaults
 to `max(4, fontSize / 2.4)` CSS pixels on node labels and `max(3, fontSize / 3)`
-on edge labels; set `labels.haloWidth` to widen it or `0`
-to turn it off. Canvas, PNG and SVG export use the same width.
+on edge labels. On an edge wider than 2 pixels it grows with the edge, up to 8
+pixels, so the line does not show between two words. Set `labels.haloWidth` to
+use one width for all labels, or `0` to turn the halo off. Canvas, PNG and SVG export use the same width.
 
 In `all` and `automatic` modes a node's default label sits below the node's
 outer stroke edge with a `max(6, fontSize * 0.75)` gap. If your application draws

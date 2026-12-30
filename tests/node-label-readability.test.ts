@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { createGraphEngine } from '@graphspotlight/engine'
 import {
   CanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
@@ -142,6 +143,38 @@ describe('node label readability', () => {
     expect(() => only(snapshot(), { haloWidth: Number.NaN })).toThrow(
       RangeError
     )
+  })
+
+  it.each([
+    [2, 11 / 3],
+    [5, 8],
+    [20, 8]
+  ])('hides an edge %i px wide between two words', (strokeWidth, expected) => {
+    const engine = createGraphEngine({
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: -150, y: 0 } },
+          { id: 'b', position: { x: 150, y: 0 } }
+        ],
+        edges: [{ id: 'e', source: 'a', target: 'b', label: 'two words' }]
+      },
+      styleRules: {
+        edges: [{ id: 'wide', appearance: { edge: { strokeWidth } } }]
+      },
+      viewport: createViewport({ width: 600, height: 400 }),
+      renderer: {
+        mount() {},
+        unmount() {},
+        resize() {},
+        render: (next) => void (latest = next),
+        pick: () => null
+      }
+    })
+    let latest!: RenderSnapshot
+    engine.render()
+    expect(only(latest).haloWidth).toBeCloseTo(expected)
+    expect(only(latest, { haloWidth: 1 }).haloWidth).toBe(1)
+    engine.destroy()
   })
 
   it('scales node label fonts with world node size, zoom-independently and clamped', () => {

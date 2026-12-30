@@ -4,12 +4,8 @@ import type { GraphLayerContext, RenderNode } from '@graphspotlight/renderer'
 import { graphScreenPoint } from '@graphspotlight/renderer/internal'
 
 import { cameraToShow } from './camera-to-show.js'
-import {
-  createCollapseControlLayer,
-  nodeCorner,
-  TARGET_PIXELS,
-  type CollapseControl
-} from './collapse-controls.js'
+import { TARGET_PIXELS, type CollapseControl } from './collapse-control.js'
+import { createCollapseControlLayer, nodeCorner } from './collapse-controls.js'
 import { sceneExtentItems, visibleNodeKeys } from './engine-camera.js'
 import { isGraphDrawing, type GraphMenuTarget } from './graph-context-menu.js'
 import type { GraphEngine } from './graph-engine.js'
@@ -702,9 +698,10 @@ function bothCorners<N, E>(
   const { x } = layer.worldToScreen(node.position)
   // On top of a large circle, they stand side by side.
   const away = Math.max(corner.x - x, TARGET_PIXELS / 2 + 1)
+  // Neither side is free for the other button, so both stay.
   return [
-    { x: x + away, y: corner.y },
-    { x: x - away, y: corner.y }
+    { x: x + away, y: corner.y, node: undefined },
+    { x: x - away, y: corner.y, node: undefined }
   ] as const
 }
 
