@@ -1065,7 +1065,21 @@ export class HierarchicalLayout<
             center: centers.get(key)!,
             size: bodySize
           })),
-          edgeSpacing
+          edgeSpacing,
+          // The nodes can have moved apart to make room for the lines.
+          groups &&
+            groupFrames(
+              groups,
+              rankedBoxes.map(({ key, box, boxSize, center }) => {
+                const { x, y } = centers.get(key)!
+                return {
+                  key,
+                  box: { x: box.x + x - center.x, y: box.y + y - center.y },
+                  boxSize
+                }
+              }),
+              details?.rooms
+            )
         )
       // Edges arrive at the top, where a renderer draws its own loops.
       if (!horizontal)
