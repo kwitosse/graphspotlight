@@ -78,6 +78,12 @@ workspace builds. See [project status](docs/project-status.md) and
   [the guide](docs/concepts/graph-data.md#load-a-very-large-graph-without-a-pause).
 - `createInitialLayout()` has the option `viewSize` for the same result in your own code.
 
+**Fixed**
+
+- Repeating `createTidyLayout` until it finds nothing better always comes to an end. In
+  rare graphs, a step removed a crossing that came back in the next one. `tidyWhenIdle`
+  stopped early in such a case, and now goes on to the better picture.
+
 **Faster**
 
 - The first picture of a graph on Canvas appears sooner, by about a fifth with 10,000
