@@ -60,6 +60,7 @@ test.describe('touch navigation', () => {
       'Nuxt',
       'SvelteKit',
       'Astro',
+      'Python and Jupyter',
       'Playground',
       'Templates',
       'Common tasks',
