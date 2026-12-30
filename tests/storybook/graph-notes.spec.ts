@@ -123,14 +123,16 @@ test('adds a note from the context menu', async ({ page }) => {
 test.describe('on a phone', () => {
   const { viewport, hasTouch, isMobile } = devices['Pixel 7']
   test.use({ viewport, hasTouch, isMobile })
-  test('closes the list when a note is chosen', async ({ page }) => {
+  test('starts closed and closes the list when a note is chosen', async ({
+    page
+  }) => {
     const errors = await open(page, 'notes')
     const { panel } = concert(page)
+    const title = panel.getByRole('button', { name: /^Notes/ })
+    await expect(title).toHaveAttribute('aria-expanded', 'false')
+    await title.tap()
     await panel.getByRole('button', { name: /generator/ }).tap()
-    await expect(panel.getByRole('button', { name: /^Notes/ })).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    )
+    await expect(title).toHaveAttribute('aria-expanded', 'false')
     expect(errors).toEqual([])
   })
 })
