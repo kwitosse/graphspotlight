@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { pictureSettled } from './support/paint.js'
+
 for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} groups, controls, minimap and tree`, async ({ page }) => {
     const errors: string[] = []
@@ -683,17 +685,14 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await page.keyboard.press('Space')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Space')
-    // The nodes and the camera still move, and that closes an open menu.
+    // The nodes and the camera still move. That closes an open menu, and Enter
+    // then reaches the graph and changes the selection.
+    await pictureSettled(graph.locator('canvas').first())
     const group = page.getByRole('menuitem', { name: 'Group 2 selected' })
     const name = graph.getByRole('textbox', { name: 'Group name' })
-    await expect(async () => {
-      // In a slow browser, the field appears after the first attempt has ended.
-      if (!(await name.isVisible())) {
-        await page.keyboard.press('Shift+F10')
-        await group.press('Enter', { timeout: 500 })
-      }
-      await expect(name).toBeFocused({ timeout: 500 })
-    }).toPass()
+    await page.keyboard.press('Shift+F10')
+    await group.press('Enter')
+    await expect(name).toBeFocused()
     await name.fill('Old')
     await name.press('Enter')
     await expect(boxes).toHaveCount(1)
