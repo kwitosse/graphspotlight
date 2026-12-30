@@ -26,6 +26,11 @@ different after the update:
   keep out of groups they do not belong to.
 - Node names of more than 48 characters continue on the next line, up to three lines.
   `maxLines: 1` keeps them on one line.
+- Plain nodes, such as circles, other shapes and icons, stop growing at twice their size
+  when people zoom in, so crowded places pull apart. Cards, nodes with a picture or a size
+  of their own and closed groups keep growing, and nothing changes up to a zoom of 2. This
+  also holds for exports with a `scale` over 2. Pass `maxSize: 0` in the node style of the
+  theme for the old behavior.
 - More than five edges between the same two nodes stay closer together.
 - The number on a closed group or branch moves to the other side of its node or gets
   smaller where it would cover a name.
@@ -53,16 +58,19 @@ different after the update:
 - **Without a build step:** `@graphspotlight/standalone` has everything for a graph in one
   file that a page loads from a CDN with one `import`. See
   [the guide](docs/getting-started/without-build.md).
-- **Room between crowded nodes:** with `maxSize` in a node style or style rule, a node
-  stops growing at that many pixels, and zooming in further pulls the nodes apart. See
+- **Room between crowded nodes:** `maxSize` in a node style or style rule sets how large a
+  node gets in pixels when people zoom in. See
   [the guide](docs/concepts/rendering-and-layouts.md).
+- **Room for cards that open:** with `makeRoom`, the other nodes now also move aside when a
+  card or a node grows, and go back when it shrinks.
 - `GraphLayoutPicker` lets people arrange a graph in another way and go back to the
   original. See [the guide](docs/guides/explore.md#let-people-choose-the-layout).
 - `GraphSavedViews` lets people save how the graph looks under a name and open it again.
   Your app stores the views as JSON. See
   [the guide](docs/guides/explore.md#saved-views).
 - `GraphMergedEdges` draws all edges in one direction between two nodes as one line that
-  gets wider with their number or amount. See
+  gets wider with their number or amount. With `bothWays`, edges in both directions become
+  one line with two arrowheads. See
   [the guide](docs/guides/explore.md#merge-parallel-edges).
 - **Context menu:** `getSelectMenuItems` selects everything with the same value, and
   `getDownloadMenuItems` saves the graph as PNG, SVG or PDF.
