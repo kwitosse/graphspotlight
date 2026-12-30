@@ -53,7 +53,7 @@
   let notes = $state<ReturnType<typeof GraphNotes>>()
   let noted = $state('2')
   $effect(() => noteCount((text) => (noted = text)))
-  let chosen = $state.raw<GraphProps['selection']>()
+  let chosenPeople = $state.raw<GraphProps['selection']>()
   let gesture = $state('None')
   let focused = $state<GraphId | null>(null)
   let expand = $state<ReturnType<typeof GraphExpand>>()
@@ -306,11 +306,11 @@
 <output aria-label="Last action">{action}</output>
 
 <h2>Results in a list, and a click that hides a team</h2>
-<GraphResultList {...leaderList((id) => (chosen = { selectedNodeIds: [id] }))} />
+<GraphResultList {...leaderList((id) => (chosenPeople = { selectedNodeIds: [id] }))} />
 <div class="graph">
-  <Graph {...clickableTeam(chosen, (next) => (chosen = next), (text) => (gesture = text))} />
+  <Graph {...clickableTeam(chosenPeople, (next) => (chosenPeople = next), (text) => (gesture = text))} />
 </div>
-<output aria-label="Chosen people">{chosen?.selectedNodeIds?.join(', ') || 'None'}</output>
+<output aria-label="Chosen people">{chosenPeople?.selectedNodeIds?.join(', ') || 'None'}</output>
 <output aria-label="Last gesture">{gesture}</output>
 
 <h2>Open the neighbors of a node</h2>
