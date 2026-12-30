@@ -91,6 +91,10 @@
     "prompt": "Click a circle to see which files a change would reach.",
     "aliases": "GitHub repository map codebase files imports import cycles circular dependencies change impact folders circle packing"
   },
+  "react-graphify-viewer": {
+    "prompt": "Click a group to open it, or open your own graph.json.",
+    "aliases": "graphify graph.json code graph knowledge graph large graph folders groups viewer"
+  },
   "react-agent-replay": {
     "prompt": "Drag the slider, then click a red step to see what failed.",
     "aliases": "AI agent replay Claude Code session transcript tool calls subagents timeline trace"

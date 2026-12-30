@@ -156,6 +156,10 @@ const recipes = {
     width: 980,
     ready: (page) => page.addStyleTag({ content: '.tools { display: none }' })
   },
+  'react-graphify-viewer': {
+    width: 700,
+    css: '.graph > :not(canvas):not(:has(canvas)) { visibility: hidden }'
+  },
   'react-agent-replay': {
     width: 980,
     ready: (page) =>
