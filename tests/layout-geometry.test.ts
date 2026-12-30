@@ -149,7 +149,7 @@ describe('layout geometry runtime', () => {
         ...geometry,
         provenance: { ...geometry.provenance, graphVersion: 99 }
       })
-    ).toThrow('does not match current graph version')
+    ).toThrow('Layout geometry is of graph version')
 
     engine.store.addNode({ id: 'b' })
     expect(engine.getLayoutGeometry()).toBeNull()

@@ -298,7 +298,7 @@ export async function executeLayout<NodeData, EdgeData>(
     runtime.engine.setLayoutGeometry(measured)
     if (owner !== runtime.positionOwnerSequence)
       throw createLayoutAbortError(
-        'Layout measurement installation was superseded reentrantly.',
+        'Layout measurement was superseded reentrantly.',
         'superseded'
       )
   }
@@ -827,11 +827,13 @@ export function staleLayoutRun<NodeData, EdgeData>(
   } finally {
     run.rejectCancellation(
       createLayoutAbortError(
-        reason === 'graph-changed'
-          ? 'Layout run was superseded by a graph change.'
-          : reason === 'view-changed'
-            ? 'Layout run was superseded by a graph view change.'
-            : 'Layout run was superseded by a layout geometry change.',
+        `Layout run was superseded by a ${
+          reason === 'graph-changed'
+            ? 'graph'
+            : reason === 'view-changed'
+              ? 'graph view'
+              : 'layout geometry'
+        } change.`,
         reason
       )
     )

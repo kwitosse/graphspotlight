@@ -29,7 +29,8 @@ let loading: Promise<void> | undefined
 
 /**
  * The shortcuts for large graphs, or undefined until they are loaded. They
- * change no result, so drawing and picking go on without them meanwhile.
+ * change no picture on the page, so drawing and picking go on without them
+ * meanwhile. Files show cards as boxes only with them.
  */
 export function largeGraphTools(): LargeGraphTools | undefined {
   if (!tools) void loadLargeGraphTools()

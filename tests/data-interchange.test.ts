@@ -39,7 +39,7 @@ describe('raw graph JSON', () => {
   it('reports JSON syntax and graph validation errors as GraphError diagnostics', () => {
     for (const json of [
       '{"nodes":',
-      JSON.stringify({ nodes: [{ id: 'a', label: 7 }] }),
+      JSON.stringify({ nodes: [{ id: 'a', label: true }] }),
       JSON.stringify({
         nodes: [{ id: 'a' }],
         edges: [{ source: 'a', target: 'a', directed: 'yes' }]
