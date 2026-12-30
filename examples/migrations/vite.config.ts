@@ -34,8 +34,8 @@ export default defineConfig({
         replacement: local('../../packages/') + '$1/dist/internal.js'
       },
       {
-        find: /^@graphspotlight\/layouts\/(\w+)$/,
-        replacement: local('../../packages/layouts/dist/') + '$1.js'
+        find: /^@graphspotlight\/(layouts|renderer)\/(\w+)$/,
+        replacement: local('../../packages/') + '$1/dist/$2.js'
       },
       ...packages.map((name) => ({
         find: `@graphspotlight/${name}`,
