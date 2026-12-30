@@ -41,6 +41,12 @@ different after the update:
 
 **Changed behavior**
 
+- `fitToView()` without options shows whole nodes with their names. Until now, it cut off
+  nodes at the border. Pass `{ padding: 0 }` to keep the old fit.
+- Panels in the same corner stand below each other in the order in which you write them.
+  The first picture and every fit keep nodes out from under them.
+- On a map, `worldPolicy` follows the map, so the graph also shows on a map that repeats
+  the world, as MapLibre does by default.
 - Twelve helpers that only our own packages used are no longer public. No guide
   mentioned them. From `renderer`: `DEFAULT_VIEWPORT_STATE` (use `createViewport()`),
   `pathAnchorCandidates`, `pickRenderLabel` (use `pickLabel` of a renderer),
@@ -170,6 +176,7 @@ Also:
 **Fixed**
 
 - The Angular types of `graphspotlight-timeline` work in apps without `skipLibCheck`.
+- A graph in a flexible column, such as `1fr`, gets narrower again with the window.
 - An edge under the pointer or in the selection is painted above the others.
 - When the Tab key reaches a button in a card outside of the view, the camera moves to
   it.
