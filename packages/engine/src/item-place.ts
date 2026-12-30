@@ -5,6 +5,7 @@ import type {
   ViewportState
 } from '@graphspotlight/renderer'
 import {
+  nodeZoom,
   resolveGraphItemAnchor,
   worldToScreen,
   edgeAnchorInView
@@ -161,13 +162,15 @@ export function createItemsPlace<NodeData, EdgeData>(
 
 /** The part in view of a node whose renderer does not report what it drew. */
 function visibleBox(
-  { position, size, needsLayout }: RenderNode,
+  node: RenderNode,
   viewport: ViewportState
 ): GraphItemBounds | null {
+  const { position, size, needsLayout } = node
   if (needsLayout) return null
   const { x, y } = worldToScreen(viewport, position)
-  const width = (size.width / 2) * viewport.zoom
-  const height = (size.height / 2) * viewport.zoom
+  const zoom = nodeZoom(node, viewport.zoom)
+  const width = (size.width / 2) * zoom
+  const height = (size.height / 2) * zoom
   const left = Math.max(0, x - width)
   const top = Math.max(0, y - height)
   const right = Math.min(viewport.width, x + width)

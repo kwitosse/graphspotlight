@@ -124,6 +124,7 @@ const fields = {
     'haloWidth',
     'radius',
     'minSize',
+    'maxSize',
     'opacity',
     'visible',
     'icon',
@@ -185,6 +186,7 @@ const CHOICES: Readonly<Record<string, readonly string[] | undefined>> = {
 const NUMBERS = [
   'radius',
   'minSize',
+  'maxSize',
   'strokeWidth',
   'haloWidth',
   'cornerRadius',

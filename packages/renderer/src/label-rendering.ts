@@ -42,6 +42,7 @@ import {
   type LabelTextMetrics
 } from './label-layout.js'
 import {
+  drawnNode,
   nodeContains,
   nodeExtent,
   nodeOutlineWidth,
@@ -77,6 +78,7 @@ import {
   LABEL_FIELDS,
   LabelCollisions,
   LabelView,
+  fieldZoom,
   SIZE_FIELD
 } from './label-scan.js'
 import { recordChanges } from './record-changes.js'
@@ -323,7 +325,9 @@ function nodeLabelSizer(
     if (label.ownerType !== 'node') return label
     const node = nodeOwner(label.ownerKey)
     if (node === undefined) return label
-    const extent = nodeExtent(node)
+    const extent = nodeExtent(
+      options.basis === 'screen' ? drawnNode(node, zoom) : node
+    )
     const scale = Math.min(
       options.max,
       Math.max(
@@ -455,7 +459,8 @@ function fitInsideNode(
   backgroundColor: string
 ): RenderLabel {
   const { style } = label
-  const extent = nodeExtent(node)
+  const drawn = drawnNode(node, zoom)
+  const extent = nodeExtent(drawn)
   const key = [
     zoom,
     extent.x,
@@ -477,7 +482,7 @@ function fitInsideNode(
   const width =
     lines < 1
       ? 0
-      : 2 * bodyHalfWidth(node, (lines * lineHeight) / 2 / zoom) * zoom -
+      : 2 * bodyHalfWidth(drawn, (lines * lineHeight) / 2 / zoom) * zoom -
         2 * INSIDE_PADDING
   const fits = width >= style.fontSize * 2
   const result: RenderLabel = Object.freeze({
@@ -1407,7 +1412,7 @@ export function resolveRenderLabelLayouts<NodeData, EdgeData>(
     const from = at * LABEL_FIELDS
     const known = index?.values
     if (known?.[from + 2])
-      return known[from + SIZE_FIELD] * Math.max(zoom, known[from + 7])
+      return known[from + SIZE_FIELD] * fieldZoom(known, from, zoom)
     const label = source[at]
     const owner =
       label.ownerType === 'node' ? nodeOwner(label.ownerKey) : undefined

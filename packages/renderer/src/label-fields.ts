@@ -72,6 +72,7 @@ export function readLabelFields(
       ? Infinity
       : 2 * Math.min(x, y)
   values[at + SIZE_FIELD] = nodeLabelSize(owner)
+  values[at + 10] = nodeZoom(owner, Infinity)
   return true
 }
 

@@ -237,7 +237,7 @@ in vec4 aBody;
 in vec2 aShape;
 in vec4 aFill;
 in vec4 aStroke;
-in float aMinSize;
+in vec2 aSizes;
 uniform vec2 uSize;
 uniform vec2 uOffset;
 uniform float uScale;
@@ -277,11 +277,13 @@ void main() {
   float reach = shape > ${NODE_SHAPE_CODES.triangle}.0 - 0.5 ? 2.0 : 0.5;
   longest *= uScale;
   // Highlighted nodes have a glow and stay easy to see in a crowd.
-  float least = aMinSize > 0.0 ? aMinSize * uCrowd : -aMinSize;
-  float grow =
-    max(1.0, 0.5 * least / max(1e-6, max(longest.x, longest.y)));
+  float least = aSizes.x > 0.0 ? aSizes.x * uCrowd : -aSizes.x;
+  float bodyHalf = max(1e-6, max(longest.x, longest.y));
+  float grow = max(1.0, 0.5 * least / bodyHalf);
+  if (aSizes.y > 0.0)
+    grow = min(grow, 0.5 * aSizes.y / bodyHalf);
   vec2 body = aBody.zw * uScale * grow;
-  if (aMinSize > 0.0)
+  if (aSizes.x > 0.0)
     stroke *= min(1.0, 2.0 * min(body.x, body.y) / ${FULL_OUTLINE_SIZE}.0);
   float pad = stroke * reach + 1.5 / uRatio;
   vec2 extent = body + vec2(pad);
@@ -393,10 +395,10 @@ float body(vec2 p, vec2 b) {
 }
 void main() {
   float d = body(vLocal, vHalf);
-  float half_stroke = vStroke * 0.5;
+  float bodyHalfstroke = vStroke * 0.5;
   float fillCoverage = clamp(0.5 - d * uRatio, 0.0, 1.0);
   float strokeCoverage = vStroke > 0.0
-    ? clamp(0.5 - (abs(d) - half_stroke) * uRatio, 0.0, 1.0)
+    ? clamp(0.5 - (abs(d) - bodyHalfstroke) * uRatio, 0.0, 1.0)
     : 0.0;
   vec4 fill = vec4(vFill.rgb * vFill.a, vFill.a);
 #ifdef PICTURES
@@ -450,7 +452,7 @@ const linkNodes = (gl: WebGL2RenderingContext, pictures: boolean) =>
       'uAtlas',
       'uTable'
     ],
-    ['aCorner', 'aBody', 'aShape', 'aFill', 'aStroke', 'aMinSize']
+    ['aCorner', 'aBody', 'aShape', 'aFill', 'aStroke', 'aSizes']
   )
 
 /** GPU resources for one context; recreated after context restoration. */
@@ -514,7 +516,7 @@ export class WebGLSceneProgram {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuffer)
     attribute(gl, this.nodeProgram.attributes.aCorner, 2, 8, 0)
     this.pointNodes(0)
-    for (const name of ['aBody', 'aShape', 'aFill', 'aStroke', 'aMinSize']) {
+    for (const name of ['aBody', 'aShape', 'aFill', 'aStroke', 'aSizes']) {
       const location = this.nodeProgram.attributes[name]
       if (location >= 0) gl.vertexAttribDivisor(location, 1)
     }
@@ -588,7 +590,7 @@ export class WebGLSceneProgram {
       ['aShape', 2, 16],
       ['aFill', 4, 24],
       ['aStroke', 4, 40],
-      ['aMinSize', 1, 56]
+      ['aSizes', 2, 56]
     ] as const)
       attribute(
         gl,

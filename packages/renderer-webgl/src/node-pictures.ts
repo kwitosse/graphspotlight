@@ -11,6 +11,7 @@ import {
   CanvasDecorations,
   DEFAULT_MIN_NODE_SIZE,
   decorateNode,
+  drawingView,
   edgeDrawerOf,
   edgePatternOf,
   hasNodeDecorations,
@@ -27,6 +28,7 @@ import type { ColorResolver, RgbaColor } from './color.js'
 import { required } from './gl-program.js'
 import {
   hasDash,
+  maxSizeOf,
   NODE_INSTANCE_FLOATS,
   NODE_SHAPE_CODES,
   PART_CODE,
@@ -55,6 +57,8 @@ const MAX_SINGLE = 32
 const SHARPNESS = 2
 /** A zoom at which nothing is too small to be drawn. */
 const MEASURE_ZOOM = 1_000
+/** Half the size of a node that never gets too small to show its drawing. */
+const ENDLESS = 1e6
 /** Room around a glyph for its smoothed border. */
 const ICON_MARGIN = 1.06
 const TEXT_HEIGHT = 1.6
@@ -111,6 +115,8 @@ interface Picture {
   height: number
   /** Smallest longer side on screen in CSS pixels, for nodes with a minimum. */
   least: number
+  /** Largest longer side on screen in CSS pixels, for nodes with a maximum. */
+  most: number
   /** The last scene that needs it. */
   scene: number
   /** Longer side of the painted picture in pixels, or 0 if there is none. */
@@ -436,6 +442,7 @@ export class NodePictures implements ScenePictures {
       height / longer
     )
     picture.least = longer
+    picture.most = Infinity
     return {
       picture: picture.id,
       width: height,
@@ -460,6 +467,10 @@ export class NodePictures implements ScenePictures {
       (node.boundary !== 'rectangle' || custom.measuredBody === 'replace')
     // The drawing of an app has the size it says at every zoom.
     const minSize = replacesBody ? 0 : (style.minSize ?? DEFAULT_MIN_NODE_SIZE)
+    const maxSize = maxSizeOf(node, minSize)
+    /** The longest that a side of the drawn node gets. */
+    const mostOf = (longer: number) =>
+      maxSize > 0 ? (longer / largest / 2) * maxSize : Infinity
     const opacity = Math.min(1, style.opacity)
     const url = custom ? null : nodeImageUrl(style)
     const floats: number[] = []
@@ -476,7 +487,7 @@ export class NodePictures implements ScenePictures {
     ) =>
       floats.push(
         ...[0, 0, width / 2, height / 2, code + PART_CODE, minPixels],
-        ...[r, g, b, a * opacity, x, y, largest, 0, minSize]
+        ...[r, g, b, a * opacity, x, y, largest, 0, minSize, maxSize]
       )
     const picture = (
       content: PictureContent,
@@ -498,6 +509,7 @@ export class NodePictures implements ScenePictures {
         ...shape
       )
       found.least = Math.max(found.least, (longer / largest / 2) * minSize)
+      found.most = Math.max(found.most, mostOf(longer))
       pictures.push(found)
       return found.id * PICTURE_CODE
     }
@@ -560,13 +572,17 @@ export class NodePictures implements ScenePictures {
       pictures.push(found.picture)
       if (!found.shared) own = found.picture
       const { minX, minY, maxX, maxY } = found.bounds
+      const most = mostOf(Math.max(maxX - minX, maxY - minY))
+      found.picture.most = found.shared
+        ? Math.max(found.picture.most, most)
+        : most
       // No smallest size, and it stays however small the node is.
       floats.push(
         ...[0, 0, (maxX - minX) / 2, (maxY - minY) / 2],
         ...[square + PART_CODE + found.picture.id * PICTURE_CODE, 0],
-        ...[...OPAQUE, (minX + maxX) / 2, (minY + maxY) / 2, 1e6],
+        ...[...OPAQUE, (minX + maxX) / 2, (minY + maxY) / 2, ENDLESS],
         // The shader ignores the revision. It tells an old drawing from a new.
-        ...[found.picture.revision, 0]
+        ...[found.picture.revision, 0, (maxSize / largest) * ENDLESS]
       )
     }
     let bodyPicture = 0
@@ -685,6 +701,7 @@ export class NodePictures implements ScenePictures {
         width,
         height,
         least: 0,
+        most: 0,
         scene: 0,
         painted: 0,
         revision: 0,
@@ -717,8 +734,8 @@ export class NodePictures implements ScenePictures {
   }
 
   /** The longer side on screen in device pixels. */
-  private lengthOf({ size, least }: Picture): number {
-    return Math.max(size * this.zoom, least) * this.ratio
+  private lengthOf({ size, least, most }: Picture): number {
+    return Math.min(Math.max(size * this.zoom, least), most) * this.ratio
   }
 
   private sizeFor(picture: Picture, sharpness: number): number {
@@ -866,6 +883,7 @@ export class NodePictures implements ScenePictures {
     context.translate(x, y)
     if (content.kind === 'visual') {
       const { node, visual, bounds } = content
+      const view = drawingView(snapshot, node)
       const { minX, minY, maxX, maxY } = bounds
       const scale = picture.painted / Math.max(maxX - minX, maxY - minY)
       context.scale(scale, scale)
@@ -873,11 +891,16 @@ export class NodePictures implements ScenePictures {
       context.globalAlpha = node.style.opacity
       context.fillStyle = node.style.fill
       context.strokeStyle = node.style.stroke
-      context.lineWidth = node.style.strokeWidth / this.zoom
+      context.lineWidth = node.style.strokeWidth / view.viewport.zoom
       context.beginPath()
       visual.draw(
         context,
-        { node, snapshot, bounds, invalidate: this.invalidateVisuals },
+        {
+          node,
+          snapshot: view,
+          bounds,
+          invalidate: this.invalidateVisuals
+        },
         { timeMs: 0 }
       )
       return

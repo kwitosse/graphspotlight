@@ -2304,6 +2304,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/crowded-nodes.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'overview-names--crowded-nodes',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Zoom into a crowd of nodes',
+    description:
+      'Set a largest node size, so that zooming in pulls crowded nodes apart.',
+    search:
+      'maxSize largest maximum node size zoom in overlap crowded dense scatter fixed size pixels constant screen',
+    test: 'crowded-nodes.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/cluster-names.ts',
   verifyTypeEvidence: true,
   story: claim({

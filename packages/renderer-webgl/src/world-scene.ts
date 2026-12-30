@@ -20,7 +20,9 @@ import {
   addEdgesOf,
   createEdgeShaper,
   edgeEndPlaces,
+  drawnNode,
   isZoomDependentEdge,
+  largestSizeZoom,
   markerTriangles,
   nodeBodyExtent,
   paintedNodeShape,
@@ -318,6 +320,10 @@ export class WorldScene {
   /** First instance of each edge, and the end of the last one. */
   private edgeStarts: Uint32Array
   private zoomPlaces: readonly number[] = []
+  /** The same and all edges at nodes with a largest size. */
+  private heldPlaces: readonly number[] = []
+  /** From this zoom on, the largest size holds back at least one node. */
+  private heldFrom = Infinity
   private zoom: number
   // Places whose instances differ from the base records.
   private dirtyNodes: ReadonlySet<number> = NO_PLACES
@@ -384,10 +390,13 @@ export class WorldScene {
       this.arrows,
       colors,
       this.origin,
-      pictures
+      pictures,
+      this.zoom
     )
     const starts = (this.edgeStarts = new Uint32Array(edges.base.length + 1))
     const zoomPlaces: number[] = []
+    const heldPlaces: number[] = []
+    const heldFrom = heldFromOf(edges, nodes)
     const movingPlaces: number[] = []
     for (let place = 0; place < edges.base.length; place++) {
       const edge = edges.changed.get(place) ?? edges.base[place]
@@ -396,6 +405,7 @@ export class WorldScene {
         writeLine(writer, edge, place)
       ) {
         starts[place + 1] = writer.count
+        if (heldFrom && heldFrom[place] < Infinity) heldPlaces.push(place)
         continue
       }
       const shape = shapeAt(place)
@@ -410,11 +420,18 @@ export class WorldScene {
       else if (drawing?.animated)
         writer.pushEmpty(spareFor(writer.count - starts[place]))
       starts[place + 1] = writer.count
-      if (drawing || isZoomDependent(edge, shape.kind, this.minWorldStroke))
-        zoomPlaces.push(place)
+      const dependent =
+        !!drawing || isZoomDependent(edge, shape.kind, this.minWorldStroke)
+      if (dependent) zoomPlaces.push(place)
+      if (dependent || (heldFrom && heldFrom[place] < Infinity))
+        heldPlaces.push(place)
     }
     writer.trim()
     this.zoomPlaces = zoomPlaces
+    this.heldPlaces = heldPlaces
+    if (heldFrom)
+      for (const zoom of heldFrom)
+        if (zoom < this.heldFrom) this.heldFrom = zoom
     this.movingPlaces = movingPlaces
     this.time = pictures?.time ?? 0
     this.edgeRuns = paintRuns(starts, [], writer.count)
@@ -514,12 +531,16 @@ export class WorldScene {
     const changed =
       this.currentNodes !== snapshot.nodes ||
       this.currentEdges !== snapshot.edges
+    const dependent =
+      Math.max(this.zoom, snapshot.viewport.zoom) > this.heldFrom
+        ? this.heldPlaces
+        : this.zoomPlaces
     if (reshape) this.zoom = snapshot.viewport.zoom
     this.pictures?.show(snapshot)
     const time = this.pictures?.time ?? 0
     const later = this.time !== time
     this.time = time
-    const reshaped = reshape && zoomed && this.zoomPlaces.length > 0
+    const reshaped = reshape && zoomed && dependent.length > 0
     const moved = later && this.movingPlaces.length > 0
     if (
       !changed &&
@@ -536,7 +557,7 @@ export class WorldScene {
     const nodes = changed ? this.updateNodes(snapshot, changes) : []
     if (nodes === null) return null
     const rewritten = reshaped
-      ? this.reshapeEdges(snapshot, this.zoomPlaces)
+      ? this.reshapeEdges(snapshot, dependent, true)
       : moved
         ? this.reshapeEdges(snapshot, this.movingInView(snapshot))
         : []
@@ -645,7 +666,7 @@ export class WorldScene {
         reshaped.push(place)
     addEdgesOf(reshaped, edgeEndPlaces(edges, nodes), nodes.base.length, dirty)
     const { writer, scratch, edgeStarts } = this
-    const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
+    const { edgeAt, endsAt, shapeAt } = createEdgeShaper(snapshot)
     const hidden = new Set(raised)
     const tail = edgeStarts[edgeStarts.length - 1]
     const written: InstanceRange[] = []
@@ -659,7 +680,9 @@ export class WorldScene {
       const drawing = this.pictures?.drawingOf(edge)
       moving ||= drawing?.animated === true
       zoomDependent ||=
-        !!drawing || isZoomDependent(edge, shape.kind, this.minWorldStroke)
+        !!drawing ||
+        isZoomDependent(edge, shape.kind, this.minWorldStroke) ||
+        endsAt(place).some((node) => largestSizeZoom(node) < Infinity)
       scratch.count = 0
       this.writeEdge(scratch, edge, shape, snapshot.viewport)
       return true
@@ -721,12 +744,12 @@ export class WorldScene {
    */
   private reshapeEdges(
     snapshot: RenderSnapshot,
-    reshaped: readonly number[]
+    reshaped: readonly number[],
+    zoomed = false
   ): InstanceRange[] | null {
     const { edgeAt, shapeAt } = createEdgeShaper(snapshot)
     // With many of them, a second attempt would cost more than it saves.
-    const few =
-      reshaped !== this.zoomPlaces || reshaped.length < this.edgeBase.length / 8
+    const few = !zoomed || reshaped.length < this.edgeBase.length / 8
     if (few) {
       const { writer, scratch, edgeStarts } = this
       const written: InstanceRange[] = []
@@ -965,6 +988,28 @@ export function mergeRanges(ranges: InstanceRange[]): InstanceRange[] {
 }
 
 /**
+ * For each edge the zoom from which on the largest size holds back one of its
+ * nodes, or null if no node has one.
+ */
+function heldFromOf(
+  edges: RecordChanges<RenderEdge>,
+  nodes: RecordChanges<RenderNode>
+): Float64Array | null {
+  const { base, changed } = nodes
+  const zooms = Float64Array.from(base, (node, place) =>
+    largestSizeZoom(changed.get(place) ?? node)
+  )
+  if (zooms.every((zoom) => zoom === Infinity)) return null
+  const ends = edgeEndPlaces(edges, nodes)
+  return Float64Array.from(edges.base, (_, place) =>
+    Math.min(
+      zooms[ends[place * 2]] ?? Infinity,
+      zooms[ends[place * 2 + 1]] ?? Infinity
+    )
+  )
+}
+
+/**
  * Writes a straight line between two round nodes, by far the most common edge,
  * without its shape on screen. That takes half of the time for a new scene.
  * Returns false for all others. The result is the same as from
@@ -976,14 +1021,15 @@ function createLineWriter(
   arrows: boolean,
   colors: ColorResolver,
   origin: WorldPoint,
-  pictures: ScenePictures | null
+  pictures: ScenePictures | null,
+  zoom: number
 ): (out: InstanceWriter, edge: RenderEdge, place: number) => boolean {
   if (pictures || changed.size > 0 || base.length < MIN_LINE_NODES)
     return () => false
   const radii = Float64Array.from(base, (node) => {
     const shape = paintedNodeShape(node)
     return shape === undefined || shape === 'circle'
-      ? nodeBodyExtent(node).x
+      ? nodeBodyExtent(drawnNode(node, zoom)).x
       : NaN
   })
   const kind = EDGE_KIND.capStart | EDGE_KIND.capEnd

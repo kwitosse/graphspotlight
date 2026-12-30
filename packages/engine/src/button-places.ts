@@ -1,5 +1,5 @@
 import type { GraphLayerContext } from '@graphspotlight/renderer'
-import { nodeBodyExtent } from '@graphspotlight/renderer/internal'
+import { nodeBodyExtent, nodeZoom } from '@graphspotlight/renderer/internal'
 import { TARGET_PIXELS, type CollapseControl } from './collapse-control.js'
 
 interface Box {
@@ -80,7 +80,7 @@ function nameBoxes<N, E>(layer: GraphLayerContext<N, E>): Box[] {
     const { fontSize, priority = 0 } = label.style
     const extent = nodeBodyExtent(node)
     const half = (label.text.length * fontSize) / 4 + 3
-    const top = y + extent.y * viewport.zoom + fontSize * 0.75
+    const top = y + extent.y * nodeZoom(node, viewport.zoom) + fontSize * 0.75
     names.push({
       key: node.key,
       priority,

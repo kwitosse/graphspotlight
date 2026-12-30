@@ -1,8 +1,11 @@
 import {
   boundaryDistance,
+  drawnNode,
+  largestNodeSize,
   nodeBoundary,
   nodeContains,
   nodeExtent,
+  nodeZoom,
   paintedNodeShape
 } from './node-shapes.js'
 import type { RenderEdge, RenderNode, RenderSnapshot } from './contract.js'
@@ -339,6 +342,10 @@ export function createEdgeShaper<NodeData, EdgeData>(
   const nodeAt = (place: number): RenderNode<NodeData> | undefined =>
     nodes.changed.get(place) ?? nodes.base[place]
   const { zoom, center, width, height } = snapshot.viewport
+  const drawnAt = (place: number) => {
+    const node = nodeAt(place)
+    return node && drawnNode(node, zoom)
+  }
   const middleX = width / 2,
     middleY = height / 2
   return {
@@ -368,8 +375,8 @@ export function createEdgeShaper<NodeData, EdgeData>(
       const length = Math.hypot(dx, dy)
       // `shapeAt` reports points that are no numbers.
       if (!Number.isFinite(length)) return false
-      const from = nodeAt(ends[place * 2]),
-        to = nodeAt(ends[place * 2 + 1])
+      const from = drawnAt(ends[place * 2]),
+        to = drawnAt(ends[place * 2 + 1])
       const at = place * 4
       if (length > 0) {
         const ux = dx / length,
@@ -391,12 +398,19 @@ export function createEdgeShaper<NodeData, EdgeData>(
     endsAt: (place) => [nodeAt(ends[place * 2]), nodeAt(ends[place * 2 + 1])],
     shapeAt: (place) => {
       const { index, count, centerable } = fans?.at(place) ?? ALONE
+      const source = nodeAt(ends[place * 2]),
+        target = nodeAt(ends[place * 2 + 1])
+      const from = source && drawnNode(source, zoom),
+        to = target && drawnNode(target, zoom)
+      const edge = edgeAt(place)
       return edgePath(
         snapshot,
         project,
-        edgeAt(place),
-        nodeAt(ends[place * 2]),
-        nodeAt(ends[place * 2 + 1]),
+        from === source && to === target
+          ? edge
+          : followBodies(edge, [source, from], [target, to]),
+        from,
+        to,
         index,
         count,
         symmetric && centerable
@@ -426,10 +440,52 @@ export function resolveEdgeGeometries<NodeData, EdgeData>(
   return result
 }
 
+/** A node, and how it is drawn. */
+type DrawnEnd = readonly [RenderNode | undefined, RenderNode | undefined]
+
+/**
+ * Moves the places where an edge leaves its nodes along with bodies that are
+ * drawn smaller. Otherwise it would start beside them.
+ */
+function followBodies<EdgeData>(
+  edge: RenderEdge<EdgeData>,
+  source: DrawnEnd,
+  target: DrawnEnd
+): RenderEdge<EdgeData> {
+  const follow = (point: WorldPoint, [node, drawn]: DrawnEnd): WorldPoint => {
+    if (!node || !drawn || node === drawn) return point
+    const x = point.x - node.position.x,
+      y = point.y - node.position.y
+    // Rounding must not leave out a point on the border.
+    if (!nodeContains(node, { x: x * 0.999, y: y * 0.999 })) return point
+    const share = nodeExtent(drawn).x / nodeExtent(node).x
+    return { x: node.position.x + x * share, y: node.position.y + y * share }
+  }
+  const { sourceAnchor, targetAnchor, route } = edge
+  return {
+    ...edge,
+    ...(sourceAnchor && { sourceAnchor: follow(sourceAnchor, source) }),
+    ...(targetAnchor && { targetAnchor: follow(targetAnchor, target) }),
+    ...(route && {
+      route: route.map((point) => {
+        const moved = follow(point, source)
+        return moved === point ? follow(point, target) : moved
+      })
+    })
+  }
+}
+
+/** The lowest zoom at which the largest size holds back a node, or endless. */
+export function largestSizeZoom(node: RenderNode | undefined): number {
+  return node && largestNodeSize(node) < Infinity
+    ? nodeZoom(node, Infinity)
+    : Infinity
+}
+
 /**
  * Whether zooming changes the shape itself. Straight lines and routes keep
  * theirs, because node bodies scale too. Curves, loops and anchor stubs have
- * sizes in CSS pixels.
+ * sizes in CSS pixels. For nodes with a largest size, see `largestSizeZoom`.
  *
  * @hidden
  */

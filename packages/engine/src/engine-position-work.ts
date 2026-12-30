@@ -45,6 +45,7 @@ import {
   setViewport as updateViewport,
   mergeInteractionRenderState,
   worldToScreen,
+  nodeZoom,
   resolveGraphRegionLimits
 } from '@graphspotlight/renderer/internal'
 import { cancelActiveLayoutRuns, cancelLayoutRun } from './engine-layout.js'
@@ -634,14 +635,15 @@ export function captureRegionSelection<NodeData, EdgeData>(
       omit('unprojectable-node')
       continue
     }
+    const zoom = nodeZoom(node, viewport.zoom)
     const bounds = options.includeNodeBounds
       ? (regionBounds?.get(node.key) ??
         visualBounds?.get(node.key) ??
         Object.freeze({
-          minX: point.x - (node.size.width * viewport.zoom) / 2,
-          maxX: point.x + (node.size.width * viewport.zoom) / 2,
-          minY: point.y - (node.size.height * viewport.zoom) / 2,
-          maxY: point.y + (node.size.height * viewport.zoom) / 2
+          minX: point.x - (node.size.width * zoom) / 2,
+          maxX: point.x + (node.size.width * zoom) / 2,
+          minY: point.y - (node.size.height * zoom) / 2,
+          maxY: point.y + (node.size.height * zoom) / 2
         }))
       : undefined
     if (

@@ -2245,6 +2245,7 @@ interface ResolvedNodeStyle {
     readonly visible: boolean;
     readonly haloWidth?: number;
     readonly minSize?: number;
+    readonly maxSize?: number;
     readonly icon?: string;
     readonly iconColor?: string;
     readonly image?: string;

@@ -38,7 +38,7 @@ import {
   type ScreenPoint,
   type WorldPoint
 } from '@graphspotlight/renderer'
-import { focusFromPointer } from '@graphspotlight/renderer/internal'
+import { drawnNode, focusFromPointer } from '@graphspotlight/renderer/internal'
 import type { EdgeEditingLayerRegistrar } from './controller.js'
 import { isEditingTarget, isMacContextPress } from './dom-events.js'
 import {
@@ -193,6 +193,8 @@ interface ToolGesture {
   /** Set until a press on an add handle or a segment moves. */
   pendingBend?: ScreenPoint
   readonly segment?: MovingSegment
+  /** How large the node is drawn, as a part of its size at this zoom. */
+  readonly share: number
 }
 
 interface MovingSegment extends SquareEdge {
@@ -267,6 +269,8 @@ export function createDiagramTools<N = unknown, E = unknown>(
   let handles: readonly DiagramToolHandle[] = []
   let gesture: ToolGesture | null = null
   let squareEdges = new Map<GraphId, SquareEdge>()
+  /** Nodes that their largest size holds back, see `ToolGesture.share`. */
+  const drawnShares = new Map<GraphId, number>()
   let lastPointerType = ''
   if (
     options.rectangles !== undefined &&
@@ -393,7 +397,9 @@ export function createDiagramTools<N = unknown, E = unknown>(
             }
           continue
         }
-        const extent = nodeHalfExtent(node)
+        const drawn = drawnNode(node, zoom)
+        const extent = nodeHalfExtent(drawn)
+        drawnShares.set(node.id, drawn.radius / node.radius)
         const center = layer.worldToScreen(node.position)
         next.push({
           kind: 'resize',
@@ -709,6 +715,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
       id: handle.id,
       index,
       transaction,
+      share: drawnShares.get(handle.id) ?? 1,
       // A click or double click must not change the edge.
       ...(kind === 'bend-add' || square ? { pendingBend: at } : {}),
       ...(square && {
@@ -837,7 +844,7 @@ export function createDiagramTools<N = unknown, E = unknown>(
       const center = worldToScreen(viewport, node.position)
       const raw =
         Math.max(Math.abs(at.x - center.x), Math.abs(at.y - center.y)) /
-        viewport.zoom
+        (viewport.zoom * current.share)
       writeRadius(
         current.id,
         Math.min(maxRadius, Math.max(minRadius, snap(raw)))
