@@ -946,6 +946,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'saved-views.tsx',
+    'saved-views',
+    'Save views and open them again',
+    'Give a view a name and come back to its groups, filters, places and camera with one press.',
+    'GraphSavedViews React saved named views scenes bookmarks snapshots perspectives store restore share link localStorage camera filter groups positions'
+  ],
+  [
+    'engine-saved-views.ts',
+    'saved-views-without-react',
+    'Saved views without React',
+    'Attach the list of views to an engine, and publish views that visitors can only open.',
+    'attachGraphSavedViews vanilla JavaScript without framework saved named views scenes bookmarks tour read only'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'saved-views.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'graph-notes.tsx',
     'notes',
     'Keep track of many notes',

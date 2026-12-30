@@ -41,6 +41,7 @@ import {
   GraphMinimap,
   GraphNeighborhood,
   GraphNotes,
+  GraphSavedViews,
   GraphPanel,
   GraphChanges,
   GraphPathFinder,
@@ -106,6 +107,8 @@ import {
   type GraphResultListRow,
   type GraphResultListState,
   type GraphNotesExports,
+  type GraphSavedViewsExports,
+  type GraphSavedViewsProps,
   type GraphNotesProps,
   type GraphAnalysisProps,
   type GraphPatternFinderExports,
@@ -145,6 +148,7 @@ export const parts = {
   GraphMinimap,
   GraphNeighborhood,
   GraphNotes,
+  GraphSavedViews,
   GraphPanel,
   GraphEdgeContent,
   GraphEdgeLine,
@@ -1198,6 +1202,39 @@ export const teamNotes: GraphNotesProps = {
   formatTime: (time) => String(new Date(time).getUTCFullYear()),
   labels: { title: 'Team notes' }
 }
+export const viewedGraph: GraphProps = {
+  graph: services,
+  ariaLabel: 'Services with views'
+}
+export const teamViews = (report: Report): GraphSavedViewsProps => ({
+  position: 'top-left',
+  defaultOpen: true,
+  labels: { title: 'Team views' },
+  onviewsChange: (views) => report(views.map(({ name }) => name).join(', '))
+})
+export const saveMorning = (views: GraphSavedViewsExports) =>
+  views.save('Morning')
+export const openFirst = (views: GraphSavedViewsExports) => {
+  const [first] = views.getViews()
+  if (first) views.open(first.id)
+}
+/** Without the places, a view is smaller. */
+export const keepSmall = (views: GraphSavedViewsExports) =>
+  views.setViews(
+    views
+      .getViews()
+      .slice(0, 1)
+      .map((saved) => ({ ...saved, view: { ...saved.view, nodes: [] } }))
+  )
+/** Views to open, next to another graph. */
+export const sideViews = (
+  engine: GraphEngine | null
+): GraphSavedViewsProps => ({
+  engine,
+  position: 'static',
+  readOnly: true,
+  labels: { title: 'No views' }
+})
 const createdOnce = createGraphAnnotations()
 /** Notes to read, next to another graph. */
 export const sideNotes = (engine: GraphEngine | null): GraphNotesProps => ({

@@ -23,6 +23,7 @@ import {
   GraphAnalysisComponent,
   GraphNotesComponent,
   GraphResultListComponent,
+  GraphSavedViewsComponent,
   GraphComponent,
   GraphContextMenuComponent,
   type GraphContextMenuContext,
@@ -758,6 +759,23 @@ class Example {
     pinned.setInput('formatTime', String)
     pinned.setInput('labels', { title: 'Service notes' })
 
+    const stops = outlet.createComponent(GraphSavedViewsComponent)
+    stops.setInput('engine', engine)
+    stops.setInput('position', 'bottom-left')
+    stops.setInput('defaultViews', [])
+    stops.setInput('defaultViewId', undefined)
+    stops.setInput('defaultOpen', false)
+    stops.setInput('readOnly', true)
+    stops.setInput('positions', false)
+    stops.setInput('labels', { title: 'Service views' })
+    const { instance: tour } = stops
+    let views = ''
+    tour.viewsChange.subscribe((all) => {
+      views = all.map(({ name, view }) => `${name} ${typeof view}`).join()
+    })
+    tour.save('First')
+    tour.setViews([...tour.getViews()])
+
     const { instance: noted } = pinned
     const { instance: asked } = analysis
     const { instance: shape } = patterns
@@ -898,6 +916,7 @@ class Example {
           asked.engine() === engine &&
           shape.engine() === engine &&
           noted.engine() === engine &&
+          tour.engine() === engine &&
           dates.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
@@ -1001,6 +1020,12 @@ class Example {
           noted.openGroups() &&
           noted.formatTime()?.(5) === '5' &&
           `${noted.labels()?.title} at ${noted.position()}, ${noted.notes().capture().annotations.length} of ${noted.types()?.length} type by ${noted.author()}, ${noted.defaultState()} and ${noted.defaultSort()} first`,
+        tour.readOnly() &&
+          !tour.positions() &&
+          !tour.defaultOpen() &&
+          !tour.defaultViewId() &&
+          !tour.open('unknown') &&
+          `${tour.labels()?.title} at ${tour.position()}, ${tour.defaultViews()?.length} at first, ${views || 'none'} now`,
         dates.edgeTime() &&
           dates.groupBy() &&
           dates.defaultPinned()?.length === 0 &&
@@ -1070,6 +1095,7 @@ class Example {
       () => new GraphPatternFinderComponent(),
       () => new GraphNotesComponent(),
       () => new GraphResultListComponent(),
+      () => new GraphSavedViewsComponent(),
       () => new GraphEventTimelineComponent(),
       () => new GraphNodeDirective(),
       () => new GraphEdgeDirective(),
@@ -1144,6 +1170,8 @@ class Example {
       'ɵfac' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵfac,
       'ɵcmp' in GraphResultListComponent && GraphResultListComponent.ɵcmp,
       'ɵfac' in GraphResultListComponent && GraphResultListComponent.ɵfac,
+      'ɵcmp' in GraphSavedViewsComponent && GraphSavedViewsComponent.ɵcmp,
+      'ɵfac' in GraphSavedViewsComponent && GraphSavedViewsComponent.ɵfac,
       'ɵcmp' in GraphNotesComponent && GraphNotesComponent.ɵcmp,
       'ɵfac' in GraphNotesComponent && GraphNotesComponent.ɵfac,
       'ɵcmp' in GraphEventTimelineComponent && GraphEventTimelineComponent.ɵcmp,

@@ -354,6 +354,9 @@ script:
   and a template ref gives `open()` and `close()`.
 - `<GraphHistory />` goes back and forward through what a person did. A template ref
   gives `back()`, `forward()`, `goTo()`, `clear()`, `getState()` and `setState()`.
+- `<GraphSavedViews />` saves how the graph looks under a name and opens it again.
+  `@views-change` reports the views, so that you can store them. A template ref gives
+  `save()`, `open()`, `getViews()` and `setViews()`.
 - `<GraphDescription />` shows the graph in words. Screen readers get the text also
   without it. `:description` of `Graph` changes it.
 - `<GraphTable :view="view" />` shows nodes and edges in a table next to the graph. The

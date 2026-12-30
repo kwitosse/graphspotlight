@@ -550,7 +550,7 @@ interface GraphHistoryExports {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryProps @experimental
 interface GraphHistoryProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHistoryOptions, 'onError' | 'onHistoryChange' | keyof GraphItemControlOptions> {
@@ -778,6 +778,13 @@ interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
     readonly height?: number;
     readonly label?: string;
     readonly appearance?: MinimapAppearance<any, any>;
+}
+
+// GraphNamedView
+interface GraphNamedView {
+    readonly id: string;
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
 }
 
 // GraphNeighborRequest
@@ -1206,6 +1213,43 @@ interface GraphRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id'> {
 interface GraphRowTarget {
     readonly nodeId: GraphId;
     readonly rowId: string;
+}
+
+// GraphSavedViews @experimental
+const GraphSavedViews: Component<GraphSavedViewsProps, GraphSavedViewsExports>;
+
+// GraphSavedViewsExports @experimental
+interface GraphSavedViewsExports {
+    save(name?: string): GraphNamedView | null;
+    open(id: string): boolean;
+    getViews(): readonly GraphNamedView[];
+    setViews(views: readonly GraphNamedView[]): void;
+}
+
+// GraphSavedViewsProps @experimental
+interface GraphSavedViewsProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphSavedViewsOptions, 'onError' | 'onViewsChange' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly engine?: GraphEngine | null;
+    readonly onviewsChange?: (views: readonly GraphNamedView[]) => void;
+}
+
+// GraphSavedViewsTexts
+interface GraphSavedViewsTexts {
+    readonly title?: string;
+    readonly save?: string;
+    readonly name?: string;
+    readonly newName?: (number: number) => string;
+    readonly confirm?: string;
+    readonly cancel?: string;
+    readonly update?: string;
+    readonly rename?: string;
+    readonly remove?: string;
+    readonly opened?: (name: string) => string;
+    readonly saved?: (name: string) => string;
+    readonly removed?: (name: string) => string;
+    readonly undo?: string;
+    readonly back?: string;
+    readonly empty?: string;
 }
 
 // GraphSearch @experimental

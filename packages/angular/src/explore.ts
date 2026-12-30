@@ -33,6 +33,7 @@ import {
   attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
+  attachGraphSavedViews,
   attachGraphPathFinder,
   attachGraphPatternFinder,
   attachGraphPopover,
@@ -94,8 +95,12 @@ import {
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
+  type GraphNamedView,
   type GraphNotesHandle,
   type GraphNotesOptions,
+  type GraphSavedViewsHandle,
+  type GraphSavedViewsOptions,
+  type GraphSavedViewsTexts,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
   type GraphPatternFinderChange,
@@ -1197,6 +1202,94 @@ export class GraphNotesComponent {
    */
   add(anchor?: GraphAnnotationAnchor): void {
     this.handle()?.add(anchor)
+  }
+}
+
+/**
+ * A list of views that people save under a name and open again: closed groups,
+ * filters, hidden items, the selection, the places of the nodes and the camera.
+ * Your app stores them on `viewsChange`. Put it inside `graphspotlight-graph`.
+ * Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-saved-views',
+  standalone: true,
+  template: '<div #element></div>',
+  styles: [LIST_STYLES],
+  host: {
+    '[attr.data-position]': 'engine() === undefined ? position() : "static"'
+  }
+})
+export class GraphSavedViewsComponent {
+  /** `static` leaves it where you put it, for example in a panel. */
+  readonly position = input<GraphPanelPosition | 'static'>('top-left')
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /** The views to start with, for example those that you stored. Read once. */
+  readonly defaultViews = input<readonly GraphNamedView[]>()
+  /** Opens this view once the graph is there. Read once. */
+  readonly defaultViewId = input<string>()
+  /** Shows the list from the start. */
+  readonly defaultOpen = input(false)
+  /** People can open views, but not change them. */
+  readonly readOnly = input(false)
+  /** Opening a view puts nodes back where they were. */
+  readonly positions = input(true)
+  /** Translate the texts. */
+  readonly labels = input<GraphSavedViewsTexts>()
+  /** The views after each change. Store them here. */
+  readonly viewsChange = output<readonly GraphNamedView[]>()
+
+  private readonly element =
+    viewChild.required<ElementRef<HTMLElement>>('element')
+  private readonly run = inZone()
+  private readonly handle = useControl<
+    GraphSavedViewsOptions,
+    GraphSavedViewsHandle
+  >(
+    this.engine,
+    () => ({
+      defaultViews: this.defaultViews(),
+      defaultViewId: this.defaultViewId(),
+      defaultOpen: this.defaultOpen(),
+      readOnly: this.readOnly(),
+      positions: this.positions(),
+      labels: this.labels(),
+      onViewsChange: (views) => this.run(() => this.viewsChange.emit(views))
+    }),
+    (engine, options) =>
+      attachGraphSavedViews(this.element().nativeElement, engine, options)
+  )
+
+  constructor() {
+    stackHost(this.position)
+  }
+
+  /**
+   * Saves what the graph shows now. Without a name, it gets one such as `View 3`.
+   * Null before the first layout is ready.
+   */
+  save(name?: string): GraphNamedView | null {
+    return this.handle()?.save(name) ?? null
+  }
+
+  /**
+   * Shows the graph as it was in this view. Returns false when there is no such
+   * view.
+   */
+  open(id: string): boolean {
+    return this.handle()?.open(id) ?? false
+  }
+
+  getViews(): readonly GraphNamedView[] {
+    return this.handle()?.getViews() ?? []
+  }
+
+  /** Replaces all views, for example with those from your server. */
+  setViews(views: readonly GraphNamedView[]): void {
+    this.handle()?.setViews(views)
   }
 }
 
