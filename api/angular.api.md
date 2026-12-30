@@ -7,6 +7,9 @@ Entry point: @experimental
 ## Exports
 
 ```ts
+// ExplorationTarget
+type ExplorationTarget = Exclude<FocusTarget, null>;
+
 // GraphAnalysisAnswer
 interface GraphAnalysisAnswer {
     readonly nodeValues?: Iterable<readonly [
@@ -295,8 +298,11 @@ class GraphComponent implements OnDestroy {
     readonly collapsedNodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
     readonly defaultCollapsedNodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
     readonly collapseControls: import("@angular/core").InputSignal<boolean>;
+    readonly collapseOnClick: import("@angular/core").InputSignal<boolean>;
+    readonly rearrangeOnCollapse: import("@angular/core").InputSignal<boolean>;
     readonly interactive: import("@angular/core").InputSignalWithTransform<GraphInputPolicy, GraphInputPolicy | boolean>;
     readonly cursorFeedback: import("@angular/core").InputSignal<boolean>;
+    readonly focusOnPointerDown: import("@angular/core").InputSignal<boolean>;
     readonly highlightNeighbors: import("@angular/core").InputSignal<boolean | import("@graphspotlight/interactions").NeighborhoodHighlightMode | undefined>;
     readonly highlightNeighborsOn: import("@angular/core").InputSignal<import("@graphspotlight/interactions").HighlightNeighborsTrigger | undefined>;
     readonly tooltip: import("@angular/core").InputSignal<boolean | import("@graphspotlight/interactions").GraphTooltipContent<any, any> | undefined>;
@@ -313,6 +319,9 @@ class GraphComponent implements OnDestroy {
     readonly nodeDragStart: OutputEmitterRef<GraphNodeDragEvent<any>>;
     readonly nodeDrag: OutputEmitterRef<GraphNodeDragEvent<any>>;
     readonly nodeDragEnd: OutputEmitterRef<GraphNodeDragEvent<any>>;
+    readonly nodeDragLifecycle: OutputEmitterRef<GraphNodeDragLifecycleEvent<any>>;
+    readonly panCancel: OutputEmitterRef<string>;
+    readonly doubleClickZoomLifecycle: OutputEmitterRef<GraphInputDoubleClickZoomEvent>;
     readonly contextMenu: OutputEmitterRef<GraphContextMenuRequest<any, any>>;
     readonly longPress: OutputEmitterRef<GraphLongPressEvent<any, any>>;
     readonly dragGroupReject: OutputEmitterRef<string>;
@@ -344,6 +353,11 @@ class GraphComponent implements OnDestroy {
         };
         "collapseControls": {
             "alias": "collapseControls";
+            "isSignal": true;
+            "required": false;
+        };
+        "collapseOnClick": {
+            "alias": "collapseOnClick";
             "isSignal": true;
             "required": false;
         };
@@ -404,6 +418,11 @@ class GraphComponent implements OnDestroy {
         };
         "fitToViewOnLayout": {
             "alias": "fitToViewOnLayout";
+            "isSignal": true;
+            "required": false;
+        };
+        "focusOnPointerDown": {
+            "alias": "focusOnPointerDown";
             "isSignal": true;
             "required": false;
         };
@@ -502,6 +521,11 @@ class GraphComponent implements OnDestroy {
             "isSignal": true;
             "required": false;
         };
+        "rearrangeOnCollapse": {
+            "alias": "rearrangeOnCollapse";
+            "isSignal": true;
+            "required": false;
+        };
         "rendererFactory": {
             "alias": "rendererFactory";
             "isSignal": true;
@@ -562,6 +586,7 @@ class GraphComponent implements OnDestroy {
         "collapsedGroupIdsChange": "collapsedGroupIdsChange";
         "collapsedNodeIdsChange": "collapsedNodeIdsChange";
         "contextMenu": "contextMenu";
+        "doubleClickZoomLifecycle": "doubleClickZoomLifecycle";
         "dragGroupReject": "dragGroupReject";
         "edgeClick": "edgeClick";
         "edgesSkipped": "edgesSkipped";
@@ -573,7 +598,9 @@ class GraphComponent implements OnDestroy {
         "nodeDoubleClick": "nodeDoubleClick";
         "nodeDrag": "nodeDrag";
         "nodeDragEnd": "nodeDragEnd";
+        "nodeDragLifecycle": "nodeDragLifecycle";
         "nodeDragStart": "nodeDragStart";
+        "panCancel": "panCancel";
         "pinnedNodeIdsChange": "pinnedNodeIdsChange";
         "ready": "ready";
         "regionChange": "regionChange";
@@ -1504,6 +1531,12 @@ interface GraphImageExportOptions {
     readonly maxPixels?: number;
 }
 
+// GraphInputDoubleClickZoomEvent
+interface GraphInputDoubleClickZoomEvent {
+    readonly phase: 'cancelled' | 'completed' | 'started';
+    readonly viewport: ViewportState;
+}
+
 // GraphItem
 type GraphItem<NodeData = unknown, EdgeData = unknown> = {
     readonly edge: GraphEdge<EdgeData>;
@@ -1837,6 +1870,14 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly group?: GraphInputDragEvent<N>['group'];
     readonly cancelReason?: string;
 }
+
+// GraphNodeDragLifecycleEvent
+type GraphNodeDragLifecycleEvent<N = unknown> = GraphNodeDragEvent<N> & ({
+    readonly phase: 'cancelled';
+    readonly reason: string;
+} | {
+    readonly phase: 'completed' | 'started';
+});
 
 // GraphNodeTemplateContext @experimental
 interface GraphNodeTemplateContext {
@@ -2322,6 +2363,46 @@ interface GraphRegionEvent {
     readonly edgeHits?: number;
     readonly checks?: number;
     readonly selectionOutcome?: 'applied' | 'none' | 'proposed' | 'unknown';
+}
+
+// GraphResultListComponent @experimental
+class GraphResultListComponent {
+    readonly state: import("@angular/core").InputSignal<GraphResultListState>;
+    readonly label: import("@angular/core").InputSignal<string | undefined>;
+    readonly activate: import("@angular/core").OutputEmitterRef<ExplorationTarget>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphResultListComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphResultListComponent, "graphspotlight-result-list", never, {
+        "label": {
+            "alias": "label";
+            "isSignal": true;
+            "required": false;
+        };
+        "state": {
+            "alias": "state";
+            "isSignal": true;
+            "required": true;
+        };
+    }, {
+        "activate": "activate";
+    }, never, never, true, never>;
+}
+
+// GraphResultListRow
+interface GraphResultListRow {
+    readonly key: string;
+    readonly target: ExplorationTarget;
+    readonly label: string;
+    readonly description: string;
+    readonly available: boolean;
+    readonly unavailableReason: string | null;
+}
+
+// GraphResultListState
+interface GraphResultListState {
+    readonly status: 'empty' | 'error' | 'filtered' | 'idle' | 'pending' | 'ready' | 'stale';
+    readonly message: string;
+    readonly rows: readonly GraphResultListRow[];
 }
 
 // GraphRowDirective @experimental

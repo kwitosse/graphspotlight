@@ -93,7 +93,7 @@ graph. `onnodeDoubleClick` reports a double click on a node.
 `interactive={{ wheelAction: 'page' }}` lets the mouse wheel scroll the page.
 
 `onnodeClick`, `onedgeClick`, `oncanvasClick`, `onhoverChange`, `onnodeDragStart`,
-`onnodeDrag`, `onnodeDragEnd` and `oncontextMenu` report what people do with the graph.
+`onnodeDrag`, `onnodeDragEnd`, `onnodeDragLifecycle`, `onpanCancel` and `oncontextMenu` report what people do with the graph.
 Keep the selection in your own state with `bind:selection`. `theme`, `highlight`,
 `viewport` and `interactionStyles` change the mounted graph. `interactive={false}`
 turns all input off. `highlightNeighborsOn` set to `selection` keeps the neighbors of

@@ -20,6 +20,7 @@ import {
   getHideMenuItems,
   Graph,
   GraphAnalysis,
+  GraphResultList,
   GraphContextMenu,
   GraphControls,
   GraphLegend,
@@ -92,6 +93,11 @@ import {
   type GraphSearchExports,
   createGraphAnnotations,
   type GraphAnalysisExports,
+  type ExplorationTarget,
+  type GraphNodeDragLifecycleEvent,
+  type GraphResultListProps,
+  type GraphResultListRow,
+  type GraphResultListState,
   type GraphNotesExports,
   type GraphNotesProps,
   type GraphAnalysisProps,
@@ -135,6 +141,7 @@ export const parts = {
   GraphEdgeContent,
   GraphEdgeLine,
   GraphPopover,
+  GraphResultList,
   GraphSearch,
   GraphStylePicker,
   GraphTable,
@@ -1158,3 +1165,67 @@ export const writeNote = (notes: GraphNotesExports) =>
   notes.add({ type: 'node', id: 'web' })
 export const noteCount = (report: Report) =>
   registry.subscribe(({ annotations }) => report(String(annotations.length)))
+
+const describeDrag = (event: GraphNodeDragLifecycleEvent) => {
+  switch (event.phase) {
+    case 'started':
+      return `Drag of ${event.nodeId} ${event.phase}`
+    case 'completed':
+      return `Drag of ${event.nodeId} ${event.phase}`
+    case 'cancelled':
+      return `Drag of ${event.nodeId} ${event.phase}: ${event.reason}`
+  }
+}
+
+/** A click on a person hides their team, and nobody else moves. */
+export function clickableTeam(
+  selection: Change<'selection'>,
+  onselectionChange: Change<'onselectionChange'>,
+  report: Report
+): GraphProps {
+  return {
+    graph: team,
+    createLayout: () => createTreeLayout({ nodeGap: 60, levelGap: 80 }),
+    fitToViewOnLayout: { padding: 32, extent: 'rendered', maxZoom: 1.25 },
+    collapsible: true,
+    collapseOnClick: true,
+    rearrangeOnCollapse: false,
+    // The focus stays in the list of results.
+    focusOnPointerDown: false,
+    interactive: { doubleClickZoom: 1.5 },
+    selection,
+    onselectionChange,
+    onnodeDragLifecycle: (event) => report(describeDrag(event)),
+    onpanCancel: (reason) => report(`Move of the view stopped: ${reason}`),
+    ondoubleClickZoomLifecycle: ({ phase }) => report(`Zoom ${phase}`),
+    ariaLabel: 'Team to click'
+  }
+}
+
+const leaders = Object.entries(reports).map(
+  ([id, people]): GraphResultListRow => ({
+    key: id,
+    target: { type: 'node', nodeId: id },
+    label: id,
+    description: `Leads ${people.length} people`,
+    available: true,
+    unavailableReason: null
+  })
+)
+const results: GraphResultListState = {
+  status: 'ready',
+  message: `${leaders.length} people lead a team`,
+  rows: leaders
+}
+
+/** The list reports the pressed row. What happens next is up to the app. */
+export const leaderList = (select: (id: GraphId) => void) =>
+  ({
+    state: results,
+    label: 'People with a team',
+    class: 'results',
+    style: 'padding: 0.5rem',
+    onactivate: (target: ExplorationTarget) => {
+      if (target.type === 'node') select(target.nodeId)
+    }
+  }) satisfies GraphResultListProps

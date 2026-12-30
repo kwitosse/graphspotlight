@@ -29,6 +29,7 @@ export { default as GraphNotes } from './GraphNotes.svelte'
 export { default as GraphPathFinder } from './GraphPathFinder.svelte'
 export { default as GraphPatternFinder } from './GraphPatternFinder.svelte'
 export { default as GraphPopover } from './GraphPopover.svelte'
+export { default as GraphResultList } from './GraphResultList.svelte'
 export { default as GraphRow } from './GraphRow.svelte'
 export { default as GraphSearch } from './GraphSearch.svelte'
 export { default as GraphStylePicker } from './GraphStylePicker.svelte'
@@ -81,6 +82,7 @@ export type {
   GraphPatternFinderExports,
   GraphPatternFinderProps,
   GraphPopoverProps,
+  GraphResultListProps,
   GraphProps,
   GraphRowProps,
   GraphSearchExports,
@@ -182,8 +184,13 @@ export type {
   GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
+  GraphInputDoubleClickZoomEvent,
   GraphNodeDragEvent,
-  GraphRegionEvent
+  GraphNodeDragLifecycleEvent,
+  GraphRegionEvent,
+  ExplorationTarget,
+  GraphResultListRow,
+  GraphResultListState
 } from '@graphspotlight/interactions'
 // Types that the props use, so that an app needs no second import.
 export type {

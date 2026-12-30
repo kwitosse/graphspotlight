@@ -7,6 +7,7 @@
  */
 
 export {
+  clickedPart,
   getGraphLayers,
   missingLayersError,
   type GraphLayerRegistrar

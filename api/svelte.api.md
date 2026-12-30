@@ -7,6 +7,9 @@ Entry point: @experimental
 ## Exports
 
 ```ts
+// ExplorationTarget
+type ExplorationTarget = Exclude<FocusTarget, null>;
+
 // Graph @experimental
 const Graph: Component<GraphProps, GraphHandle>;
 
@@ -598,6 +601,12 @@ interface GraphImageExportOptions {
     readonly maxPixels?: number;
 }
 
+// GraphInputDoubleClickZoomEvent
+interface GraphInputDoubleClickZoomEvent {
+    readonly phase: 'cancelled' | 'completed' | 'started';
+    readonly viewport: ViewportState;
+}
+
 // GraphItem
 type GraphItem<NodeData = unknown, EdgeData = unknown> = {
     readonly edge: GraphEdge<EdgeData>;
@@ -801,6 +810,14 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly group?: GraphInputDragEvent<N>['group'];
     readonly cancelReason?: string;
 }
+
+// GraphNodeDragLifecycleEvent
+type GraphNodeDragLifecycleEvent<N = unknown> = GraphNodeDragEvent<N> & ({
+    readonly phase: 'cancelled';
+    readonly reason: string;
+} | {
+    readonly phase: 'completed' | 'started';
+});
 
 // GraphNoteState
 type GraphNoteState = 'done' | 'open';
@@ -1036,6 +1053,8 @@ interface GraphProps {
     readonly collapsedNodeIds?: readonly GraphId[];
     readonly defaultCollapsedNodeIds?: readonly GraphId[];
     readonly collapseControls?: boolean;
+    readonly collapseOnClick?: boolean;
+    readonly rearrangeOnCollapse?: boolean;
     readonly children?: Snippet;
     readonly node?: Snippet<[
         GraphNodeContent<any>
@@ -1043,6 +1062,7 @@ interface GraphProps {
     readonly selectedRow?: GraphRowTarget | null;
     readonly interactive?: GraphInputPolicy | boolean;
     readonly cursorFeedback?: boolean;
+    readonly focusOnPointerDown?: boolean;
     readonly highlightNeighbors?: GraphHoverEffectOptions['highlightNeighbors'];
     readonly highlightNeighborsOn?: GraphHoverEffectOptions['highlightNeighborsOn'];
     readonly tooltip?: GraphHoverEffectOptions<any, any>['tooltip'];
@@ -1059,6 +1079,9 @@ interface GraphProps {
     readonly onnodeDragStart?: (event: GraphNodeDragEvent<any>) => void;
     readonly onnodeDrag?: (event: GraphNodeDragEvent<any>) => void;
     readonly onnodeDragEnd?: (event: GraphNodeDragEvent<any>) => void;
+    readonly onnodeDragLifecycle?: (event: GraphNodeDragLifecycleEvent<any>) => void;
+    readonly onpanCancel?: (reason: string) => void;
+    readonly ondoubleClickZoomLifecycle?: (event: GraphInputDoubleClickZoomEvent) => void;
     readonly oncontextMenu?: (event: GraphContextMenuRequest<any, any>) => void;
     readonly onlongPress?: (event: GraphLongPressEvent<any, any>) => void;
     readonly ondragGroupReject?: (reason: string) => void;
@@ -1087,6 +1110,35 @@ interface GraphRegionEvent {
     readonly edgeHits?: number;
     readonly checks?: number;
     readonly selectionOutcome?: 'applied' | 'none' | 'proposed' | 'unknown';
+}
+
+// GraphResultList @experimental
+const GraphResultList: Component<GraphResultListProps>;
+
+// GraphResultListProps @experimental
+interface GraphResultListProps {
+    readonly state: GraphResultListState;
+    readonly label?: string;
+    readonly class?: string;
+    readonly style?: string;
+    readonly onactivate?: (target: ExplorationTarget) => void;
+}
+
+// GraphResultListRow
+interface GraphResultListRow {
+    readonly key: string;
+    readonly target: ExplorationTarget;
+    readonly label: string;
+    readonly description: string;
+    readonly available: boolean;
+    readonly unavailableReason: string | null;
+}
+
+// GraphResultListState
+interface GraphResultListState {
+    readonly status: 'empty' | 'error' | 'filtered' | 'idle' | 'pending' | 'ready' | 'stale';
+    readonly message: string;
+    readonly rows: readonly GraphResultListRow[];
 }
 
 // GraphRow @experimental

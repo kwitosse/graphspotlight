@@ -281,6 +281,8 @@ const closed = ref<readonly string[]>(['data'])
   items in your state. Without them the graph keeps track itself, starting from
   `default-collapsed-group-ids` and `default-collapsed-node-ids`.
 - `:collapse-controls="false"` removes the buttons.
+- `collapse-on-click` also opens and closes a group or a branch with a click on its box
+  or node. `:rearrange-on-collapse="false"` leaves all other nodes where they are.
 - `GraphControls` takes `labels` to translate its names, and its slot adds your
   own buttons. `show-move` adds a button that
   [moves nodes without dragging](./accessibility-and-input.md#move-nodes-without-dragging).
@@ -409,7 +411,7 @@ Props mirror the React `GraphProps` without the callback props: `graph`,
 `interactionStyles`, `interactionStyleMode`, `styleRules`, `edgeAnchors`,
 `viewFilters`, `viewProjection`, `groups`, `collapsedGroupIds`, `defaultCollapsedGroupIds`,
 `groupBackground`, `collapsible`, `collapsedNodeIds`, `defaultCollapsedNodeIds`,
-`collapseControls`, `highlight`, `viewport`, `defaultViewport`, `selection`,
+`collapseControls`, `collapseOnClick`, `rearrangeOnCollapse`, `focusOnPointerDown`, `highlight`, `viewport`, `defaultViewport`, `selection`,
 `defaultSelection`, `interactive`, `cursorFeedback`, `highlightNeighbors`,
 `tooltip`, `itemList`, `selectedRow`, `rendererFactory` and `ariaLabel`. A `tooltip` function returns text
 or a DOM element.
@@ -419,11 +421,20 @@ Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `update:collapsed-group-ids`, `update:collapsed-node-ids`, `update:pinned-node-ids`,
 `update:selected-row`, `selected-row-change`,
 `region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
-`node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
+`node-drag-start`, `node-drag`, `node-drag-end`, `node-drag-lifecycle`,
+`drag-group-reject`, `pan-cancel`, `double-click-zoom-lifecycle`,
 `long-press`, `context-menu` and `error`. Long-press detection only runs while a `long-press`
 listener is attached. The second argument of `viewport-change` tells who moved the
 camera: `'user'`, `'app'` or `'layout'`. Without an `error` listener, failures go to the
 console and the last valid graph stays.
+
+`node-drag-lifecycle` tells how a drag ended: its `phase` is `started`, `completed` or
+`cancelled`, with the `reason`. `pan-cancel` gives the reason when a move of the view
+stops early.
+
+A press on the graph takes the keyboard focus, so that shortcuts work. Set
+`:focus-on-pointer-down="false"` when the focus should stay where it is, for example in
+a search field.
 
 `node-click` carries `groupId` when the node stands for a closed group.
 

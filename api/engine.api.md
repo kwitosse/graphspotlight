@@ -2063,6 +2063,14 @@ interface GraphStructure<NodeData = unknown, EdgeData = unknown> {
     update(options: GraphStructureOptions<NodeData, EdgeData>): Pick<GraphPresentation<NodeData, EdgeData>, 'viewFilters' | 'viewGroups'>;
     mount(engine: GraphEngine<NodeData, EdgeData>, layers: GraphLayerRegistrar<NodeData, EdgeData> | null): () => void;
     takeCollapseChange(): GraphCollapseChange | undefined;
+    click(click: GraphStructureClick): void;
+}
+
+// GraphStructureClick
+interface GraphStructureClick {
+    readonly nodeId?: GraphId;
+    readonly groupId?: string;
+    readonly worldPoint: Point;
 }
 
 // GraphStructureHost
@@ -2083,6 +2091,8 @@ interface GraphStructureOptions<NodeData = unknown, EdgeData = unknown> {
     readonly collapsedNodeIds?: readonly GraphId[];
     readonly defaultCollapsedNodeIds?: readonly GraphId[];
     readonly collapseControls?: boolean;
+    readonly collapseOnClick?: boolean;
+    readonly rearrangeOnCollapse?: boolean;
     readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[];
 }
 

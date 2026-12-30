@@ -20,6 +20,7 @@ export {
   type GraphNodeClickEvent,
   type GraphNodeDoubleClickEvent,
   type GraphNodeDragEvent,
+  type GraphNodeDragLifecycleEvent,
   type GraphPointerEventBase,
   type GraphRendererFactory,
   type GraphSelectionInput,
@@ -123,6 +124,7 @@ export type {
 export { GraphResultList } from './result-list.js'
 export type {
   ExplorationTarget,
+  GraphInputDoubleClickZoomEvent,
   GraphResultListRow,
   GraphResultListState
 } from '@graphspotlight/interactions'

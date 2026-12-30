@@ -102,7 +102,7 @@ graph. `nodeDoubleClick` reports a double click on a node.
 `[interactive]="{ wheelAction: 'page' }"` lets the mouse wheel scroll the page.
 
 `nodeClick`, `edgeClick`, `canvasClick`, `hoverChange`, `nodeDragStart`,
-`nodeDrag`, `nodeDragEnd` and `contextMenu` report what people do with the graph.
+`nodeDrag`, `nodeDragEnd`, `nodeDragLifecycle`, `panCancel` and `contextMenu` report what people do with the graph.
 Keep the selection in your own state with `[(selection)]`. `theme`, `highlight`,
 `viewport` and `interactionStyles` change the mounted graph. `[interactive]="false"`
 turns all input off. `highlightNeighborsOn` set to `selection` keeps the neighbors of

@@ -183,7 +183,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   })
   await toggle.click()
   await expect(page.getByLabel('Building blocks')).toHaveText(
-    '1 group · group background · collapsible · collapse buttons · closed by the app: 0 · default fit · 0 pinned · dragging does not pin · dragging keeps the routes · known nodes stay · every edge must be valid · labels where they fit · describes itself · built-in drawings · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left · timeline · times · 2020 to 2024 by 2 · starts at Year 2024 · Outside timeline, 4000 ms · waits for play · Outside legend: 1 section, top-left, Lowest to Highest'
+    '1 group · group background · collapsible · collapse buttons · a click only selects · makes room after closing · takes the focus · Found services: 1 row · closed by the app: 0 · default fit · 0 pinned · dragging does not pin · dragging keeps the routes · known nodes stay · every edge must be valid · labels where they fit · describes itself · built-in drawings · Outside controls: horizontal, top-right · all buttons · padding 36 · Outside overview: 180 by 120, top-left · own appearance · same graph · panel top-left · timeline · times · 2020 to 2024 by 2 · starts at Year 2024 · Outside timeline, 4000 ms · waits for play · Outside legend: 1 section, top-left, Lowest to Highest'
   )
   const controls = page.getByRole('group', { name: 'Outside controls' })
   const zoom = () =>
@@ -246,7 +246,7 @@ test('angular building blocks work outside the graph with its engine', async ({
   await expect(overview).toHaveCount(0)
   await page.getByRole('button', { name: 'Inspect Angular ownership' }).click()
   await expect(page.getByLabel('Angular ownership')).toHaveText(
-    'graphspotlight-graph · standalone · compiled graph mounted · 33 compiled building blocks · direct construction requires Angular injection'
+    'graphspotlight-graph · standalone · compiled graph mounted · 34 compiled building blocks · direct construction requires Angular injection'
   )
   expect(errors).toEqual([])
 })

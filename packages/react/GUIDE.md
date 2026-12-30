@@ -596,7 +596,7 @@ function OrgChart() {
 
 Use `collapsible="incoming"` and `createTreeLayout({ traversal: 'incoming' })`
 when edges point from child to parent. A click arranges the tree again and keeps the
-clicked node in place. In React, `collapseOnClick` also opens and closes a branch with
+clicked node in place. `collapseOnClick` also opens and closes a branch with
 a click on its node, and `rearrangeOnCollapse={false}` leaves all other
 nodes where they are. To keep the closed nodes in your state,
 pass `collapsedNodeIds` and `onCollapsedNodesChange`.
@@ -621,7 +621,7 @@ function GroupedMap() {
 }
 ```
 
-In React, add `collapseOnClick` to open and close a group with a click anywhere on
+Add `collapseOnClick` to open and close a group with a click anywhere on
 its box or its node. In a `collapsible` tree, a click on a node with children does
 the same.
 

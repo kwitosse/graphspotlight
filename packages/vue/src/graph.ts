@@ -87,6 +87,7 @@ import {
 import type {
   GraphContextMenuRequest,
   GraphInputController,
+  GraphInputDoubleClickZoomEvent,
   GraphInputDragEvent,
   GraphInputPolicy,
   GraphNodeDoubleClickEvent,
@@ -241,6 +242,18 @@ export interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
    */
   readonly cancelReason?: string
 }
+
+/**
+ * The start and the end of a drag. Every drag that starts also ends, with
+ * `completed` or with `cancelled` and the reason.
+ *
+ * @experimental
+ */
+export type GraphNodeDragLifecycleEvent<N = unknown> = GraphNodeDragEvent<N> &
+  (
+    | { readonly phase: 'started' | 'completed' }
+    | { readonly phase: 'cancelled'; readonly reason: string }
+  )
 
 /** @experimental */
 export interface GraphLongPressEvent<
@@ -493,6 +506,17 @@ const graphProps = {
    */
   collapseControls: { type: Boolean, default: true },
   /**
+   * Also opens and closes on a click on the item itself: the box of an open
+   * group, the node of a closed group, or a node with children when the graph
+   * is `collapsible`.
+   */
+  collapseOnClick: { type: Boolean, default: false },
+  /**
+   * Whether opening or closing a branch runs your layout again. Pass `false` to
+   * leave the other nodes where they are.
+   */
+  rearrangeOnCollapse: { type: Boolean, default: true },
+  /**
    * The selected `GraphRow` in a card of the `node` slot, or null for none. Its
    * path is highlighted instead of `highlight`. When set, the app decides. Pair
    * with `v-model:selected-row`.
@@ -531,6 +555,11 @@ const graphProps = {
    * Defaults to true unless the element has an inline cursor.
    */
   cursorFeedback: { type: Boolean, default: undefined },
+  /**
+   * Focus the graph without scrolling when someone presses on it. Pass `false`
+   * to leave the focus where it is, for example in a search field.
+   */
+  focusOnPointerDown: { type: Boolean, default: true },
   /** Highlight the neighbors of the hovered node and dim everything else. */
   highlightNeighbors: {
     type: [Boolean, String] as PropType<boolean | NeighborhoodHighlightMode>,
@@ -630,6 +659,18 @@ const graphEmits = {
   nodeDragStart: (_event: GraphNodeDragEvent<any>) => true,
   nodeDrag: (_event: GraphNodeDragEvent<any>) => true,
   nodeDragEnd: (_event: GraphNodeDragEvent<any>) => true,
+  /**
+   * The start and the end of each drag. It also reports a drag that new data
+   * or the end of the graph stops, unlike `node-drag-end`.
+   */
+  nodeDragLifecycle: (_event: GraphNodeDragLifecycleEvent<any>) => true,
+  /** Someone was moving the camera, and something interrupted it. Says why. */
+  panCancel: (_reason: string) => true,
+  /**
+   * The start and the end of a zoom after a double click, which
+   * `interactive.doubleClickZoom` turns on. `phase` says whether it was cancelled.
+   */
+  doubleClickZoomLifecycle: (_event: GraphInputDoubleClickZoomEvent) => true,
   dragGroupReject: (_reason: string) => true,
   longPress: (_event: GraphLongPressEvent<any, any>) => true,
   /**
@@ -989,9 +1030,9 @@ export const Graph = /* @__PURE__ */ defineComponent({
 
     function pointerEvent(
       current: Runtime,
-      input: GraphPointerInput
+      input: GraphPointerInput,
+      viewport = current.engine.getViewport()
     ): GraphPointerEventBase {
-      const viewport = current.engine.getViewport()
       return {
         screenPoint: input.point,
         worldPoint: screenToWorld(viewport, input.point),
@@ -1002,10 +1043,11 @@ export const Graph = /* @__PURE__ */ defineComponent({
 
     function dragEvent(
       current: Runtime,
-      drag: GraphInputDragEvent<unknown>
+      drag: GraphInputDragEvent<unknown>,
+      viewport?: ViewportState
     ): GraphNodeDragEvent {
       return {
-        ...pointerEvent(current, drag.input),
+        ...pointerEvent(current, drag.input, viewport),
         nodeId: drag.nodeId,
         data: drag.data,
         position: drag.position,
@@ -1027,6 +1069,11 @@ export const Graph = /* @__PURE__ */ defineComponent({
         viewport: click.viewport,
         nativeEvent: event
       }
+      const { worldPoint } = click
+      if (click.type === 'node:clicked') {
+        const { nodeId } = click
+        structure.click({ nodeId, ...groupOf(pick), worldPoint })
+      } else if (click.type !== 'edge:clicked') structure.click({ worldPoint })
       if (click.type === 'node:clicked')
         emit('nodeClick', {
           ...base,
@@ -1144,7 +1191,17 @@ export const Graph = /* @__PURE__ */ defineComponent({
             emit('nodeDragStart', dragEvent(current, drag)),
           onDrag: (drag) => emit('nodeDrag', dragEvent(current, drag)),
           onDragEnd: (drag) => emit('nodeDragEnd', dragEvent(current, drag)),
+          onDragLifecycle: (drag) =>
+            emit('nodeDragLifecycle', {
+              ...dragEvent(current, drag, drag.viewport),
+              ...(drag.phase === 'cancelled'
+                ? { phase: drag.phase, reason: drag.reason }
+                : { phase: drag.phase })
+            }),
           onDragGroupReject: (reason) => emit('dragGroupReject', reason),
+          onPanCancel: (reason) => emit('panCancel', reason),
+          onDoubleClickZoomLifecycle: (event) =>
+            emit('doubleClickZoomLifecycle', event),
           onLongPress: (pick, pointer) =>
             emit('longPress', {
               ...pointerEvent(current, pointer),
@@ -1229,7 +1286,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
               input,
               pointer(event as PointerEvent),
               () => event.preventDefault(),
-              false
+              props.focusOnPointerDown
             )
           }
         ],
@@ -1253,7 +1310,11 @@ export const Graph = /* @__PURE__ */ defineComponent({
         ],
         [
           'lostpointercapture',
-          (event) => input.pointerCancel((event as PointerEvent).pointerId)
+          (event) =>
+            input.pointerCancel(
+              (event as PointerEvent).pointerId,
+              'lost-pointer-capture'
+            )
         ],
         [
           'dblclick',

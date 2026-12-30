@@ -86,7 +86,9 @@ import type {
   GraphEdgeClickEvent,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
+  GraphInputDoubleClickZoomEvent,
   GraphNodeDragEvent,
+  GraphNodeDragLifecycleEvent,
   GraphDomInputHandle,
   GraphItemListHandle,
   GraphItemListOptions,
@@ -138,6 +140,7 @@ import {
 
 import { GRAPH_ENGINE, graphHosts } from './host.js'
 import { GraphNodeDirective, NodeCardsComponent } from './node-cards.js'
+import { countListeners } from './outputs.js'
 
 // Types that the inputs use, so that an app needs no second import.
 export type {
@@ -196,6 +199,7 @@ export type {
   GraphEventTimelineSort,
   GraphEventTimelineTexts
 } from '@graphspotlight/event-timeline'
+export { GraphResultListComponent } from './result-list.js'
 export { GraphTimelineComponent } from './timeline.js'
 export type { GraphContextMenuContext } from './explore.js'
 export {
@@ -312,8 +316,13 @@ export type {
   GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
+  GraphInputDoubleClickZoomEvent,
   GraphNodeDragEvent,
-  GraphRegionEvent
+  GraphNodeDragLifecycleEvent,
+  GraphRegionEvent,
+  ExplorationTarget,
+  GraphResultListRow,
+  GraphResultListState
 } from '@graphspotlight/interactions'
 
 /**
@@ -325,23 +334,6 @@ function listenInZone<T>(target: OutputEmitterRef<T>, zone: NgZone): void {
   const { subscribe } = target
   target.subscribe = (listener) =>
     subscribe.call(target, (value: T) => zone.run(() => listener(value)))
-}
-
-/** An output does not tell whether anyone listens. */
-function countListeners<T>(target: OutputEmitterRef<T>): () => number {
-  let count = 0
-  const { subscribe } = target
-  target.subscribe = (listener) => {
-    count++
-    const subscription = subscribe.call(target, listener)
-    return {
-      unsubscribe: () => {
-        count--
-        subscription.unsubscribe()
-      }
-    }
-  }
-  return () => count
 }
 
 /**
@@ -357,7 +349,7 @@ function countListeners<T>(target: OutputEmitterRef<T>): () => number {
     #surface
     role="region"
     [attr.aria-label]="ariaLabel()"
-    [attr.tabindex]="itemList() === false && menuListeners() > 0 ? 0 : null"
+    [attr.tabindex]="itemList() === false && menuListeners() > 0 ? 0 : -1"
     style="position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;"
   >
     @if (nodeTemplate(); as node) {
@@ -539,6 +531,17 @@ export class GraphComponent implements OnDestroy {
    */
   readonly collapseControls = input(true)
   /**
+   * Also opens and closes on a click on the item itself: the box of an open
+   * group, the node of a closed group, or a node with children when the graph
+   * is `collapsible`.
+   */
+  readonly collapseOnClick = input(false)
+  /**
+   * Whether opening or closing a branch runs your layout again. Pass `false` to
+   * leave the other nodes where they are.
+   */
+  readonly rearrangeOnCollapse = input(true)
+  /**
    * What input does, for example `{ wheelAction: 'page' }`. `false` turns all
    * input off.
    */
@@ -548,6 +551,11 @@ export class GraphComponent implements OnDestroy {
   )
   /** Show a pointer over nodes and edges. Defaults to true. */
   readonly cursorFeedback = input(true)
+  /**
+   * Focus the graph without scrolling when someone presses on it. Pass `false`
+   * to leave the focus where it is, for example in a search field.
+   */
+  readonly focusOnPointerDown = input(true)
   /** Highlight the neighbors of the hovered node and dim everything else. */
   readonly highlightNeighbors =
     input<GraphHoverEffectOptions['highlightNeighbors']>()
@@ -591,6 +599,18 @@ export class GraphComponent implements OnDestroy {
   readonly nodeDragStart = output<GraphNodeDragEvent<any>>()
   readonly nodeDrag = output<GraphNodeDragEvent<any>>()
   readonly nodeDragEnd = output<GraphNodeDragEvent<any>>()
+  /**
+   * The start and the end of each drag. It also reports a drag that new data
+   * or the end of the graph stops, unlike `nodeDragEnd`.
+   */
+  readonly nodeDragLifecycle = output<GraphNodeDragLifecycleEvent<any>>()
+  /** Someone was moving the camera, and something interrupted it. Says why. */
+  readonly panCancel = output<string>()
+  /**
+   * The start and the end of a zoom after a double click, which
+   * `interactive.doubleClickZoom` turns on. `phase` says whether it was cancelled.
+   */
+  readonly doubleClickZoomLifecycle = output<GraphInputDoubleClickZoomEvent>()
   /**
    * A right click, a long press or the menu key, with the node or edge under
    * it. Call `nativeEvent.preventDefault()` to suppress the browser menu.
@@ -743,6 +763,9 @@ export class GraphComponent implements OnDestroy {
       this.nodeDragStart,
       this.nodeDrag,
       this.nodeDragEnd,
+      this.nodeDragLifecycle,
+      this.panCancel,
+      this.doubleClickZoomLifecycle,
       this.contextMenu,
       this.longPress,
       this.dragGroupReject,
@@ -1101,7 +1124,9 @@ export class GraphComponent implements OnDestroy {
         collapsible: this.collapsible(),
         collapsedNodeIds: this.collapsedNodeIds(),
         defaultCollapsedNodeIds: this.defaultCollapsedNodeIds(),
-        collapseControls: this.collapseControls()
+        collapseControls: this.collapseControls(),
+        collapseOnClick: this.collapseOnClick(),
+        rearrangeOnCollapse: this.rearrangeOnCollapse()
       })
     }
   }
@@ -1232,7 +1257,7 @@ export class GraphComponent implements OnDestroy {
     this.appliedGraph = graph
     reportFailedDataFilters(engine, (error) => this.report(error))
     const follower = (this.follower = createNewNodeFollower(engine))
-    const { interactive, cursorFeedback, tooltip } = this
+    const { interactive, cursorFeedback, focusOnPointerDown, tooltip } = this
     const { highlightNeighbors, highlightNeighborsOn } = this
     const detach = attachGraphInput(surface, engine, renderer, {
       // Without a menu or a listener, a long press stays a click.
@@ -1244,6 +1269,9 @@ export class GraphComponent implements OnDestroy {
       },
       get cursorFeedback() {
         return cursorFeedback()
+      },
+      get focusOnPointerDown() {
+        return focusOnPointerDown()
       },
       get highlightNeighbors() {
         return highlightNeighbors()
@@ -1268,6 +1296,7 @@ export class GraphComponent implements OnDestroy {
       onDeferredGraphUpdateError: (error) => this.report(error),
       ...createGraphInputEvents(engine, {
         onNodeClick: (event) => {
+          this.structure.click(event)
           this.nodeClick.emit(event)
           this.cardHost.click(event.nodeId)
         },
@@ -1276,18 +1305,23 @@ export class GraphComponent implements OnDestroy {
           this.cardHost.click(null)
         },
         onCanvasClick: (event) => {
+          this.structure.click(event)
           this.canvasClick.emit(event)
           this.cardHost.click(null)
         },
         onHoverChange: (target) => this.hoverChange.emit(target),
         onNodeDragStart: (event) => this.nodeDragStart.emit(event),
         onNodeDrag: (event) => this.nodeDrag.emit(event),
-        onNodeDragEnd: (event) => this.nodeDragEnd.emit(event)
+        onNodeDragEnd: (event) => this.nodeDragEnd.emit(event),
+        onNodeDragLifecycle: (event) => this.nodeDragLifecycle.emit(event)
       }),
       onContextMenu: (event) => this.contextMenu.emit(event),
       onLongPress: (target, input) =>
         this.longPress.emit(createLongPressEvent(engine, target, input)),
       onDragGroupReject: (reason) => this.dragGroupReject.emit(reason),
+      onPanCancel: (reason) => this.panCancel.emit(reason),
+      onDoubleClickZoomLifecycle: (event) =>
+        this.doubleClickZoomLifecycle.emit(event),
       onRegionChange: (event) => this.regionChange.emit(event),
       onSelectionChange: (selection) => this.select(engine, selection),
       onNodeDoubleClick: (event) => this.nodeDoubleClick.emit(event),

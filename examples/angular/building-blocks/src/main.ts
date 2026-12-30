@@ -44,6 +44,7 @@ import {
   GraphEdgeLineDirective,
   GraphPatternFinderComponent,
   GraphPopoverComponent,
+  GraphResultListComponent,
   GraphSearchComponent,
   GraphStylePickerComponent,
   GraphTableComponent,
@@ -53,6 +54,10 @@ import {
   type GraphEdgeLineTemplateContext,
   type GraphEdgeTemplateContext,
   createGraphAnnotations,
+  type ExplorationTarget,
+  type GraphNodeDragLifecycleEvent,
+  type GraphResultListRow,
+  type GraphResultListState,
   type GraphAnalysisChange,
   type GraphContextMenuEvent,
   type GraphFilterRanges,
@@ -86,7 +91,10 @@ import type {
   GraphMenuTarget,
   GraphStyleRules
 } from '@graphspotlight/engine'
-import type { HoverTarget } from '@graphspotlight/interactions'
+import type {
+  HoverTarget,
+  SelectionStateInput
+} from '@graphspotlight/interactions'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
 import { CanvasGraphRenderer } from '@graphspotlight/renderer'
 
@@ -337,6 +345,22 @@ const machines: RawGraph<Machine> = {
     { id: 'drill-oven', source: 'drill', target: 'oven' }
   ]
 }
+const leaderRows = Object.entries(reports).map(
+  ([id, people]): GraphResultListRow => ({
+    key: id,
+    target: { type: 'node', nodeId: id },
+    label: id,
+    description: `Leads ${people.length} people`,
+    available: true,
+    unavailableReason: null
+  })
+)
+const leaders: GraphResultListState = {
+  status: 'ready',
+  message: `${leaderRows.length} people lead a team`,
+  rows: leaderRows
+}
+
 const machineFields: GraphStyleField<Machine>[] = [
   { label: 'Load', nodeValue: ({ data }) => data?.load },
   { label: 'Hall', nodeValue: ({ data }) => data?.hall }
@@ -360,6 +384,7 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     CenterButton,
     GraphAnalysisComponent,
     GraphNotesComponent,
+    GraphResultListComponent,
     GraphComponent,
     GraphContextMenuComponent,
     GraphControlsComponent,
@@ -907,6 +932,35 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     <button type="button" (click)="lookCloser()">Look closer</button>
     <output aria-label="Last action">{{ action() }}</output>
 
+    <h2>Results in a list, and a click that hides a team</h2>
+    <graphspotlight-result-list
+      [state]="leaders"
+      label="People with a team"
+      (activate)="choose($event)"
+    />
+    <div class="graph">
+      <!-- The focus stays in the list, and nobody else moves. -->
+      <graphspotlight-graph
+        [graph]="team"
+        [createLayout]="createLayout"
+        [fitToViewOnLayout]="fit"
+        [collapsible]="true"
+        [collapseOnClick]="true"
+        [rearrangeOnCollapse]="false"
+        [focusOnPointerDown]="false"
+        [interactive]="{ doubleClickZoom: 1.5 }"
+        [(selection)]="chosenPeople"
+        ariaLabel="Team to click"
+        (nodeDragLifecycle)="describeDrag($event)"
+        (panCancel)="gesture.set('Move of the view stopped: ' + $event)"
+        (doubleClickZoomLifecycle)="gesture.set('Zoom ' + $event.phase)"
+      />
+    </div>
+    <output aria-label="Chosen people">{{
+      chosenPeople().selectedNodeIds?.join(', ') || 'None'
+    }}</output>
+    <output aria-label="Last gesture">{{ gesture() }}</output>
+
     <h2>Open the neighbors of a node</h2>
     <div class="graph">
       <graphspotlight-graph [graph]="growingTeam" ariaLabel="Growing team">
@@ -934,6 +988,26 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
   ]
 })
 class Example {
+  readonly leaders = leaders
+  readonly chosenPeople = signal<SelectionStateInput>({})
+  readonly gesture = signal('None')
+  /** The list reports the pressed row. What happens next is up to the app. */
+  choose(target: ExplorationTarget): void {
+    if (target.type === 'node')
+      this.chosenPeople.set({ selectedNodeIds: [target.nodeId] })
+  }
+  describeDrag(event: GraphNodeDragLifecycleEvent): void {
+    const drag = `Drag of ${event.nodeId}`
+    switch (event.phase) {
+      case 'started':
+        return this.gesture.set(`${drag} ${event.phase}`)
+      case 'completed':
+        return this.gesture.set(`${drag} ${event.phase}`)
+      case 'cancelled':
+        return this.gesture.set(`${drag} ${event.phase}: ${event.reason}`)
+    }
+  }
+
   /** Every team has six people. Four of them come first, the others later. */
   readonly growingTeam = { nodes: [{ id: 'team', label: 'Team' }], edges: [] }
   readonly opened = signal('None')

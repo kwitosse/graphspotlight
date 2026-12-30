@@ -95,6 +95,9 @@ signal such as `signal<SelectionStateInput>({})`. The type comes from
 | `onnodeDoubleClick`                              | `nodeDoubleClick`                          | A double click on a node                                                                            |
 | `onhoverChange`                                  | `hoverChange`                              | The pointer moved to another item, or to nothing                                                    |
 | `onnodeDragStart`, `onnodeDrag`, `onnodeDragEnd` | `nodeDragStart`, `nodeDrag`, `nodeDragEnd` | A person moves a node                                                                               |
+| `onnodeDragLifecycle`                            | `nodeDragLifecycle`                        | A drag started, was completed or was cancelled, with the reason                                     |
+| `onpanCancel`                                    | `panCancel`                                | A move of the view stopped early, with the reason                                                   |
+| `ondoubleClickZoomLifecycle`                     | `doubleClickZoomLifecycle`                 | A zoom after a double click started, was completed or was cancelled                                 |
 | `oncontextMenu`                                  | `contextMenu`                              | A right click, a long press or the menu key                                                         |
 | `onlongPress`                                    | `longPress`                                | A touch that stays in place, with the item in `target`                                              |
 | `onregionChange`                                 | `regionChange`                             | Each step of a [region selection](../guides/interactions.md#refine-selection-with-a-bounded-region) |
@@ -114,6 +117,8 @@ The payloads are the same as in [React](react.md).
   [every label](../guides/common-tasks.md#show-a-label-for-every-node). `visuals`
   [draws nodes and edges yourself](custom-canvas-visuals.md).
 - `interactive` set to `false` turns all pointer and touch input off.
+- A press on the graph takes the keyboard focus. Set `focusOnPointerDown` to `false`
+  when the focus should stay where it is, for example in a search field.
 
 ## Live data
 
@@ -323,6 +328,8 @@ In Angular, import `GraphControlsComponent`, `GraphMinimapComponent` and
   Use `'incoming'` when edges point from child to parent. The layout
   you pass runs again after each change, and the node you pressed stays in
   place.
+- `collapseOnClick` also opens and closes a group or a branch with a click on its box
+  or node. `rearrangeOnCollapse` set to `false` leaves all other nodes where they are.
 - To keep the closed nodes in your state, use `collapsedNodeIds` with
   `oncollapsedNodesChange` in Svelte or `[(collapsedNodeIds)]` in Angular.
 - Without your own state, the graph keeps track itself, starting from
@@ -436,6 +443,11 @@ In Angular:
   and `open(target)` starts from your own button.
 - `<GraphNotes {notes} />` and `<graphspotlight-notes [notes]="notes" />` show the notes
   from `createGraphAnnotations()` in the graph and in a list. They have `goTo()` and `add()`.
+- `<GraphResultList state={results} label="Services" onactivate={show} />` and
+  `<graphspotlight-result-list [state]="results" label="Services" (activate)="show($event)" />`
+  show search hits, a path or other results as a list of buttons, also outside the graph.
+  A press reports the node or edge, and your app decides what happens. See
+  [ordered results](graph-investigations.md).
 - `<GraphEventTimeline {engine} />` and
   `<graphspotlight-event-timeline [engine]="engine" />` show
   [when each edge happened](../guides/timeline.md#see-every-event-next-to-the-graph).

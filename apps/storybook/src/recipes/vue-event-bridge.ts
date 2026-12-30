@@ -13,6 +13,7 @@ import {
   type GraphNodeClickEvent,
   type GraphNodeDoubleClickEvent,
   type GraphNodeDragEvent,
+  type GraphNodeDragLifecycleEvent,
   type GraphPointerEventBase,
   type GraphRendererFactory,
   type GraphSelectionInput
@@ -149,6 +150,9 @@ export function mountVueEventBridge(
             dragSelectedNodes: true,
             maxDragNodes: constrain.value ? 1 : 2,
             longPressMs: 200,
+            middleButtonPan: true,
+            doubleClickZoom: 1.5,
+            doubleClickZoomDurationMs: 80,
             regionSelection: { activation: 'shift', shape: 'rectangle' }
           },
           onReady: (reference: GraphExpose) =>
@@ -198,6 +202,19 @@ export function mountVueEventBridge(
             publish('drag move', drag(event)),
           onNodeDragEnd: (event: GraphNodeDragEvent<Service>) =>
             publish('drag end', drag(event)),
+          onNodeDragLifecycle(event: GraphNodeDragLifecycleEvent<Service>) {
+            switch (event.phase) {
+              case 'started':
+                return publish('drag lifecycle ' + event.phase, drag(event))
+              case 'completed':
+                return publish('drag lifecycle ' + event.phase, drag(event))
+              case 'cancelled':
+                return publish('drag lifecycle ' + event.phase, event.reason)
+            }
+          },
+          onPanCancel: (reason) => publish('pan cancelled', reason),
+          onDoubleClickZoomLifecycle: ({ phase, viewport }) =>
+            publish('double click ' + phase, viewport.zoom),
           onContextMenu: (
             event: GraphContextMenuEvent<Service, Dependency>
           ) => {
