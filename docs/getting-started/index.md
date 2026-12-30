@@ -28,6 +28,8 @@ or [Angular](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/exa
 For an app with server rendering, start with the guide for [Next.js](./nextjs.md),
 [Nuxt](./nuxt.md), [SvelteKit](./sveltekit.md) or [Astro](./astro.md).
 
+For a notebook, install the [Python package](./python.md) with `pip`.
+
 ## Install the packages
 
 Most apps need two packages, the component for their framework and the layouts:
