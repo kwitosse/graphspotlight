@@ -52,6 +52,7 @@ test.describe('touch navigation', () => {
       'Overview',
       'Installation',
       'TypeScript quickstart',
+      'Without a build step',
       'React quickstart',
       'Vue quickstart',
       'Svelte quickstart',

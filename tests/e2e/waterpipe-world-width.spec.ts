@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
+import { pictureSettled } from './support/paint.js'
 
 test('world-width Waterpipe scales the visible and pickable stroke and exports the zero-fill channel', async ({
   page
@@ -65,12 +66,8 @@ test('world-width Waterpipe scales the visible and pickable stroke and exports t
 
   const exportButton = page.getByRole('button', { name: 'Export PNG' })
   await exportButton.hover()
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      )
-  )
+  // The colors of the hover and the selection blend for a moment.
+  await pictureSettled(canvas)
   const rendered = await canvas.evaluate((element: HTMLCanvasElement) =>
     element.toDataURL()
   )

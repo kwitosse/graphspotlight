@@ -822,6 +822,7 @@ export function attachGraphInput<N, E>(
     if (disposed) return
     disposed = true
     updates?.dispose()
+    guardMenu(surface)
     surface.removeEventListener('dblclick', doubleClick)
     surface.removeEventListener('pointerdown', down)
     surface.removeEventListener('pointermove', move)
