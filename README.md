@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  <strong>Interactive graphs for TypeScript and React</strong><br />
+  <strong>Open-source graph visualization SDK for TypeScript and React</strong><br />
   For service maps, dependencies and other networks that people read and explore.
 </p>
 
@@ -19,19 +19,18 @@
 </p>
 
 <p align="center">
-  <a href="https://graphspotlight.dev/react/npm-explorer/">
+  <a href="https://graphspotlight.dev/blog/adding-nodes-without-moving-the-graph/">
     <picture>
-      <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset=".github/media/npm-explorer-dark.png" />
-      <source media="(min-width: 641px)" srcset=".github/media/npm-explorer-light.png" />
-      <source media="(prefers-color-scheme: dark)" srcset=".github/media/npm-explorer-compact-dark.png" />
-      <img src=".github/media/npm-explorer-compact-light.png" alt="The npm explorer with the 64 packages that create-react-app installs. Seven deprecated packages are red. Packages with several versions are orange." />
+      <source media="(prefers-reduced-motion: reduce)" srcset=".github/media/stable-update.png" />
+      <img src=".github/media/stable-update.gif" width="960" alt="The same service map twice while Fraud and Ledger are added. On the left a full layout moves all 12 services. On the right only the two new services are placed and the other 12 stay where they were." />
     </picture>
   </a>
 </p>
 
-The [npm explorer](https://graphspotlight.dev/react/npm-explorer/) is one of the
-example apps. Type a package name to see everything it installs, why each package
-is there and which ones are deprecated. [View its source](examples/react/npm-explorer).
+Add nodes, and the map people know stays where it is. GraphSpotlight has its own
+graph engine and renderer, with layouts and ready-made controls included. It is free
+under the MIT License, an open alternative to commercial graph SDKs. See
+[how it compares](docs/compare/index.md).
 
 ## Get started
 
@@ -125,6 +124,21 @@ keyboard support are measured in a [benchmark you can run yourself](benchmarks/l
 Coming from another library? See the [migration guides](docs/migrations/index.md).
 
 ## More demos
+
+<p align="center">
+  <a href="https://graphspotlight.dev/react/npm-explorer/">
+    <picture>
+      <source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset=".github/media/npm-explorer-dark.png" />
+      <source media="(min-width: 641px)" srcset=".github/media/npm-explorer-light.png" />
+      <source media="(prefers-color-scheme: dark)" srcset=".github/media/npm-explorer-compact-dark.png" />
+      <img src=".github/media/npm-explorer-compact-light.png" alt="The npm explorer with the 64 packages that create-react-app installs. Seven deprecated packages are red. Packages with several versions are orange." />
+    </picture>
+  </a>
+</p>
+
+The [npm explorer](https://graphspotlight.dev/react/npm-explorer/) shows everything a
+package installs, why each package is there and which ones are deprecated.
+[View its source](examples/react/npm-explorer).
 
 - [Repository map](https://graphspotlight.dev/react/repo-map/): files, imports and import cycles of a public GitHub repository
 - [Service map](https://graphspotlight.dev/react/service-map/) from OpenTelemetry traces
