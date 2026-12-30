@@ -15,6 +15,8 @@ import {
 import { bootstrapApplication } from '@angular/platform-browser'
 import {
   getExpandMenuItems,
+  getMergeMenuItems,
+  getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems,
   GraphAnalysisComponent,
@@ -31,6 +33,7 @@ import {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphMergedEdgesComponent,
   GraphGridComponent,
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
@@ -89,6 +92,7 @@ import type {
   GraphItem,
   GraphMenuEntry,
   GraphMenuTarget,
+  GraphMergedEdge,
   GraphStyleRules
 } from '@graphspotlight/engine'
 import type {
@@ -398,6 +402,7 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     GraphHiddenNoteComponent,
     GraphHistoryComponent,
     GraphLoadingComponent,
+    GraphMergedEdgesComponent,
     GraphGridComponent,
     GraphMinimapComponent,
     GraphNeighborhoodComponent,
@@ -979,6 +984,27 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     <button type="button" (click)="showPeople(expand)">Show people</button>
     <button type="button" (click)="hidePeople(expand)">Hide people</button>
     <output aria-label="Opened nodes">{{ opened() }}</output>
+
+    <h2>Several edges as one line</h2>
+    <div class="graph">
+      <graphspotlight-graph
+        [graph]="payments"
+        ariaLabel="Payments between accounts"
+      >
+        <graphspotlight-merged-edges
+          #lines
+          [label]="countPayments"
+          [data]="describePayments"
+          (openedChange)="openedLines.set($event.length)"
+        />
+        <graphspotlight-context-menu [items]="mergeMenu" />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="lines.open('pay-1')">
+      Show each payment
+    </button>
+    <button type="button" (click)="lines.close()">Merge payments</button>
+    <output aria-label="Opened lines">{{ openedLines() }}</output>
   `,
   styles: [
     '.graph { height: 26rem; border: 1px solid; }',
@@ -1008,6 +1034,29 @@ class Example {
     }
   }
 
+  /** Three edges that share one line until someone opens it. */
+  readonly payments = {
+    nodes: [
+      { id: 'ada', label: 'Ada' },
+      { id: 'ben', label: 'Ben' }
+    ],
+    edges: [1, 2, 3].map((id) => ({
+      id: `pay-${id}`,
+      source: 'ada',
+      target: 'ben'
+    }))
+  }
+  readonly openedLines = signal(0)
+  readonly countPayments = ({ edges }: GraphMergedEdge) =>
+    `${edges.length} payments`
+  readonly describePayments = ({ id, isOpen }: GraphMergedEdge) => ({
+    line: id,
+    open: isOpen
+  })
+  readonly mergeMenu = (target: GraphMenuTarget, engine: GraphEngine) => [
+    ...getMergeMenuItems(engine, target),
+    ...getSelectMenuItems(engine, target)
+  ]
   /** Every team has six people. Four of them come first, the others later. */
   readonly growingTeam = { nodes: [{ id: 'team', label: 'Team' }], edges: [] }
   readonly opened = signal('None')

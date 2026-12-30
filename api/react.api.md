@@ -538,7 +538,7 @@ interface GraphHistoryChange {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryProps
 interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphHistoryOptions, 'onError' | keyof GraphItemControlOptions> {
@@ -734,6 +734,37 @@ type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeDat
     readonly position: WorldPoint;
     readonly type: 'canvas';
 };
+
+// GraphMergeMenuTexts
+interface GraphMergeMenuTexts {
+    readonly open?: (count: number) => string;
+    readonly close?: string;
+    readonly closeAll?: string;
+}
+
+// GraphMergedEdge
+interface GraphMergedEdge<EdgeData = unknown> {
+    readonly id: string;
+    readonly edges: readonly GraphEdge<EdgeData>[];
+    readonly amount: number;
+    readonly value?: boolean | number | string;
+    readonly isOpen: boolean;
+}
+
+// GraphMergedEdges
+const GraphMergedEdges: GraphMergedEdgesComponent;
+
+// GraphMergedEdgesProps
+interface GraphMergedEdgesProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphMergedEdgesOptions<EdgeData>, 'onError'> {
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
+// GraphMergedEdgesRef
+interface GraphMergedEdgesRef {
+    open(edgeId: GraphId): void;
+    close(edgeId?: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
 
 // GraphMinimap
 function GraphMinimap<NodeData = unknown, EdgeData = unknown>({ view: viewProp, position, width, height, label, appearance, className, style }: GraphMinimapProps<NodeData, EdgeData>): React.ReactElement;
@@ -1173,6 +1204,23 @@ interface GraphSearchProps<NodeData = unknown, EdgeData = unknown> extends Omit<
     readonly style?: React.CSSProperties;
 }
 
+// GraphSelectField
+type GraphSelectField<NodeData = unknown, EdgeData = unknown> = GraphPatternField<NodeData, EdgeData>;
+
+// GraphSelectMenuOptions
+interface GraphSelectMenuOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly fields?: readonly GraphSelectField<NodeData, EdgeData>[];
+    readonly labels?: GraphSelectMenuTexts;
+}
+
+// GraphSelectMenuTexts
+interface GraphSelectMenuTexts {
+    readonly similar?: (count: number, field: string, value: string | null) => string;
+    readonly neighbors?: string;
+    readonly all?: string;
+    readonly invert?: string;
+}
+
 // GraphSelectionInput
 type GraphSelectionInput = SelectionStateInput;
 
@@ -1510,6 +1558,12 @@ function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
 
+// getMergeMenuItems
+function getMergeMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphMergeMenuTexts): readonly GraphMenuItem[];
+
+// getSelectMenuItems
+function getSelectMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fields, labels }?: GraphSelectMenuOptions<NodeData, EdgeData>): readonly GraphMenuItem[];
+
 // useGraphExtension
 function useGraphExtension<N, E>(engine: GraphEngine<N, E> | null, factory: () => GraphExtension<N, E>, options?: GraphExtensionHookOptions): void;
 
@@ -1545,6 +1599,9 @@ type GraphExpandComponent = <NodeData = unknown, EdgeData = unknown>(props: Grap
 
 // GraphHistoryComponent
 type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphHistoryProps<NodeData, EdgeData> & React.RefAttributes<GraphHistoryRef>) => React.ReactElement | null;
+
+// GraphMergedEdgesComponent
+type GraphMergedEdgesComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphMergedEdgesProps<NodeData, EdgeData> & React.RefAttributes<GraphMergedEdgesRef>) => React.ReactElement | null;
 
 // GraphPathFinderComponent
 type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPathFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPathFinderRef>) => React.ReactElement | null;

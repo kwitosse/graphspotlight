@@ -31,6 +31,8 @@ import { createTreeLayout } from '@graphspotlight/layouts'
 import { createDoubleEdgeVisual } from '@graphspotlight/renderer'
 import {
   getExpandMenuItems,
+  getMergeMenuItems,
+  getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems,
   Graph,
@@ -50,6 +52,7 @@ import {
   GraphNeighborhood,
   GraphEdgeContent,
   GraphEdgeLine,
+  GraphMergedEdges,
   GraphNotes,
   GraphGrid,
   GraphMinimap,
@@ -69,6 +72,8 @@ import {
   type GraphEdgeLineItem,
   type GraphContextMenuExpose,
   type GraphExpandExpose,
+  type GraphMergedEdge,
+  type GraphMergedEdgesExpose,
   type GraphExpandTexts,
   type ExplorationTarget,
   type GraphNodeDragLifecycleEvent,
@@ -1496,6 +1501,69 @@ const NeighborGraph = defineComponent(() => {
   ]
 })
 
+/** Three edges that share one line until someone opens it. */
+const payments = {
+  nodes: [
+    { id: 'ada', label: 'Ada' },
+    { id: 'ben', label: 'Ben' }
+  ],
+  edges: [1, 2, 3].map((id) => ({
+    id: `pay-${id}`,
+    source: 'ada',
+    target: 'ben'
+  }))
+}
+const describePayments = ({ id, isOpen }: GraphMergedEdge) => ({
+  line: id,
+  open: isOpen
+})
+const mergeMenu = (target: GraphMenuTarget, engine: GraphEngine) => [
+  ...getMergeMenuItems(engine, target),
+  ...getSelectMenuItems(engine, target)
+]
+
+const PaymentGraph = defineComponent(() => {
+  const lines = shallowRef<GraphMergedEdgesExpose | null>(null)
+  const opened = shallowRef(0)
+  return () => [
+    h('h2', 'Several edges as one line'),
+    h(
+      Graph,
+      {
+        graph: payments,
+        ariaLabel: 'Payments between accounts',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () => [
+        h(GraphMergedEdges, {
+          ref: lines,
+          label: ({ edges }) => `${edges.length} payments`,
+          data: describePayments,
+          onOpenedChange: (ids: readonly GraphId[]) =>
+            (opened.value = ids.length)
+        }),
+        h(GraphContextMenu, { items: mergeMenu })
+      ]
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => lines.value?.open('pay-1') },
+      'Show each payment'
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          lines.value?.getOpened().forEach((id) => lines.value?.close(id))
+      },
+      'Merge payments'
+    ),
+    h('output', { 'aria-label': 'Opened lines' }, String(opened.value))
+  ]
+})
+
 createApp(() => [
   h('h1', 'Groups, controls and trees in Vue'),
   h(ServiceMap),
@@ -1517,5 +1585,6 @@ createApp(() => [
   h(PatternGraph),
   h(PinnedGraph),
   h(ClickableTeam),
-  h(NeighborGraph)
+  h(NeighborGraph),
+  h(PaymentGraph)
 ]).mount('#app')

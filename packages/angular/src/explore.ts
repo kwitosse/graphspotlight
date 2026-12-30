@@ -30,6 +30,7 @@ import {
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
+  attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
   attachGraphPathFinder,
@@ -88,6 +89,8 @@ import {
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodFocus,
   type GraphNeighborhoodHandle,
+  type GraphMergedEdgesHandle,
+  type GraphMergedEdgesOptions,
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
@@ -143,6 +146,7 @@ type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type MenuTarget = GraphMenuTarget<any, any>
 type ExpandOptions = GraphExpandOptions<any, any>
+type MergeOptions = GraphMergedEdgesOptions<any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
@@ -1563,6 +1567,86 @@ export class GraphGridComponent {
       }),
       attachGraphGrid
     )
+  }
+}
+
+/**
+ * Draws all edges in one direction between the same two nodes as one line that
+ * gets wider with their number. A double click shows each of them. Your graph
+ * stays as it is. Put it inside
+ * `graphspotlight-graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+@Component({
+  selector: 'graphspotlight-merged-edges',
+  standalone: true,
+  template: '',
+  styles: [':host { display: none; }']
+})
+export class GraphMergedEdgesComponent {
+  /** Only needed outside the graph: the engine from its `ready` output. */
+  readonly engine = input<Engine | null>()
+  /**
+   * Edges with different values get a line of their own, for example one for
+   * each kind. Without it, all edges in one direction between two nodes share a
+   * line.
+   */
+  readonly by = input<MergeOptions['by']>()
+  /**
+   * What the width of a line stands for, for example a sum of money. Defaults to
+   * the number of edges.
+   */
+  readonly amount = input<MergeOptions['amount']>()
+  /**
+   * The label of a line, or false for none. Defaults to `Transfer ×12` when all
+   * edges have the label `Transfer`, otherwise to `×12`. A function also labels
+   * edges that have a line for themselves.
+   */
+  readonly label = input<MergeOptions['label']>()
+  /** The `data` of a line, for your style rules, the details and the tooltip. */
+  readonly data = input<MergeOptions['data']>()
+  /** Fewer edges than this stay on their own. Defaults to 2. */
+  readonly minEdges = input<number>()
+  /** Wider lines for larger amounts. */
+  readonly showAmount = input(true)
+  /** Opens a line and merges it again on a double click. */
+  readonly doubleClick = input(true)
+  /** Lines that are open at first, as `getOpened` returned them. Read once. */
+  readonly defaultOpened = input<readonly GraphId[]>()
+  /** The ids of the open lines after each change. */
+  readonly openedChange = output<readonly GraphId[]>()
+
+  private readonly run = inZone()
+  private readonly handle = useControl<MergeOptions, GraphMergedEdgesHandle>(
+    this.engine,
+    () => ({
+      by: this.by(),
+      amount: this.amount(),
+      label: this.label(),
+      data: this.data(),
+      minEdges: this.minEdges(),
+      showAmount: this.showAmount(),
+      doubleClick: this.doubleClick(),
+      defaultOpened: this.defaultOpened(),
+      onOpenedChange: (edgeIds) =>
+        this.run(() => this.openedChange.emit(edgeIds))
+    }),
+    attachGraphMergedEdges
+  )
+
+  /** Shows each edge of a line. Takes the id of the line or of an edge in it. */
+  open(edgeId: GraphId): void {
+    this.handle()?.open(edgeId)
+  }
+
+  /** Draws the edges as one line again. Without an id, all of them. */
+  close(edgeId?: GraphId): void {
+    this.handle()?.close(edgeId)
+  }
+
+  getOpened(): readonly GraphId[] {
+    return this.handle()?.getOpened() ?? []
   }
 }
 

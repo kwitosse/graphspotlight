@@ -369,6 +369,9 @@ script:
   `open()` and `close()`.
 - `<GraphNotes :notes="notes" />` shows the notes from `createGraphAnnotations()` in the
   graph and in a list. A template ref gives `goTo()` and `add()`.
+- `<GraphMergedEdges />` draws many edges between the same two nodes as one line that
+  opens on a double click. See
+  [merge parallel edges](../guides/explore.md#merge-parallel-edges).
 - `<GraphToolbar :items="buttons">` shows buttons at everything that is selected, with
   the same entries as `GraphContextMenu`.
 - `<GraphEventTimeline :view="view" />` shows

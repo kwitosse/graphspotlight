@@ -16,6 +16,8 @@ import {
 import {
   getGraphEngine,
   getExpandMenuItems,
+  getMergeMenuItems,
+  getSelectMenuItems,
   getGroupMenuItems,
   getHideMenuItems,
   Graph,
@@ -34,6 +36,7 @@ import {
   GraphHistory,
   GraphGrid,
   GraphLoading,
+  GraphMergedEdges,
   GraphMinimap,
   GraphNeighborhood,
   GraphNotes,
@@ -61,6 +64,9 @@ import {
   type GraphLegendSection,
   type GraphExpandExports,
   type GraphExpandProps,
+  type GraphMergedEdge,
+  type GraphMergedEdgesExports,
+  type GraphMergedEdgesProps,
   type GraphFilterExports,
   type GraphFilterProps,
   type GraphGridProps,
@@ -134,6 +140,7 @@ export const parts = {
   GraphHiddenNote,
   GraphGrid,
   GraphLoading,
+  GraphMergedEdges,
   GraphMinimap,
   GraphNeighborhood,
   GraphNotes,
@@ -1113,6 +1120,45 @@ export const showPeople = (expand: GraphExpandExports) => expand.open('team')
 export function hidePeople(expand: GraphExpandExports): void {
   for (const id of expand.getOpened()) expand.close(id)
 }
+
+/** Three edges that share one line until someone opens it. */
+export const paymentGraph: GraphProps = {
+  graph: {
+    nodes: [
+      { id: 'ada', label: 'Ada' },
+      { id: 'ben', label: 'Ben' }
+    ],
+    edges: [1, 2, 3].map((id) => ({
+      id: `pay-${id}`,
+      source: 'ada',
+      target: 'ben'
+    }))
+  },
+  ariaLabel: 'Payments between accounts'
+}
+const describePayments = ({ id, isOpen }: GraphMergedEdge) => ({
+  line: id,
+  open: isOpen
+})
+export const paymentLines = (
+  engine: GraphEngine | null,
+  report: (count: number) => void
+): GraphMergedEdgesProps => ({
+  engine,
+  label: ({ edges }) => `${edges.length} payments`,
+  data: describePayments,
+  onopenedChange: (ids) => report(ids.length)
+})
+export const mergeMenu: GraphContextMenuProps = {
+  items: (target, engine) => [
+    ...getMergeMenuItems(engine, target),
+    ...getSelectMenuItems(engine, target)
+  ]
+}
+export const showPayments = (lines: GraphMergedEdgesExports) =>
+  lines.open('pay-1')
+export const mergePayments = (lines: GraphMergedEdgesExports) =>
+  lines.getOpened().forEach((id) => lines.close(id))
 
 const registry = createGraphAnnotations({
   version: 1,

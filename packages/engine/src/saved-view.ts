@@ -778,6 +778,9 @@ export function restoreSavedView<N, E>(
       aggregation ?? null
     )
     if (!config.ok) throw config.error
+    // Lines that stand for several edges can be selected too.
+    const merging = engine['state'].viewRuntime.getEdgeMerging()
+    if (merging) preview.setEdgeMerging(previewSource, merging)
     const positions = preview.setSyntheticPositions(
       previewSource,
       state.syntheticPositions

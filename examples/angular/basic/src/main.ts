@@ -36,6 +36,7 @@ import {
   GraphHiddenNoteComponent,
   GraphHistoryComponent,
   GraphLoadingComponent,
+  GraphMergedEdgesComponent,
   GraphMinimapComponent,
   GraphGridComponent,
   GraphNeighborhoodComponent,
@@ -584,6 +585,16 @@ class Example {
     grid.setInput('color', '#64748b')
     grid.setInput('opacity', 0.5)
     grid.setInput('thickness', 2)
+    const merged = outlet.createComponent(GraphMergedEdgesComponent)
+    merged.setInput('engine', engine)
+    merged.setInput('by', () => 'call')
+    merged.setInput('amount', () => 1)
+    merged.setInput('label', false)
+    merged.setInput('data', () => undefined)
+    merged.setInput('minEdges', 3)
+    merged.setInput('showAmount', false)
+    merged.setInput('doubleClick', false)
+    merged.setInput('defaultOpened', [])
     const loading = outlet.createComponent(GraphLoadingComponent)
     loading.setInput('engine', engine)
     loading.setInput('delayMs', 500)
@@ -753,6 +764,7 @@ class Example {
     const { instance: way } = finder
     const { instance: rows } = table
     const { instance: callers } = expand
+    const { instance: thick } = merged
     const events = outlet.createComponent(GraphEventTimelineComponent)
     events.setInput('engine', engine)
     events.setInput('edgeTime', () => [2020, { from: 2022, to: 2023 }])
@@ -816,6 +828,11 @@ class Example {
     past.historyChange.subscribe(({ steps, current }) => {
       if (current < steps.length - 1) this.explored.set('Went back')
     })
+    thick.openedChange.subscribe((ids) =>
+      this.explored.set(`${ids.length} lines open`)
+    )
+    thick.open('none')
+    thick.close()
     callers.openedChange.subscribe((ids) =>
       this.explored.set(`${ids.length} services show callers`)
     )
@@ -876,6 +893,7 @@ class Example {
           paper.engine() === engine &&
           rows.engine() === engine &&
           callers.engine() === engine &&
+          thick.engine() === engine &&
           compared.engine() === engine &&
           asked.engine() === engine &&
           shape.engine() === engine &&
@@ -953,6 +971,14 @@ class Example {
           rows.edgeColumns() === false &&
           !rows.openGroups() &&
           `${rows.labels()?.nodes} in a table of ${rows.defaultItems()} by ${rows.defaultSort()?.column}, zoom ${rows.zoom()}, ${rows.fileName()}`,
+        thick.by() &&
+          thick.amount() &&
+          thick.data() &&
+          thick.label() === false &&
+          !thick.showAmount() &&
+          !thick.doubleClick() &&
+          thick.defaultOpened()?.length === 0 &&
+          `lines from ${thick.minEdges()} edges, ${thick.getOpened().length} open`,
         callers.load() &&
           callers.neighborCount() &&
           callers.defaultOpened()?.length === 0 &&
@@ -1026,6 +1052,7 @@ class Example {
       () => new GraphGridComponent(),
       () => new GraphNeighborhoodComponent(),
       () => new GraphLoadingComponent(),
+      () => new GraphMergedEdgesComponent(),
       () => new GraphToolbarComponent(),
       () => new GraphPopoverComponent(),
       () => new GraphEdgeContentComponent(),
@@ -1079,6 +1106,8 @@ class Example {
       'ɵfac' in GraphGridComponent && GraphGridComponent.ɵfac,
       'ɵcmp' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵcmp,
       'ɵfac' in GraphNeighborhoodComponent && GraphNeighborhoodComponent.ɵfac,
+      'ɵcmp' in GraphMergedEdgesComponent && GraphMergedEdgesComponent.ɵcmp,
+      'ɵfac' in GraphMergedEdgesComponent && GraphMergedEdgesComponent.ɵfac,
       'ɵcmp' in GraphLoadingComponent && GraphLoadingComponent.ɵcmp,
       'ɵfac' in GraphLoadingComponent && GraphLoadingComponent.ɵfac,
       'ɵcmp' in GraphToolbarComponent && GraphToolbarComponent.ɵcmp,

@@ -17,6 +17,7 @@ export { default as GraphFilter } from './GraphFilter.svelte'
 export { default as GraphHiddenNote } from './GraphHiddenNote.svelte'
 export { default as GraphHistory } from './GraphHistory.svelte'
 export { default as GraphLoading } from './GraphLoading.svelte'
+export { default as GraphMergedEdges } from './GraphMergedEdges.svelte'
 export { default as GraphMinimap } from './GraphMinimap.svelte'
 export { default as GraphEdgeContent } from './GraphEdgeContent.svelte'
 export { default as GraphEdgeLine } from './GraphEdgeLine.svelte'
@@ -64,6 +65,8 @@ export type {
   GraphHistoryProps,
   GraphLegendProps,
   GraphLoadingProps,
+  GraphMergedEdgesExports,
+  GraphMergedEdgesProps,
   GraphMinimapProps,
   GraphEdgeContentProps,
   GraphEdgeLineProps,
@@ -105,7 +108,9 @@ export {
   bridgeHiddenNodes,
   getExpandMenuItems,
   getGroupMenuItems,
-  getHideMenuItems
+  getHideMenuItems,
+  getMergeMenuItems,
+  getSelectMenuItems
 } from '@graphspotlight/engine'
 export type {
   GraphExpandTexts,
@@ -127,6 +132,11 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphMenuTarget,
+  GraphMergedEdge,
+  GraphMergeMenuTexts,
+  GraphSelectField,
+  GraphSelectMenuOptions,
+  GraphSelectMenuTexts,
   GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,

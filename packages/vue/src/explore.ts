@@ -26,6 +26,7 @@ import {
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
+  attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
   attachGraphPathFinder,
@@ -81,6 +82,8 @@ import {
   type GraphMenuTarget,
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodFocus,
+  type GraphMergedEdgesHandle,
+  type GraphMergedEdgesOptions,
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
@@ -140,6 +143,7 @@ type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type MenuTarget = GraphMenuTarget<any, any>
 type ExpandOptions = GraphExpandOptions<any, any>
+type MergeOptions = GraphMergedEdgesOptions<any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
@@ -1544,6 +1548,92 @@ export const GraphGrid = /* @__PURE__ */ defineComponent({
       }),
       (engine, options) => attachGraphGrid(engine, options)
     )
+    return () => h('div', { ref: host, hidden: true })
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphMergedEdgesExpose {
+  /** Shows each edge of a line. Takes the id of the line or of an edge in it. */
+  open(edgeId: GraphId): void
+  /** Draws the edges as one line again. Without an id, all of them. */
+  close(edgeId?: GraphId): void
+  getOpened(): readonly GraphId[]
+}
+
+/**
+ * Draws all edges in one direction between the same two nodes as one line that
+ * gets wider with their number. A double click shows each of them. Your graph
+ * stays as it is. Put it in the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphMergedEdges = /* @__PURE__ */ defineComponent({
+  name: 'GraphMergedEdges',
+  props: {
+    ...viewProp,
+    /**
+     * Edges with different values get a line of their own, for example one for
+     * each kind. Without it, all edges in one direction between two nodes share a
+     * line.
+     */
+    by: { type: Function as PropType<MergeOptions['by']> },
+    /**
+     * What the width of a line stands for, for example a sum of money. Defaults to
+     * the number of edges.
+     */
+    amount: { type: Function as PropType<MergeOptions['amount']> },
+    /**
+     * The label of a line, or false for none. Defaults to `Transfer ×12` when all
+     * edges have the label `Transfer`, otherwise to `×12`. A function also labels
+     * edges that have a line for themselves.
+     */
+    label: {
+      type: [Function, Boolean] as PropType<MergeOptions['label']>,
+      // Vue reads a missing boolean as false.
+      default: undefined
+    },
+    /** The `data` of a line, for your style rules, the details and the tooltip. */
+    data: { type: Function as PropType<MergeOptions['data']> },
+    /** Fewer edges than this stay on their own. Defaults to 2. */
+    minEdges: { type: Number },
+    /** Wider lines for larger amounts. */
+    showAmount: { type: Boolean, default: true },
+    /** Opens a line and merges it again on a double click. */
+    doubleClick: { type: Boolean, default: true },
+    /** Lines that are open at first, as `getOpened` returned them. Read once. */
+    defaultOpened: { type: Array as PropType<readonly GraphId[]> }
+  },
+  emits: {
+    /** The ids of the open lines after each change. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    openedChange: (_edgeIds: readonly GraphId[]) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<MergeOptions, GraphMergedEdgesHandle>(
+      props,
+      () => ({
+        by: props.by,
+        amount: props.amount,
+        label: props.label,
+        data: props.data,
+        minEdges: props.minEdges,
+        showAmount: props.showAmount,
+        doubleClick: props.doubleClick,
+        defaultOpened: props.defaultOpened,
+        onOpenedChange: (edgeIds) => emit('openedChange', edgeIds)
+      }),
+      (engine, options) => attachGraphMergedEdges(engine, options)
+    )
+    expose({
+      open: (edgeId) => current()?.open(edgeId),
+      close: (edgeId) => current()?.close(edgeId),
+      getOpened: () => current()?.getOpened() ?? []
+    } satisfies GraphMergedEdgesExpose)
     return () => h('div', { ref: host, hidden: true })
   }
 })

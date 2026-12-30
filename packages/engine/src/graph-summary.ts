@@ -139,7 +139,11 @@ function summarize<NodeData, EdgeData>(
   view: GraphViewSnapshot<NodeData, EdgeData>,
   findReadingDirection: DescriptionParts['findReadingDirection']
 ): GraphSummary {
-  const { nodes, edges, groups = [], provenance } = view
+  const { nodes, groups = [], provenance, mergedEdges } = view
+  // A line that stands for several edges counts as all of them.
+  const edges = mergedEdges
+    ? view.edges.flatMap((edge) => mergedEdges.get(edge.key)?.edges ?? [edge])
+    : view.edges
   const places = new Map(nodes.map(({ key }, index) => [key, index]))
   const degrees = new Int32Array(nodes.length)
   // Union-find: every node points towards the first node of its part.

@@ -1660,7 +1660,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1898,6 +1898,104 @@ type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeDat
     readonly position: WorldPoint;
     readonly type: 'canvas';
 };
+
+// GraphMergeMenuTexts
+interface GraphMergeMenuTexts {
+    readonly open?: (count: number) => string;
+    readonly close?: string;
+    readonly closeAll?: string;
+}
+
+// GraphMergedEdge
+interface GraphMergedEdge<EdgeData = unknown> {
+    readonly id: string;
+    readonly edges: readonly GraphEdge<EdgeData>[];
+    readonly amount: number;
+    readonly value?: boolean | number | string;
+    readonly isOpen: boolean;
+}
+
+// GraphMergedEdges @experimental
+const GraphMergedEdges: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    amount: {
+        type: PropType<MergeOptions["amount"]>;
+    };
+    by: {
+        type: PropType<MergeOptions["by"]>;
+    };
+    data: {
+        type: PropType<MergeOptions["data"]>;
+    };
+    defaultOpened: {
+        type: PropType<readonly GraphId[]>;
+    };
+    doubleClick: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    label: {
+        default: undefined;
+        type: PropType<MergeOptions["label"]>;
+    };
+    minEdges: {
+        type: NumberConstructor;
+    };
+    showAmount: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    openedChange: (_edgeIds: readonly GraphId[]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    amount: {
+        type: PropType<MergeOptions["amount"]>;
+    };
+    by: {
+        type: PropType<MergeOptions["by"]>;
+    };
+    data: {
+        type: PropType<MergeOptions["data"]>;
+    };
+    defaultOpened: {
+        type: PropType<readonly GraphId[]>;
+    };
+    doubleClick: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    label: {
+        default: undefined;
+        type: PropType<MergeOptions["label"]>;
+    };
+    minEdges: {
+        type: NumberConstructor;
+    };
+    showAmount: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onOpenedChange?: ((_edgeIds: readonly GraphId[]) => any) | undefined;
+}>, {
+    doubleClick: boolean;
+    label: ((merged: import("@graphspotlight/engine").GraphMergedEdge<any>) => string | undefined) | false | undefined;
+    showAmount: boolean;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphMergedEdgesExpose @experimental
+interface GraphMergedEdgesExpose {
+    open(edgeId: GraphId): void;
+    close(edgeId?: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
 
 // GraphMinimap @experimental
 const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -2783,6 +2881,23 @@ interface GraphSearchExpose {
     focus(): void;
 }
 
+// GraphSelectField
+type GraphSelectField<NodeData = unknown, EdgeData = unknown> = GraphPatternField<NodeData, EdgeData>;
+
+// GraphSelectMenuOptions
+interface GraphSelectMenuOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly fields?: readonly GraphSelectField<NodeData, EdgeData>[];
+    readonly labels?: GraphSelectMenuTexts;
+}
+
+// GraphSelectMenuTexts
+interface GraphSelectMenuTexts {
+    readonly similar?: (count: number, field: string, value: string | null) => string;
+    readonly neighbors?: string;
+    readonly all?: string;
+    readonly invert?: string;
+}
+
 // GraphSelectionInput @experimental
 type GraphSelectionInput = SelectionStateInput;
 
@@ -3361,6 +3476,12 @@ function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
 
+// getMergeMenuItems
+function getMergeMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphMergeMenuTexts): readonly GraphMenuItem[];
+
+// getSelectMenuItems
+function getSelectMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fields, labels }?: GraphSelectMenuOptions<NodeData, EdgeData>): readonly GraphMenuItem[];
+
 // resolveInteractionOptions @experimental
 function resolveInteractionOptions(input: GraphInteractionOptions | boolean | undefined): Required<GraphInputPolicy>;
 
@@ -3428,6 +3549,9 @@ type MarkedRaw = ReturnType<typeof markRaw<object>>;
 
 // MenuTarget
 type MenuTarget = GraphMenuTarget<any, any>;
+
+// MergeOptions
+type MergeOptions = GraphMergedEdgesOptions<any>;
 
 // PathOptions
 type PathOptions = GraphPathFinderOptions<any>;

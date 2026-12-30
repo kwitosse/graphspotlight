@@ -70,6 +70,12 @@ Sections, to search for when the file is too long to read at once: Before you wr
   inside `Graph`. For groups from a selection, add `getGroupMenuItems(engine, target)` to
   the `items` of `GraphContextMenu`. Do not compute `groups` for this yourself. Angular
   has `graphspotlight-group-picker`.
+- When the same two nodes have many edges, such as payments or calls, put
+  `GraphMergedEdges` inside `Graph`. It draws one line with the number, and a double click
+  shows each edge. For a sum, pass `amount={(edge) => edge.data?.amount}`. Do not merge the
+  edges in your data. Angular has `graphspotlight-merged-edges`.
+- To let people select everything with the same value, add
+  `getSelectMenuItems(engine, target)` to the `items` of `GraphContextMenu`.
 - To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
@@ -729,7 +735,7 @@ function TeamGraph() {
 ```
 
 The search jumps to a node, the filter hides values, and the details open for the
-selected node. `GraphContextMenu` adds a right-click menu, and `GraphToolbar` shows buttons at the selection. `GraphExpand` loads the neighbors of a node when someone opens it. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphChanges` shows what changed between two versions. `GraphAnalysis` offers questions such as which nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and mark them as done. `GraphEventTimeline` shows when each edge happened. `GraphPopover` shows your own content at a node or edge, `GraphEdgeLine` and `GraphEdgeContent` let your components draw edges and stand on them, and `GraphLoading` a sign while the first layout runs. See
+selected node. `GraphContextMenu` adds a right-click menu, and `GraphToolbar` shows buttons at the selection. `GraphExpand` loads the neighbors of a node when someone opens it. `GraphNeighborhood` shows only what is within a few steps of a node. `GraphHiddenNote` with `getHideMenuItems` lets people hide nodes or keep only some, and `GraphStylePicker` lets them choose what colors and sizes show. `GraphGroupPicker` groups nodes by a field of the data, and `getGroupMenuItems` groups a selection. `GraphMergedEdges` draws many edges between the same two nodes as one line, and `getSelectMenuItems` selects everything with the same value. `GraphPathFinder` shows how two nodes are connected, `GraphHistory` goes back and forward through what people did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and edges in a table next to the graph. `GraphChanges` shows what changed between two versions. `GraphAnalysis` offers questions such as which nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and mark them as done. `GraphEventTimeline` shows when each edge happened. `GraphPopover` shows your own content at a node or edge, `GraphEdgeLine` and `GraphEdgeContent` let your components draw edges and stand on them, and `GraphLoading` a sign while the first layout runs. See
 [search, filter and inspect](https://graphspotlight.dev/docs/guides/explore.html).
 
 ### Show how a graph changed over time

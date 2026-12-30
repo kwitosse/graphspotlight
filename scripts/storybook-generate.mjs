@@ -830,6 +830,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'merged-edges.tsx',
+    'merged-edges',
+    'Many edges as one line',
+    'Draw all edges between the same two nodes as one line, open it again and select everything alike.',
+    'GraphMergedEdges getMergeMenuItems getSelectMenuItems React merge aggregate bundle combine parallel multiple edges links same nodes count sum width weight multigraph select similar same type value property neighbors invert selection all'
+  ],
+  [
+    'engine-merged-edges.ts',
+    'merged-edges-without-react',
+    'Many edges as one line without React',
+    'Attach merged edges and the entries that select alike to an engine.',
+    'attachGraphMergedEdges getMergeMenuItems getSelectMenuItems vanilla JavaScript without framework aggregate parallel edges select similar'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'merged-edges.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'graph-table.tsx',
     'table',
     'Show a table next to the graph',
