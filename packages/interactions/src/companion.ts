@@ -2,7 +2,7 @@ import type { GraphEdge } from '@graphspotlight/core'
 import { edgeNames, resultEdgeNames } from './companion-names.js'
 import { companionSource } from './companion-source.js'
 import type { GraphExploration, ExplorationItem } from './exploration.js'
-import { LIST_ATTRIBUTE } from './item-list.js'
+import { LIST_ATTRIBUTE } from './input-target.js'
 
 // Radio buttons of two lists on one page must not share a group.
 let groups = 0

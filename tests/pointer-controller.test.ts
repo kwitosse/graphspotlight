@@ -374,22 +374,40 @@ describe('shared pointer gestures', () => {
     disabled.controller.pointerCancel()
     disabled.controller.dispose()
   })
-  it('keeps wheel and browser pinch defaults and allows independent sensitivity', () => {
-    for (const pinch of [true, false]) {
-      const input = setup()
-      input.controller.wheel({ x: 200, y: 150 }, -10, pinch)
-      expect(input.viewport().zoom).toBeCloseTo(1.020201, 5)
-      input.controller.dispose()
-    }
+  it('follows the fingers of a trackpad pinch and allows independent sensitivity', () => {
+    const point = { x: 200, y: 150 }
+    const plain = setup()
+    plain.controller.wheel(point, -10)
+    expect(plain.viewport().zoom).toBeCloseTo(Math.exp(0.02), 5)
+    plain.controller.dispose()
+    // Browsers report a pinch to twice the size as -100 * ln 2 in small steps.
+    const pinch = setup()
+    for (let step = 0; step < 10; step++)
+      pinch.controller.wheel(point, -10 * Math.LN2, true)
+    expect(pinch.viewport().zoom).toBeCloseTo(2, 5)
+    pinch.controller.dispose()
     const input = setup({
       wheelZoomSensitivity: 0.004,
       pinchZoomSensitivity: 0.014
     })
-    input.controller.wheel({ x: 200, y: 150 }, -10)
+    input.controller.wheel(point, -10)
     expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.04))
-    input.controller.wheel({ x: 200, y: 150 }, -10, true)
+    input.controller.wheel(point, -10, true)
     expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.18))
     input.controller.dispose()
+  })
+
+  it('does not jump when a mouse wheel with Ctrl reports a large step', () => {
+    for (const policy of [{}, { pinchZoomSensitivity: 0.05 }]) {
+      const input = setup(policy)
+      const wheel = (delta: number) =>
+        input.controller.wheel({ x: 200, y: 150 }, delta, true)
+      wheel(-120)
+      expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.25))
+      wheel(120)
+      expect(input.viewport().zoom).toBeCloseTo(1)
+      input.controller.dispose()
+    }
   })
 
   it('makes line-mode stepping explicit and keeps pixel, page and pinch deltas continuous', () => {
@@ -407,10 +425,11 @@ describe('shared pointer gestures', () => {
     expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.001))
     wheel(-1, 2)
     expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.201))
+    // Three lines are 48 pixels, more than one step of a pinch may zoom.
     wheel(-3, 1, true)
-    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.297))
+    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.451))
     wheel(0, 1)
-    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.297))
+    expect(input.viewport().zoom).toBeCloseTo(Math.exp(0.451))
     input.controller.dispose()
   })
 

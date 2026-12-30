@@ -281,7 +281,7 @@ describe('private pilot SDK regressions', () => {
       t.controller.pointerMove(t.input(250, 220))
       const point = { x: 250, y: 220 }
       const before = screenToWorld(t.engine.getViewport(), point)
-      expect(t.controller.wheel(point, -100, true)).toBe(enabled)
+      expect(t.controller.wheel(point, -20, true)).toBe(enabled)
       const zoom = t.engine.getViewport().zoom
       expect(zoom).toBeCloseTo(enabled ? Math.exp(0.2) : 1)
       t.controller.pointerMove(t.input(275, 220))

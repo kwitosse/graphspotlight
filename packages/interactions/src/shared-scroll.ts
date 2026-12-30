@@ -1,3 +1,4 @@
+import { scrollerInside } from './input-target.js'
 import type { GraphInputPolicy } from './pointer-controller.js'
 
 /** The browser gestures that the graph leaves to the page. */
@@ -43,7 +44,13 @@ export function attachSharedScroll(
     if (shared) return shared.sync()
     const { sharedScroll, wheelAction } = policy()
     if (!sharedScroll && wheelAction !== 'auto') return
-    if (details) shared = details.createSharedScroll(surface, policy, isTarget)
+    if (details)
+      shared = details.createSharedScroll(
+        surface,
+        policy,
+        (target, wheel) =>
+          isTarget(target) && !(wheel && scrollerInside(surface, wheel))
+      )
     else if (!loading) {
       loading = true
       loadSharedScroll().then(sync, (error: unknown) => {
