@@ -271,11 +271,13 @@ export function updateNodeMeasurements<NodeData, EdgeData>(
     runtime.engine.store.getNode(id)?.id ??
     state.snapshot.nodes.find((node) => node.key === key)?.id
   const result = runtime.nodeMeasurements.update(updates, valid, options)
-  if (result.changed)
+  if (result.changed) {
     invalidateNodeMeasurementGeometry(
       runtime,
       updates.map(({ id }) => id)
     )
+    runtime.growthRoom?.sizesChanged()
+  }
   return result.accepted
 }
 

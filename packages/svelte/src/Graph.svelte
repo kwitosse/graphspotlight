@@ -519,10 +519,10 @@
   })
 
   $effect(() => {
-    const { pinnedNodeIds, pinOnDrag, rerouteOnDrag } = props
+    const { pinnedNodeIds, pinOnDrag, rerouteOnDrag, makeRoom } = props
     untrack(() => {
       try {
-        pins.update({ pinnedNodeIds, pinOnDrag, rerouteOnDrag })
+        pins.update({ pinnedNodeIds, pinOnDrag, rerouteOnDrag, makeRoom })
       } catch (error) {
         report(error)
       }

@@ -90,6 +90,7 @@ interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
 // GraphPins
 interface GraphPins {
     engineOptions(props: GraphPinProps): {
+        readonly makeRoom: boolean;
         readonly pinOnDrag: boolean;
         readonly pinnedNodeIds: readonly GraphId[];
         readonly rerouteOnDrag: ObstacleRouterOptions | boolean;
@@ -560,6 +561,7 @@ class EngineState<NodeData, EdgeData> {
     readonly pins: PinnedNodes;
     pinOnDrag: boolean;
     rerouteOnDrag: ResolvedObstacleRouterOptions | null;
+    growthRoom: GrowthRoom | null;
     routedFor: RoutedPicture | null;
     reroutes: RerouteHistory | null;
     heldRoutes: ReadonlyMap<string, LayoutEdgeRoute> | null;
@@ -713,6 +715,7 @@ interface GraphPinProps {
     readonly pinnedNodeIds?: readonly GraphId[] | undefined;
     readonly pinOnDrag?: boolean | undefined;
     readonly rerouteOnDrag?: ObstacleRouterOptions | boolean | undefined;
+    readonly makeRoom?: boolean | undefined;
 }
 
 // GraphStructure
@@ -757,6 +760,14 @@ class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     refresh(source: GraphSnapshot<NodeData, EdgeData>, markStaleOnFailure?: boolean): GraphViewRefreshResult<NodeData, EdgeData>;
     noteSourceChangeDuringEvaluation(sourceVersion: number): boolean;
     destroy(): void;
+}
+
+// GrowthRoom
+interface GrowthRoom {
+    sizesChanged(): void;
+    arranged(): void;
+    withMoves<NodeData, EdgeData>(graph: RawGraphInput<NodeData, EdgeData>): RawGraphInput<NodeData, EdgeData>;
+    stop(): void;
 }
 
 // HiddenItems

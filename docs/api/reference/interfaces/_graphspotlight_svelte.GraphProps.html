@@ -298,10 +298,11 @@ so that a geometry-aware layout leaves room for large nodes.</p>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="makeroom"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>make<wbr/>Room</span><a href="#makeroom" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">makeRoom</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span></div>
-<div class="tsd-comment tsd-typography"><p>With <code>graphUpdatePolicy</code> set to <code>preserve</code>, nearby nodes move aside,
-animated, when a new node finds no free place near its neighbors with clear
-edges. Pinned nodes and those with a <code>position</code> in <code>graph</code> stay. Off by
-default.</p>
+<div class="tsd-comment tsd-typography"><p>Moves nodes aside, animated, when another one needs the room. This happens
+when a card or node grows, and they go back when it shrinks again. With
+<code>graphUpdatePolicy</code> set to <code>preserve</code>, it also happens when a new node finds
+no free place near its neighbors with clear edges. Nodes with a <code>position</code> in
+<code>graph</code> stay then. Pinned nodes always stay. Off by default.</p>
 </div></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="node"><code class="tsd-tag">Optional</code> <code class="tsd-tag">Readonly</code> <code class="tsd-tag">Experimental</code><span>node</span><a href="#node" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>

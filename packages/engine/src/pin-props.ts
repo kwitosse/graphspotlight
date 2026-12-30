@@ -8,6 +8,7 @@ export interface GraphPinProps {
   readonly pinnedNodeIds?: readonly GraphId[] | undefined
   readonly pinOnDrag?: boolean | undefined
   readonly rerouteOnDrag?: boolean | ObstacleRouterOptions | undefined
+  readonly makeRoom?: boolean | undefined
 }
 
 export interface GraphPins {
@@ -16,6 +17,7 @@ export interface GraphPins {
     readonly pinnedNodeIds: readonly GraphId[]
     readonly pinOnDrag: boolean
     readonly rerouteOnDrag: boolean | ObstacleRouterOptions
+    readonly makeRoom: boolean
   }
   /** Follows changes in this engine until the returned function is called. */
   attach<NodeData, EdgeData>(
@@ -26,7 +28,7 @@ export interface GraphPins {
 }
 
 /**
- * Connects the pins of an engine, and what follows a drag, to the props of a
+ * Connects the pins of an engine, and what follows a drag or a larger node, to the props of a
  * framework binding.
  */
 export function createGraphPins(
@@ -36,7 +38,7 @@ export function createGraphPins(
   let current: readonly GraphId[] = []
   let engine: Pick<
     GraphEngine,
-    'setPinnedNodeIds' | 'setPinOnDrag' | 'setRerouteOnDrag'
+    'setPinnedNodeIds' | 'setPinOnDrag' | 'setRerouteOnDrag' | 'setMakeRoom'
   > | null = null
   let applying = false
   /** Returns true when the app passed other pins than last time. */
@@ -53,7 +55,8 @@ export function createGraphPins(
       return {
         pinnedNodeIds: current,
         pinOnDrag: props.pinOnDrag ?? false,
-        rerouteOnDrag: props.rerouteOnDrag ?? false
+        rerouteOnDrag: props.rerouteOnDrag ?? false,
+        makeRoom: props.makeRoom ?? false
       }
     },
     attach(next) {
@@ -70,6 +73,7 @@ export function createGraphPins(
     update(props) {
       engine?.setPinOnDrag(props.pinOnDrag ?? false)
       engine?.setRerouteOnDrag(props.rerouteOnDrag ?? false)
+      engine?.setMakeRoom(props.makeRoom ?? false)
       if (!read(props)) return
       applying = true
       try {

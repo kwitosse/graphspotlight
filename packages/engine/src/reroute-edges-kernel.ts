@@ -12,6 +12,7 @@ import {
 import type { EngineState } from './engine-state.js'
 import { scheduleRenderIfMounted, setHeldRoutes } from './engine-rendering.js'
 import type { GraphLayoutArtifacts } from './layout-artifacts.js'
+import { stretchRoute as stretch } from './route-ends.js'
 import type { RerouteHistory, RoutedPicture } from './reroute-edges.js'
 import type { GraphViewSnapshot } from './view.js'
 
@@ -225,24 +226,4 @@ export function holdRoutes<NodeData, EdgeData>(
     if (points !== route.points) held.set(route.key, { ...route, points })
   }
   setHeldRoutes(runtime, held.size > 0 ? held : null)
-}
-
-/** Moves one end of a route. The next bend follows a right angle. */
-function stretch(
-  points: readonly Point[],
-  to: Point,
-  atEnd = false
-): readonly Point[] {
-  const end = atEnd ? points.length - 1 : 0
-  const next = atEnd ? end - 1 : 1
-  const from = points[end]
-  if (from.x === to.x && from.y === to.y) return points
-  const moved = [...points]
-  moved[end] = to
-  if (points.length > 2)
-    moved[next] = {
-      x: points[next].x === from.x ? to.x : points[next].x,
-      y: points[next].y === from.y ? to.y : points[next].y
-    }
-  return moved
 }

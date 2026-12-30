@@ -126,6 +126,12 @@ test('pins, saves and restores without React', async ({ page }) => {
   await press('Arrange again')
   await expect(pinned).toHaveText('Gate, Church, Bridge')
 
+  // Room for a box that opens is no reason to pin a node.
+  await press('Open or close the market')
+  await page.getByLabel('Make room for the open market').uncheck()
+  await press('Open or close the market')
+  await expect(pinned).toHaveText('Gate, Church, Bridge')
+
   await page.getByLabel('Pin what people move').uncheck()
   await press('Unpin all')
   await press('Move the bridge up')

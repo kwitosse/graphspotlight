@@ -66,7 +66,8 @@ With server rendering, read
 - Set `graphUpdatePolicy="preserve"` when data is added later.
   Without it, a new `graph` object arranges and frames everything
   again.
-  Add `makeRoom` to let nearby nodes move aside for new ones.
+  Add `makeRoom` to let nearby nodes move aside for new ones, and for cards
+  that open. Do not run the layout again for an open card.
 - Look for a prop or a ready-made part before you build a control, a layer, a layout
   or a path search yourself.
 

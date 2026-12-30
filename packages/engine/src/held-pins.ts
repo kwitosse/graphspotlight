@@ -1,4 +1,8 @@
-import { getSourceNodeSize, type Point } from '@graphspotlight/core'
+import {
+  getSourceNodeSize,
+  type GraphNode,
+  type Point
+} from '@graphspotlight/core'
 import type {
   LayoutEdgeRoute,
   LayoutLabelPlacement,
@@ -132,6 +136,15 @@ function shift({ x, y }: Point, move: Point): Point {
   return { x: x + move.x, y: y + move.y }
 }
 
+/** The size that a node got from the app, the page or its label. */
+export const knownSize = <NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  { key, attributes }: Pick<GraphNode, 'key' | 'attributes'>
+): { readonly width: number; readonly height: number } | undefined =>
+  getSourceNodeSize(attributes) ??
+  runtime.nodeMeasurements.get(key) ??
+  runtime.fittedNodes.get(key)?.size
+
 /** The nodes of the view with their sizes and groups, at these places. */
 export function asideNodes<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -146,9 +159,7 @@ export function asideNodes<NodeData, EdgeData>(
     const place = places.get(key)
     if (!place) return []
     const size =
-      getSourceNodeSize(attributes) ??
-      runtime.nodeMeasurements.get(key) ??
-      runtime.fittedNodes.get(key)?.size ??
+      knownSize(runtime, { key, attributes }) ??
       measured.get(key) ??
       DEFAULT_SIZE
     return {

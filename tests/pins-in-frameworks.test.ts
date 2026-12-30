@@ -125,6 +125,31 @@ describe.each(mounts)('pins in %s', (_name, mountGraph) => {
     expect(Math.hypot(own.x - hub.x, own.y - hub.y)).toBeLessThan(120)
   })
 
+  it('moves nodes aside for one that grows, and back', async () => {
+    const graph = await mountGraph(
+      {
+        graph: { nodes, edges },
+        layout: createGridLayout({ columns: 2, cellHeight: 60 }),
+        makeRoom: true
+      },
+      () => {}
+    )
+    await vi.dynamicImportSettled()
+    const grow = async (height: number) => {
+      graph.engine().updateNodeMeasurements([{ id: 'a', width: 40, height }])
+      await settle()
+    }
+    await grow(40)
+    const before = placeOf(graph, 'c')
+    await grow(200)
+    expect(placeOf(graph, 'c').y).toBeGreaterThan(before.y + 100)
+    await grow(40)
+    expect(placeOf(graph, 'c')).toEqual(before)
+    await graph.update({ makeRoom: false })
+    await grow(200)
+    expect(placeOf(graph, 'c')).toEqual(before)
+  })
+
   it.each([
     ['preserved data', { graphUpdatePolicy: 'preserve' }],
     ['an animated layout', { layoutOptions: { animate: true } }],
