@@ -111,17 +111,30 @@ export function holdPicture<NodeData, EdgeData>(
 /** Call this before the layout is applied, and `start` right after it. */
 export function prepareLayoutTransition<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
-  animate: GraphEngineLayoutOptions['animate']
+  animate: GraphEngineLayoutOptions['animate'],
+  /** How far these nodes jump before the movement starts. */
+  jumps?: ReadonlyMap<string, Point>
 ): PreparedLayoutTransition | null {
   const options = transitionOptions(runtime, animate)
   const picture = options && readPicture(runtime)
   if (!picture) return null
+  const start = jumps
+    ? {
+        ...picture,
+        places: new Map(
+          [...picture.places].map(([key, { x, y }]) => {
+            const jump = jumps.get(key)
+            return [key, jump ? { x: x + jump.x, y: y + jump.y } : { x, y }]
+          })
+        )
+      }
+    : picture
   // A movement that is already under way goes on without a pause.
   const easing =
     options.easing ?? (runtime.animation ? 'ease-out' : 'ease-in-out')
   return {
     start: () =>
-      startTransition(runtime, picture, {
+      startTransition(runtime, start, {
         ...options,
         easing,
         reducedMotion: false

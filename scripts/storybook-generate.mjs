@@ -1256,6 +1256,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/growing-cards.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--growing-cards',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'Make room for open cards',
+    description:
+      'Move the other cards aside while one is open, and back when it closes.',
+    search:
+      'makeRoom renderNode card grow expand collapse open close details accordion resize overlap cover push neighbors aside React',
+    test: 'growing-cards.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/engine-pins.ts',
   verifyTypeEvidence: true,
   story: claim({

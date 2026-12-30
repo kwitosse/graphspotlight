@@ -687,6 +687,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     unpinNodes(ids?: readonly GraphId[]): boolean;
     setPinOnDrag(enabled: boolean): void;
     setRerouteOnDrag(options: ObstacleRouterOptions | boolean): void;
+    setMakeRoom(enabled: boolean): void;
     // @internal
     nodesMoved(ids: readonly GraphId[]): void;
     // @internal
@@ -884,6 +885,7 @@ interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
     pinnedNodeIds?: readonly GraphId[];
     pinOnDrag?: boolean;
     rerouteOnDrag?: ObstacleRouterOptions | boolean;
+    makeRoom?: boolean;
     renderScheduler?: GraphEngineRenderScheduler;
     resizeObserverFactory?: GraphEngineResizeObserverFactory | null;
     lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler;
@@ -1596,6 +1598,7 @@ interface GraphMergedEdgesOptions<EdgeData = unknown> {
     readonly amount?: (edge: GraphEdge<EdgeData>) => number | null | undefined;
     readonly label?: ((merged: GraphMergedEdge<EdgeData>) => string | undefined) | false;
     readonly data?: (merged: GraphMergedEdge<EdgeData>) => EdgeData | undefined;
+    readonly bothWays?: boolean;
     readonly minEdges?: number;
     readonly showAmount?: boolean;
     readonly doubleClick?: boolean;

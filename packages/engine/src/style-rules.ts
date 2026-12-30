@@ -172,7 +172,7 @@ const fields = {
     'backgroundInsets'
   ],
   labelInsets: ['top', 'right', 'bottom', 'left'],
-  arrow: ['end', 'size'],
+  arrow: ['end', 'both', 'size'],
   marker: ['shape', 'size', 'hollow', 'points']
 } as const
 const CHOICES: Readonly<Record<string, readonly string[] | undefined>> = {
@@ -259,7 +259,7 @@ function tokens(
         ? kind === 'node'
           ? isBuiltInNodeShape(value)
           : isBuiltInEdgeShape(value)
-        : ['visible', 'curved', 'end'].includes(key)
+        : ['visible', 'curved', 'end', 'both'].includes(key)
           ? typeof value === 'boolean'
           : key === 'ellipsis'
             ? typeof value === 'string'
@@ -689,7 +689,7 @@ export function equalStyleGeometry<N, E>(
         'strokeWidth',
         'visible'
       ]) ||
-      !equalFields(left.arrow, right.arrow, ['end', 'size']) ||
+      !equalFields(left.arrow, right.arrow, ['end', 'both', 'size']) ||
       !equalMarker(left.startMarker, right.startMarker) ||
       !equalMarker(left.endMarker, right.endMarker)
     )

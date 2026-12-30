@@ -168,10 +168,11 @@ export interface GraphProps {
    */
   readonly followNewNodes?: boolean | GraphFollowNewNodesOptions
   /**
-   * With `graphUpdatePolicy` set to `preserve`, nearby nodes move aside,
-   * animated, when a new node finds no free place near its neighbors with clear
-   * edges. Pinned nodes and those with a `position` in `graph` stay. Off by
-   * default.
+   * Moves nodes aside, animated, when another one needs the room. This happens
+   * when a card or node grows, and they go back when it shrinks again. With
+   * `graphUpdatePolicy` set to `preserve`, it also happens when a new node finds
+   * no free place near its neighbors with clear edges. Nodes with a `position` in
+   * `graph` stay then. Pinned nodes always stay. Off by default.
    */
   readonly makeRoom?: boolean
   /**

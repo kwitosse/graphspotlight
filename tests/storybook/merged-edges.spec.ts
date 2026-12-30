@@ -43,6 +43,15 @@ test('lists the edges of a line, opens it and selects alike', async ({
 
   await page.getByRole('checkbox', { name: 'One line for each kind' }).check()
   await expect(list.getByRole('option')).toHaveCount(28)
+  await page.getByRole('checkbox', { name: 'One line for each kind' }).uncheck()
+  // Two companies pay each other, so two of the eleven lines become one.
+  const bothWays = page.getByRole('checkbox', {
+    name: 'One line for both directions'
+  })
+  await bothWays.check()
+  await expect(list.getByRole('option')).toHaveCount(18)
+  await bothWays.uncheck()
+  await expect(list.getByRole('option')).toHaveCount(19)
   await page.getByRole('checkbox', { name: 'Merge edges' }).uncheck()
   // The list holds up to 100 of the 153 nodes and edges.
   await expect(list.getByRole('option')).toHaveCount(100)

@@ -279,9 +279,10 @@ export function applyLayoutResult<NodeData, EdgeData>(
     if (arranged.size + runtime.arranged.size > 0)
       runtime.renderSnapshotCache = null
     // A result for some of the nodes, such as an insertion, is no new layout.
-    if (result.positions.length === snapshotBefore.nodes.length)
+    if (result.positions.length === snapshotBefore.nodes.length) {
       clearLayoutArtifacts(runtime)
-    else if (result.positions.length > 0) releaseLayoutArtifacts(runtime)
+      runtime.growthRoom?.arranged()
+    } else if (result.positions.length > 0) releaseLayoutArtifacts(runtime)
     try {
       const syntheticKeys = new Set(
         snapshotBefore.provenance.nodes
@@ -352,7 +353,8 @@ export function applyLayoutResult<NodeData, EdgeData>(
           runtime.keepsUnmovedRoutes =
             geometryBefore === null ||
             ownLayout?.keepsUnmovedRoutes === true ||
-            runtime.rerouteOnDrag !== null
+            runtime.rerouteOnDrag !== null ||
+            runtime.growthRoom !== null
           runtime.reroutes = null
           runtime.routedFor = {
             nodes: runtime.engine.viewSnapshot().nodes,

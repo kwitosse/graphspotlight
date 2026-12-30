@@ -590,9 +590,11 @@ export interface GraphProps<
    */
   readonly followNewNodes?: boolean | GraphFollowNewNodesOptions
   /**
-   * With `graphUpdatePolicy="preserve"`, nearby nodes move aside, animated, when
-   * a new node finds no free place near its neighbors with clear edges. Pinned
-   * nodes and those with a `position` in `graph` stay. Off by default.
+   * Moves nodes aside, animated, when another one needs the room. This happens
+   * when a card or node grows, and they go back when it shrinks again. With
+   * `graphUpdatePolicy="preserve"`, it also happens when a new node finds no free
+   * place near its neighbors with clear edges. Nodes with a `position` in `graph`
+   * stay then. Pinned nodes always stay. Off by default.
    */
   readonly makeRoom?: boolean
   /**
@@ -1384,12 +1386,18 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
       pins.update({
         pinnedNodeIds: props.pinnedNodeIds,
         pinOnDrag: props.pinOnDrag,
-        rerouteOnDrag: props.rerouteOnDrag
+        rerouteOnDrag: props.rerouteOnDrag,
+        makeRoom: props.makeRoom
       })
     } catch (error) {
       handleError(error, latestPropsRef.current)
     }
-  }, [props.pinnedNodeIds, props.pinOnDrag, props.rerouteOnDrag])
+  }, [
+    props.pinnedNodeIds,
+    props.pinOnDrag,
+    props.rerouteOnDrag,
+    props.makeRoom
+  ])
 
   React.useEffect(() => {
     const runtime = runtimeRef.current

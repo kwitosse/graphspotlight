@@ -34,6 +34,7 @@ export interface EdgeMergeRules<EdgeData = unknown> {
   readonly label?:
     false | ((merged: GraphMergedEdge<EdgeData>) => string | undefined)
   readonly data?: (merged: GraphMergedEdge<EdgeData>) => EdgeData | undefined
+  readonly bothWays: boolean
   readonly minEdges: number
   readonly showAmount: boolean
 }
@@ -83,6 +84,8 @@ interface Bundle<E> {
   readonly from: string
   readonly to: string
   readonly first: GraphEdge<E>
+  /** What stands for the direction in the id of the line. */
+  readonly direction: boolean | 'both'
   readonly value: string | number | boolean | undefined
   readonly edges: GraphEdge<E>[]
   amount: number
@@ -91,9 +94,51 @@ interface Bundle<E> {
 /** A line that a closed group already draws for several edges. */
 interface GroupLine<E> {
   readonly line: GraphEdge<E>
-  readonly edges: readonly GraphEdge<E>[]
-  readonly amount: number
+  /** With `bothWays`, also the lines between the same two nodes. */
+  readonly lines: GraphEdge<E>[]
+  edges: readonly GraphEdge<E>[]
+  amount: number
 }
+
+/** The direction of a line for these edges, seen from one of its nodes. */
+function directionOf(
+  edges: readonly GraphEdge[],
+  from: string
+): {
+  readonly isTurned: boolean
+  readonly isBoth: boolean
+  readonly directed: boolean
+} {
+  let leadsOut = false
+  let leadsIn = false
+  for (const { directed, sourceKey } of edges)
+    if (directed)
+      if (sourceKey === from) leadsOut = true
+      else leadsIn = true
+  const isBoth = leadsOut && leadsIn
+  return {
+    isTurned: leadsIn && !leadsOut,
+    isBoth,
+    // An edge that leads both ways has no direction for paths and highlights.
+    directed: leadsOut !== leadsIn
+  }
+}
+
+/** Arrowheads at both ends, as an own style in the attributes. */
+function withArrowheads(
+  attributes: Readonly<GraphAttributes>
+): Readonly<GraphAttributes> {
+  const own = attributes[GRAPHORA_STYLE_ATTRIBUTE] as object | undefined
+  return Object.freeze({
+    ...attributes,
+    [GRAPHORA_STYLE_ATTRIBUTE]: Object.freeze({
+      ...own,
+      arrow: BOTH_ENDS
+    })
+  })
+}
+
+const BOTH_ENDS = Object.freeze({ both: true })
 
 const WIDEST = 8
 const NARROWEST = 1.5
@@ -120,12 +165,36 @@ function withWidth(
   })
 }
 
-/** A merged line has no style of its own except the width. */
-const widthOf = ({ attributes }: GraphEdge): unknown =>
-  (
-    attributes[GRAPHORA_STYLE_ATTRIBUTE] as
-      { readonly strokeWidth?: unknown } | undefined
-  )?.strokeWidth
+/** The lines of closed groups between two nodes as one. */
+function joinLines<E>(lines: readonly GraphEdge<E>[]): GraphEdge<E> {
+  const [line] = lines
+  const { isTurned, isBoth, directed } = directionOf(lines, line.sourceKey)
+  const attributes = isBoth ? withArrowheads(line.attributes) : line.attributes
+  return Object.freeze({
+    ...line,
+    ...(isTurned && {
+      source: line.target,
+      target: line.source,
+      sourceKey: line.targetKey,
+      targetKey: line.sourceKey
+    }),
+    directed,
+    attributes
+  })
+}
+
+function joinEntries(
+  entries: readonly ViewEdgeProvenance[]
+): ViewEdgeProvenance {
+  return Object.freeze({
+    kind: 'aggregate',
+    visibleKey: entries[0].visibleKey,
+    sourceNodeKeys: Object.freeze([]) as readonly [],
+    sourceEdgeKeys: Object.freeze(
+      entries.flatMap(({ sourceEdgeKeys }) => sourceEdgeKeys)
+    )
+  })
+}
 
 function readAmount<E>(
   edge: GraphEdge<E>,
@@ -231,22 +300,46 @@ function sortEdges<E>(
   )
     return last
 
+  const pairOf = ({ directed, sourceKey, targetKey }: GraphEdge<E>) => {
+    let [a, b] = [sourceKey, targetKey]
+    if ((rules.bothWays || !directed) && a > b) [a, b] = [b, a]
+    // Node keys can hold any text, so the length tells where the first one ends.
+    return `${a.length}${directed && !rules.bothWays ? '>' : '-'}${a}${b}`
+  }
   const bundles = new Map<string, Map<unknown, Bundle<E>>>()
+  const groupPairs = new Map<string, GroupLine<E>>()
   const order: (GraphEdge<E> | Bundle<E> | GroupLine<E>)[] = []
   let most = 0
   edges.forEach((edge, index) => {
     if (isOwn(edge)) {
       const members = groupLines.get(edge.key)
       const amount = amounts[index]!
+      const other = members && rules.bothWays && groupPairs.get(pairOf(edge))
+      if (other) {
+        other.lines.push(edge)
+        other.edges = [...other.edges, ...members]
+        other.amount += amount
+        most = Math.max(most, other.amount)
+        return
+      }
       most = Math.max(most, amount)
-      order.push(members ? { line: edge, edges: members, amount } : edge)
+      if (!members) {
+        order.push(edge)
+        return
+      }
+      const line = { line: edge, lines: [edge], edges: members, amount }
+      groupPairs.set(pairOf(edge), line)
+      order.push(line)
       return
     }
     const value = values[index]
-    let { sourceKey: a, targetKey: b } = edge
-    if (!edge.directed && a > b) [a, b] = [b, a]
-    // Node keys can hold any text, so the length tells where the first one ends.
-    const pair = `${a.length}${edge.directed ? '>' : '-'}${a}${b}`
+    const direction = rules.bothWays ? 'both' : edge.directed
+    const { sourceKey, targetKey } = edge
+    const [a, b] =
+      direction !== true && sourceKey > targetKey
+        ? [targetKey, sourceKey]
+        : [sourceKey, targetKey]
+    const pair = pairOf(edge)
     let lines = bundles.get(pair)
     if (!lines) bundles.set(pair, (lines = new Map()))
     let bundle = lines.get(value)
@@ -256,6 +349,7 @@ function sortEdges<E>(
         from: a,
         to: b,
         first: edge,
+        direction,
         value,
         edges: [],
         amount: 0
@@ -306,7 +400,9 @@ export function mergeEdges<N, E>(
     provenance?.edges,
     source,
     rules,
-    last && hasSameEdges ? last.sorted : undefined
+    hasSameEdges && last.merging.rules.bothWays === rules.bothWays
+      ? last.sorted
+      : undefined
   )
   const { order, derived: standsFor, most } = sorted
   if (
@@ -371,6 +467,9 @@ export function mergeEdges<N, E>(
     const before = last?.lines.get(edge.key)
     const line =
       before &&
+      before.sourceKey === edge.sourceKey &&
+      before.targetKey === edge.targetKey &&
+      before.directed === edge.directed &&
       hasSameFields(before.data, data) &&
       before.label === label &&
       hasSameText(before.attributes, attributes)
@@ -381,10 +480,13 @@ export function mergeEdges<N, E>(
   }
   for (const item of order) {
     if ('line' in item) {
-      const { line, edges: members, amount } = item
+      const { lines: parts, edges: members, amount } = item
+      const line = parts.length > 1 ? joinLines(parts) : item.line
       add(
         members.length > 1 || showsEach ? restyle(line, members, amount) : line,
-        standsFor.get(line.key)!
+        parts.length > 1
+          ? joinEntries(parts.map(({ key }) => standsFor.get(key)!))
+          : standsFor.get(line.key)!
       )
       continue
     }
@@ -392,7 +494,7 @@ export function mergeEdges<N, E>(
       add(item, standsFor.get(item.key)!)
       continue
     }
-    const { first, value, amount, from: start, to: end } = item
+    const { first, direction, value, amount, from: start, to: end } = item
     if (item.edges.length < rules.minEdges) {
       for (const edge of item.edges)
         addSource(
@@ -408,7 +510,7 @@ export function mergeEdges<N, E>(
       'merged-edge',
       start,
       end,
-      first.directed,
+      direction,
       ...(value === undefined ? [] : [value])
     ]))
     const isOpen = open.has(id)
@@ -441,25 +543,32 @@ export function mergeEdges<N, E>(
       ? lineWidth(amount, most, isCount)
       : undefined
     const before = last?.lines.get(id)
-    const isTurned = first.sourceKey !== start
+    const { isTurned, isBoth, directed } = directionOf(item.edges, start)
+    const [from, to] = isTurned ? [end, start] : [start, end]
+    const idOf = (key: string) =>
+      first.sourceKey === key ? first.source : first.target
+    const styled =
+      width === undefined ? Object.freeze({}) : withWidth({}, width)
+    const attributes = isBoth ? withArrowheads(styled) : styled
     const line: GraphEdge<E> =
       before &&
       before.label === label &&
+      before.sourceKey === from &&
+      before.directed === directed &&
       hasSameFields(before.data, data) &&
-      widthOf(before) === width
+      hasSameText(before.attributes, attributes)
         ? before
         : Object.freeze({
             id,
             key: id,
-            source: isTurned ? first.target : first.source,
-            target: isTurned ? first.source : first.target,
-            sourceKey: start,
-            targetKey: end,
-            directed: first.directed,
+            source: idOf(from),
+            target: idOf(to),
+            sourceKey: from,
+            targetKey: to,
+            directed,
             generatedId: false,
             index: output.length,
-            attributes:
-              width === undefined ? Object.freeze({}) : withWidth({}, width),
+            attributes,
             ...(label !== undefined && { label }),
             ...(data !== undefined && { data })
           })

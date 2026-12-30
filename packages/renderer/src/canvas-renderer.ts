@@ -70,6 +70,7 @@ import type {
 } from './edge-crossings.js'
 import {
   MAX_UNTRIMMED_STROKE,
+  hasArrowhead,
   resolveEdgeMarkerGeometries,
   strokedEdgeGeometry,
   edgeMarkerContains,
@@ -1491,7 +1492,7 @@ export class SlimCanvasGraphRenderer<
         (edge.style.shape ?? 'line') !== 'line' ||
         edge.style.startMarker ||
         edge.style.endMarker ||
-        (edge.directed && edge.style.arrow.end)
+        hasArrowhead(edge)
       )
         return false
       const key = JSON.stringify([edge.sourceKey, edge.targetKey].sort())

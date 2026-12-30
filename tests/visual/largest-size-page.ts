@@ -37,8 +37,8 @@ async function open(options: LargestSizeOptions): Promise<void> {
         strokeWidth: 2,
         opacity: index % 5 ? 1 : 0.5,
         shape: shapes[index % shapes.length],
-        // Some nodes have no limit.
-        ...(index % 6 ? { maxSize: 24 + (index % 3) * 8 } : {}),
+        // Some nodes have no limit, others the usual one.
+        ...(index % 5 && { maxSize: index % 6 && 24 + (index % 3) * 8 }),
         ...(index % 9 === 1 && !options.own
           ? { icon: 'server', badges: [{ text: 3 }] }
           : {})
@@ -54,6 +54,7 @@ async function open(options: LargestSizeOptions): Promise<void> {
     attributes: {
       [STYLE]: {
         strokeWidth: 1 + (index % 3),
+        ...(index % 5 === 0 ? { arrow: { both: true } } : {}),
         shape: index % 7 === 0 ? 'curve' : 'line'
       }
     }

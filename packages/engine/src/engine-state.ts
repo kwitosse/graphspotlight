@@ -43,6 +43,7 @@ import { ArrangedNodes } from './arranged-nodes.js'
 import type { ClearItems } from './clear-items.js'
 import { HiddenItems } from './hidden-items.js'
 import { PinnedNodes } from './pins.js'
+import type { GrowthRoom } from './growth-room.js'
 import type { RerouteHistory, RoutedPicture } from './reroute-edges.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
@@ -148,6 +149,8 @@ export class EngineState<NodeData, EdgeData> {
   pinOnDrag = false
   /** Routes edges again after a person has moved nodes. Null turns it off. */
   rerouteOnDrag: ResolvedObstacleRouterOptions | null = null
+  /** Moves nodes aside when one of them grows. Null while that is off. */
+  growthRoom: GrowthRoom | null = null
   /** The nodes and sizes for which the layout made its routes. */
   routedFor: RoutedPicture | null = null
   /** The routes since then, for each arrangement of the nodes. */

@@ -122,6 +122,8 @@ export function hostCapability(
     return 'wrapped-camera'
   return null
 }
+const NO_MARKER = Object.freeze({ shape: 'none' as const, size: 0 })
+
 const pathLength = (points: readonly ScreenPoint[]) => {
   let length = 0
   for (let at = 1; at < points.length; at++)
@@ -438,37 +440,38 @@ export function createGeoPresentation<N, E>(
         )
       )
         throw new GeoAdapterError('unsupported', 'projection-range')
+      const startsHere = start.x === sourcePoint.x && start.y === sourcePoint.y
+      const endsHere = end.x === targetPoint.x && end.y === targetPoint.y
+      // Each part has only one of the two arrowheads.
+      const cutBoth =
+        edge.style.arrow.both &&
+        !(startsHere && endsHere) &&
+        (edge.style.endMarker ?? {
+          shape: 'triangle' as const,
+          size: edge.style.arrow.size
+        })
       edges.push({
         ...edge,
         key,
         sourcePoint: start,
         targetPoint: end,
-        sourceKey:
-          start.x === sourcePoint.x && start.y === sourcePoint.y
-            ? sourceRep
-            : cutKey(),
-        targetKey:
-          end.x === targetPoint.x && end.y === targetPoint.y
-            ? targetRep
-            : cutKey(),
+        sourceKey: startsHere ? sourceRep : cutKey(),
+        targetKey: endsHere ? targetRep : cutKey(),
         ...(route ? { route } : {}),
         style: {
           ...edge.style,
           // Round corners would leave the route.
           ...(routed && edge.style.cornerRadius ? { cornerRadius: 0 } : {}),
-          ...(start.x !== sourcePoint.x || start.y !== sourcePoint.y
-            ? { startMarker: { shape: 'none' as const, size: 0 } }
-            : {}),
-          ...(end.x !== targetPoint.x || end.y !== targetPoint.y
-            ? { endMarker: { shape: 'none' as const, size: 0 } }
-            : {}),
+          ...(startsHere
+            ? cutBoth && { startMarker: edge.style.startMarker ?? cutBoth }
+            : { startMarker: NO_MARKER }),
+          ...(endsHere
+            ? cutBoth && { endMarker: cutBoth }
+            : { endMarker: NO_MARKER }),
           arrow: {
             ...edge.style.arrow,
-
-            end:
-              edge.style.arrow.end &&
-              end.x === targetPoint.x &&
-              end.y === targetPoint.y
+            end: edge.style.arrow.end && endsHere,
+            ...(cutBoth && { both: false })
           }
         }
       })

@@ -214,6 +214,11 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
    * change the distances or to fix the sides of the nodes. Off by default.
    */
   rerouteOnDrag?: boolean | ObstacleRouterOptions
+  /**
+   * Moves nodes aside, animated, when one of them grows, for example a card that
+   * opens. They go back when it shrinks again. Pinned nodes stay. Off by default.
+   */
+  makeRoom?: boolean
   renderScheduler?: GraphEngineRenderScheduler
   resizeObserverFactory?: GraphEngineResizeObserverFactory | null
   lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler

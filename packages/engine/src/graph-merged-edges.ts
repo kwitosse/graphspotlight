@@ -20,7 +20,8 @@ export type { GraphMergedEdge }
 export interface GraphMergedEdgesOptions<EdgeData = unknown> {
   /**
    * Edges with different values get a line of their own, for example one for each
-   * kind. Without it, all edges in one direction between two nodes share a line.
+   * kind. Without it, all edges in one direction between two nodes share a line,
+   * or in both with `bothWays`.
    */
   readonly by?: (
     edge: GraphEdge<EdgeData>
@@ -42,6 +43,11 @@ export interface GraphMergedEdgesOptions<EdgeData = unknown> {
    * line has none by default, because its edges can differ.
    */
   readonly data?: (merged: GraphMergedEdge<EdgeData>) => EdgeData | undefined
+  /**
+   * One line for both directions, with an arrowhead at each end that an edge
+   * leads to. Defaults to false.
+   */
+  readonly bothWays?: boolean
   /** Fewer edges than this stay on their own. Defaults to 2. */
   readonly minEdges?: number
   /** Wider lines for larger amounts. Defaults to true. */
@@ -87,6 +93,7 @@ function readRules<EdgeData>({
   amount,
   label,
   data,
+  bothWays = false,
   minEdges = 2,
   showAmount = true
 }: GraphMergedEdgesOptions<EdgeData>): EdgeMergeRules<EdgeData> {
@@ -94,7 +101,7 @@ function readRules<EdgeData>({
     throw new RangeError(
       '`minEdges` of merged edges must be a whole number from 2.'
     )
-  return { by, amount, label, data, minEdges, showAmount }
+  return { by, amount, label, data, bothWays, minEdges, showAmount }
 }
 
 const isSameRules = <EdgeData>(

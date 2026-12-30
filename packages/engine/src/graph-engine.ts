@@ -207,6 +207,7 @@ import {
 } from './hidden-items.js'
 import { changePins, setPinnedNodeIds } from './pins.js'
 import { rerouteMovedEdges, setRerouteOnDrag } from './reroute-edges.js'
+import { setMakeRoom } from './growth-room.js'
 import { hasMadeRoom } from './position-memory.js'
 import { prepareLayoutTransition } from './layout-transition.js'
 import type {
@@ -313,6 +314,7 @@ export class GraphEngine<
     this.state.pins.set(options.pinnedNodeIds ?? [])
     this.state.pinOnDrag = options.pinOnDrag ?? false
     setRerouteOnDrag(this.state, options.rerouteOnDrag ?? false)
+    setMakeRoom(this.state, options.makeRoom ?? false)
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
     this.state.lifecycleObserverErrorHandler =
@@ -477,6 +479,11 @@ export class GraphEngine<
   ): GraphMutationResult {
     assertActive(this.state)
     const makesRoom = hasMadeRoom(graph)
+    const moved = this.state.growthRoom?.withMoves(graph)
+    if (moved && moved !== graph) {
+      graph = moved
+      changes = undefined
+    }
     const opened = this.state.openNeighbors?.merge(graph, !!changes)
     if (opened) {
       graph = opened.graph
@@ -1084,6 +1091,14 @@ export class GraphEngine<
    */
   setRerouteOnDrag(options: boolean | ObstacleRouterOptions): void {
     setRerouteOnDrag(this.state, options)
+  }
+
+  /**
+   * Moves nodes aside when one of them grows, for example a card that opens. They
+   * go back when it shrinks again.
+   */
+  setMakeRoom(enabled: boolean): void {
+    setMakeRoom(this.state, enabled)
   }
 
   /**

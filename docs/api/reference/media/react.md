@@ -330,6 +330,8 @@ cards without overlaps and ends the edges at their border:
   `layoutOptions` for another one. The camera frames the cards at the start and
   after a layout, unless the app sets a `viewport`, a `defaultViewport` or
   `fitToViewOnLayout={false}`.
+- A card that opens to show more covers its neighbors, unless you set `makeRoom`. See
+  [make room for open cards](#make-room-for-open-cards).
 - Up to 200 cards are all in the document. In a larger graph, those near the visible
   area come first, and the rest counts with the largest size seen first. While nobody
   moves the camera, the cards around it follow in small steps. Cards stay in the
@@ -353,6 +355,39 @@ cards without overlaps and ends the edges at their border:
   [Image export](bitmap-export.md) leaves the cards out.
 - It needs the Canvas renderer. For cards without React, or with full control over
   the layer, see [measured HTML nodes](measured-html-nodes.md).
+
+### Make room for open cards
+
+With `makeRoom`, the other nodes move aside when a card grows, with an animation, and
+back when it shrinks:
+
+```tsx
+<Graph
+  graph={graph}
+  makeRoom
+  renderNode={({ label, data }) => (
+    <details className="card">
+      <summary>{label}</summary>
+      <button onClick={() => restart(data)}>Restart</button>
+    </details>
+  )}
+  style={{ height: 600 }}
+/>
+```
+
+- In layers, all layers behind the card move on together, and edges keep their bends.
+  Elsewhere only the nodes in the way move.
+- The top edge of the card stays, so the button that opened it stays under the pointer.
+- Pinned nodes stay, and a pinned card grows to both sides. A node that someone moves
+  while the card is open stays where they put it.
+- The first size of a card, for example in new data, does not count as growing. A new
+  layout run has room for the cards as they are at that time.
+- The moved places are in the graph data of the engine and in saved views while a card is open. Your
+  own positions can stay as they are: a graph that you pass again does not pull the
+  nodes back.
+- It works the same with `make-room` in Vue, `makeRoom` in Svelte, `[makeRoom]="true"`
+  in Angular, and for nodes with a size of their own in your data. Without a framework,
+  pass `makeRoom: true` to `createGraphEngine()` or call `engine.setMakeRoom(true)`.
 
 ### Connect edges to rows inside a card
 

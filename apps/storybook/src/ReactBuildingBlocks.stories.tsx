@@ -114,6 +114,8 @@ import { DataLineage } from './recipes/graph-neighborhood'
 import neighborhoodSource from './recipes/graph-neighborhood?raw'
 import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
 import pinsSource from './recipes/graph-pins?raw'
+import { BakeryMorning } from './recipes/growing-cards'
+import growingCardsSource from './recipes/growing-cards?raw'
 import { mountWalk } from './recipes/engine-pins'
 import enginePinsSource from './recipes/engine-pins?raw'
 import { ShortFilm } from './recipes/graph-reroute'
@@ -1535,6 +1537,22 @@ export const Pins = {
   )
 }
 
+export const GrowingCards = {
+  name: 'Make room for open cards',
+  render: () => (
+    <Chrome>
+      <h1>Make room for open cards</h1>
+      <p>
+        Open a card. The layers below move down together, as far as needed, and
+        the part that you clicked stays under the pointer. Close it, and
+        everything goes back. The morning is invented.
+      </p>
+      <BakeryMorning />
+      <Source source={growingCardsSource} />
+    </Chrome>
+  )
+}
+
 export const RerouteOnDrag = {
   name: 'Route edges again after a drag',
   render: () => (
@@ -1604,6 +1622,9 @@ export const PinsWithoutReact = {
           <button type="button" onClick={() => walk.current?.moveUp('Bridge')}>
             Move the bridge up
           </button>
+          <button type="button" onClick={() => walk.current?.toggleMarket()}>
+            Open or close the market
+          </button>
           <button type="button" onClick={() => walk.current?.addCafe()}>
             Add a café
           </button>
@@ -1629,6 +1650,16 @@ export const PinsWithoutReact = {
               }}
             />{' '}
             Pin what people move
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              defaultChecked
+              onChange={(event) =>
+                walk.current?.makeRoomForOpenBoxes(event.target.checked)
+              }
+            />{' '}
+            Make room for the open market
           </label>
         </div>
         <div

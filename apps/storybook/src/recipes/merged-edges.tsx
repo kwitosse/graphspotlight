@@ -103,8 +103,10 @@ export function MergedPayments() {
   const [isMerged, setMerged] = useState(true)
   const [byKind, setByKind] = useState(false)
   const [bySum, setBySum] = useState(false)
+  const [bothWays, setBothWays] = useState(false)
   const options: Lines = {
     by: byKind ? kindOf : undefined,
+    bothWays,
     ...(bySum && { amount: amountOf, label: sum })
   }
   return (
@@ -132,6 +134,14 @@ export function MergedPayments() {
           onChange={() => setBySum(!bySum)}
         />{' '}
         Show the sum
+      </label>{' '}
+      <label>
+        <input
+          type="checkbox"
+          checked={bothWays}
+          onChange={() => setBothWays(!bothWays)}
+        />{' '}
+        One line for both directions
       </label>
       <Graph
         graph={graph}

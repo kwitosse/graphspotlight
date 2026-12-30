@@ -42,6 +42,18 @@ describe('renderer style resolution', () => {
     expect(Object.isFrozen(theme.edge.arrow)).toBe(true)
   })
 
+  it('takes arrowheads at both ends from a theme, and one end back', () => {
+    const theme = resolveRenderTheme({ edge: { arrow: { both: true } } })
+    expect(theme.edge.arrow.both).toBe(true)
+    expect(theme.edge.arrow.end).toBe(true)
+    const { arrow } = resolveEdgeStyle({
+      id: 'e',
+      theme,
+      style: { arrow: { both: false } }
+    })
+    expect(arrow.both).toBe(false)
+  })
+
   it('uses explicit graphora style attributes for node and label overrides', () => {
     const theme = resolveRenderTheme({
       node: { fill: '#94a3b8', radius: 18 },

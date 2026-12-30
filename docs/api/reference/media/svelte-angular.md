@@ -258,7 +258,8 @@ inside the graph. `restart` and `restarts` belong to your component:
   everywhere else. See [lists inside cards](interactions.md#lists-inside-cards).
 - The graph measures each card, keeps the cards apart in the layout and ends the edges
   at their border. If a card changes its size, the edges follow. The layout does not
-  run again for that.
+  run again for that. With `makeRoom`, the other nodes
+  [move aside](react.md#make-room-for-open-cards), and back when the card shrinks.
 - Closed groups stay drawn nodes. An [exported image](bitmap-export.md), SVG or PDF shows
   a box of the same size with the `label` or `id` of the node in place of a card. The cards need the Canvas renderer, which is the default.
 - Up to 200 cards are all in the document. In a larger graph, those near the visible

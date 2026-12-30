@@ -95,7 +95,6 @@ export function closedGroupAttributes(
   /** The number of nodes inside, when the node shows it. */
   amount?: number
 ): Readonly<GraphAttributes> {
-  if (style?.color === undefined && !amount) return attributes
   // The layouts keep room for this size.
   const side = Math.max(24, 4 * Math.sqrt(amount ?? 0))
   const own = attributes[GRAPHORA_STYLE_ATTRIBUTE]
@@ -108,6 +107,8 @@ export function closedGroupAttributes(
     }),
     ...attributes,
     [GRAPHORA_STYLE_ATTRIBUTE]: Object.freeze({
+      // It stands for an area of the graph, which grows with the zoom.
+      maxSize: 0,
       ...(style?.color && { fill: style.color }),
       ...(amount && { shape: 'ellipse' }),
       ...(typeof own === 'object' && own !== null && !Array.isArray(own) && own)

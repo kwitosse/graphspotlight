@@ -198,15 +198,33 @@ export function attachGraphDetails<NodeData, EdgeData>(
     if (of.type === 'node') return []
     const line = engine.viewSnapshot().mergedEdges?.get(of.edge.key)
     if (!line) return []
-    const { label } = line.edges[0]
+    const { label, directed, sourceKey } = line.edges[0]
+    // Edges in both directions say where each of them leads.
+    const isMixed = line.edges.some(
+      (edge) => edge.directed !== directed || edge.sourceKey !== sourceKey
+    )
+    const endsOf = (edge: GraphEdge<EdgeData>) => {
+      const nodes = [of.source, of.target]
+      const [source, target] = [edge.sourceKey, edge.targetKey].map((key) =>
+        nodes.find((node) => node?.key === key)
+      )
+      return itemName({
+        type: 'edge',
+        edge: { ...edge, label: undefined },
+        source,
+        target
+      })
+    }
     const isShared = line.edges.every((edge) => edge.label === label)
     return line.edges.map((edge) => {
       const own =
         options.fields === false
           ? []
           : dataFields(edge.data).map(([, value]) => value)
-      const texts =
-        isShared && own.length > 0 ? own : [edge.label ?? '', ...own]
+      const texts = [
+        isMixed ? endsOf(edge) : '',
+        ...(isShared && own.length > 0 ? own : [edge.label ?? '', ...own])
+      ]
       return [edge, texts.filter(Boolean).join(' · ') || String(edge.id)]
     })
   }
