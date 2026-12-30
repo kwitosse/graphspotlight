@@ -334,7 +334,7 @@ describe('CanvasGraphRenderer', () => {
           minZoom: 0.1,
           maxZoom
         }),
-        theme: { node: { radius: 1, strokeWidth: 0 } },
+        theme: { node: { radius: 1, strokeWidth: 0, maxSize: 0 } },
         resizeObserverFactory: null,
         graph: {
           nodes: [

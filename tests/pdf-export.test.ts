@@ -423,7 +423,7 @@ describe('PDF export', () => {
       [{ margin: 300 }, 'leave room'],
       [{ overlap: Number.NaN }, 'leave room'],
       [{ maxPages: 0 }, 'maxPages'],
-      [{ format: { width: 60, height: 60 }, margin: 15, overlap: 5 }, 'limit']
+      [{ format: { width: 60, height: 60 }, margin: 15, overlap: 10 }, 'limit']
     ])('rejects %j', async (pages, message) => {
       await expect(paged(pages as GraphPdfPageOptions)).rejects.toThrow(message)
     })

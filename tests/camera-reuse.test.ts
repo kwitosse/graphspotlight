@@ -329,7 +329,8 @@ function expectSamePaint(actual: Painted[], expected: Painted[]): void {
 describe('camera changes over an unchanged graph', () => {
   it.each([
     ['a pan', camera(1260, 410, 1), true],
-    ['a zoom in', camera(1190, 455, 2.6), true],
+    ['a zoom in', camera(1190, 455, 1.9), true],
+    ['a zoom in that holds back all nodes', camera(1190, 455, 2.6), false],
     ['a zoom out', camera(1210, 440, 0.4), true],
     ['a zoom beyond the reuse limit', camera(1200, 450, 11), false]
   ])(

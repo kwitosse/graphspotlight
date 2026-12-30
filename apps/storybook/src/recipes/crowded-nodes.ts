@@ -28,7 +28,7 @@ function createAnswers() {
 
 export function mountCrowdedNodes(
   surface: HTMLElement,
-  /** Largest size of a node on screen in CSS pixels, or undefined for none. */
+  /** Largest size of a node on screen in CSS pixels, or 0 for none. */
   maxSize?: number
 ) {
   const rules = (maxSize?: number): { nodes: readonly NodeStyleRule[] } => ({

@@ -189,9 +189,10 @@ edge that runs there.
 
 ## Large nodes
 
-Nodes grow with the zoom. Where they cover each other, zooming in then does not
-pull them apart. With a `maxSize` in a node style or style rule they stop growing
-at that many CSS pixels, and zooming in further only adds space between them:
+Plain nodes grow with the zoom up to twice their size. From there on, zooming in
+only adds space, so nodes that cover each other come apart. Up to zoom 2, nothing
+is held back. Set another limit in CSS pixels with `maxSize` in the theme, a node
+style or a style rule. `0` lets nodes grow without a limit:
 
 ```ts
 engine.setStyleRules({
@@ -206,7 +207,9 @@ a meaning, give each node a limit in proportion to its size, for example twice
 its `radius * 2`.
 
 Nodes with a size of their own keep growing with their content: cards, `fitLabel`
-and nodes with a width and height. If `minSize` is larger than `maxSize`,
+and nodes with a width and height. By default, so do nodes with an `image`, closed
+groups, and nodes with a `radius` below 1, whose graph has a much smaller unit
+than a pixel. If `minSize` is larger than `maxSize`,
 `minSize` wins.
 
 ## Picking

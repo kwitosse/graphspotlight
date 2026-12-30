@@ -394,8 +394,9 @@ export interface ResolvedNodeStyle {
    * Largest width or height, whichever is larger, in CSS pixels when the graph
    * is zoomed in. From there on, zooming in only adds space between nodes.
    * `minSize` wins if it is larger. Nodes with a size of their own keep growing
-   * with their content: cards, `fitLabel` and nodes with a width and height.
-   * Omitted: no limit.
+   * with their content: cards, `fitLabel`, groups and nodes with a width and
+   * height. Omitted: twice the size of the node, or no limit with an `image` or
+   * a `radius` below 1. `0` means no limit.
    */
   readonly maxSize?: number
   /**

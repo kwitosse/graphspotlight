@@ -240,7 +240,7 @@ export function drawingView<N, E>(
   viewport = snapshot.viewport
 ): RenderSnapshot<N, E> {
   const zoom = nodeZoom(node, viewport.zoom)
-  if (node.style.maxSize === undefined || zoom >= viewport.zoom) return snapshot
+  if (zoom >= viewport.zoom) return snapshot
   const { x, y } = worldToScreen(viewport, node.position)
   // Not a copy, because reading an entry of a shared snapshot has an effect.
   return Object.create(snapshot, {

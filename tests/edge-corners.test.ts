@@ -55,7 +55,7 @@ function scene(
       zoom
     }),
     theme: {
-      node: { radius: 20 },
+      node: { radius: 20, maxSize: 0 },
       edge: { cornerRadius: options.cornerRadius }
     }
   })

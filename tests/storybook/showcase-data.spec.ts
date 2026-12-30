@@ -383,9 +383,10 @@ test('the world tour fits one page or continues on the next ones', async ({
   await page.goto(
     '/storybook/iframe.html?id=tour-pdf--download-as-pdf&viewMode=story'
   )
-  for (const [paper, pages] of [
-    ['One A4 page', 1],
-    ['Poster of A4 pages', 4]
+  // The pages lie on the side that needs the fewest of them.
+  for (const [paper, pages, size] of [
+    ['One A4 page', 1, '841.89 595.28'],
+    ['Poster of A4 pages', 3, '595.28 841.89']
   ] as const) {
     await page.getByLabel('Paper').selectOption({ label: paper })
     const waiting = page.waitForEvent('download')
@@ -393,7 +394,7 @@ test('the world tour fits one page or continues on the next ones', async ({
     const file = await readFile(await (await waiting).path())
     const latin = file.toString('latin1')
     expect(latin.match(/\/Type\/Page\//g)).toHaveLength(pages)
-    expect(latin).toContain('/MediaBox[0 0 841.89 595.28]')
+    expect(latin).toContain(`/MediaBox[0 0 ${size}]`)
     await expect(page.getByRole('status')).toContainText(`pages: ${pages}.`)
   }
 })
