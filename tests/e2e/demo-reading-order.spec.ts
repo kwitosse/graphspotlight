@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { expect, test, type Locator } from '@playwright/test'
 import { stubOpenFreeMap } from '../../examples/geo-maplibre/tests/openfreemap-stub.js'
+import { resizeWindow } from './support/viewport.js'
 
 const manifest = JSON.parse(
   readFileSync(new URL('../../examples/manifest.json', import.meta.url), 'utf8')
@@ -60,65 +61,7 @@ for (const example of manifest.examples) {
       await expect(canvas).toBeVisible()
 
       for (const width of [390, 320, 768, 1440, 390]) {
-        const state = (at: string) =>
-          Promise.race([
-            page.evaluate(async (at) => {
-              const all = [...document.querySelectorAll('canvas')]
-              let frames = 0
-              const end = performance.now() + 500
-              while (performance.now() < end) {
-                await new Promise((done) => requestAnimationFrame(done))
-                frames++
-              }
-              return JSON.stringify({
-                at,
-                frames,
-                inner: [innerWidth, innerHeight, outerWidth, outerHeight],
-                visual: [
-                  visualViewport?.width,
-                  visualViewport?.height,
-                  visualViewport?.scale
-                ],
-                root: [
-                  document.documentElement.clientWidth,
-                  document.documentElement.clientHeight,
-                  document.documentElement.scrollWidth
-                ],
-                canvas: all.map((c) => [
-                  c.style.width,
-                  c.style.height,
-                  c.getBoundingClientRect().width,
-                  c.parentElement!.clientWidth
-                ])
-              })
-            }, at),
-            new Promise<string>((done) =>
-              setTimeout(() => done(`${at}: page does not answer`), 4000)
-            )
-          ])
-        const log = [await state('before')]
-        const resized = page
-          .setViewportSize({ width, height: 844 })
-          .then(() => true)
-        const waited = await Promise.race([
-          resized,
-          new Promise<false>((done) => setTimeout(() => done(false), 4000))
-        ])
-        if (!waited) {
-          log.push(await state('stuck'))
-          await page.evaluate(() => {
-            for (const c of document.querySelectorAll('canvas'))
-              c.style.maxWidth = ''
-          })
-          log.push(await state('without maxWidth'))
-          const later = await Promise.race([
-            resized,
-            new Promise((done) => setTimeout(() => done(false), 2000))
-          ])
-          throw new Error(
-            `DUMP to ${width}, then resolved: ${later}\n${log.join('\n')}`
-          )
-        }
+        await resizeWindow(page, { width, height: 844 })
         if (width <= 390) {
           // Closed, the menu is one row. Open, it lies over the demo, so the
           // graph keeps its place and size.
@@ -412,7 +355,7 @@ test('keeps all seven topology nodes painted inside the geographic example on re
     '#overlay canvas[data-graphora-renderer="canvas-2d"]'
   )
   for (const width of [390, 320, 1440, 390]) {
-    await page.setViewportSize({ width, height: 844 })
+    await resizeWindow(page, { width, height: 844 })
     await expect
       .poll(() =>
         canvas.evaluate((element: HTMLCanvasElement) => {
