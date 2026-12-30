@@ -113,18 +113,19 @@ patches retain input-node order. `startAngle` is normalized modulo a turn and
 `direction` follows CircularLayout's mathematical angle convention. Change focus
 by creating another layout, optionally through an application-owned wrapper.
 
-Uniform angular slots use conservative padded-body circumscribed circles and
-numeric clearance. Radii expand for chord and ring separation. This is spacious,
-does not optimize crossings/labels, and is not a general all-pairs solver.
+Ring radii use conservative padded-body circumscribed circles and numeric
+clearance, so that all nodes of a ring fit next to each other. The concentric
+layout spreads the nodes of a ring evenly and does not avoid crossings.
 `getDiagnostics()` reports centers, radii, distances/metric values, point geometry,
 roots and unreachable nodes.
 
 ### One wedge for each subtree
 
 In a tree, the radial layout keeps everything below a node together in one wedge of
-the circle, so no edges cross. In any other graph, the nodes of a ring are spread
-evenly, without regard to their parents. Set `placement: 'subtree'` to get wedges
-there, too, or `placement: 'even'` to spread the nodes of a tree evenly:
+the circle, so no edges cross. In any other graph, it puts the nodes of a ring
+[close to the nodes they are linked with](#rings-with-few-crossings). Set
+`placement: 'subtree'` to get wedges there, too, or `placement: 'even'` to spread
+the nodes of a ring evenly:
 
 ```ts
 import { createRadialLayout } from '@graphspotlight/layouts'
@@ -146,6 +147,25 @@ Without `rootId`, a component starts at its first key. For a directed tree,
 `traversal: 'outgoing'` starts at the node without a parent.
 
 <a href="../../storybook/?path=/story/org-chart--arrange-a-company" target="_self">Compare both on an organization chart</a>.
+
+### Rings with few crossings
+
+`placement: 'links'` is the default for graphs that are not trees. Every node stays
+on its ring, but it moves along the ring until linked nodes are close, few edges
+cross and few edges run behind a node.
+
+- Without `startAngle`, the picture turns so that few edges run through the names
+  below the nodes. The name of the root counts most.
+- After a small change, the nodes stay where they are and only new nodes look for a
+  place. This works when the nodes still have their positions from the earlier
+  picture with the same root. The layout starts over when a new picture would be
+  much better.
+- The search for a better place stops after a fixed amount of work. In graphs with
+  more than about 200 edges, some edges still cross that would not have to.
+- With `siblingOrder`, the rings keep your order and are spread evenly.
+
+To draw the rings, take `center` and the radii from `getDiagnostics()`, as in the
+[hop rings guide](../guides/hop-rings.md).
 
 ### Pins and limits
 

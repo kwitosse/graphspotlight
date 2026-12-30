@@ -91,7 +91,7 @@ export {
   prepareOwnEdges,
   prepareRecords
 } from './immutable-snapshot.js'
-export { CARD_ATTRIBUTE, isCardTarget } from './node-card.js'
+export { CARD_ATTRIBUTE, PANEL_ATTRIBUTE, isCardTarget } from './node-card.js'
 export {
   DEFAULT_MIN_NODE_SIZE,
   FULL_OUTLINE_SIZE,
