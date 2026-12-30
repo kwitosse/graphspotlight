@@ -26,8 +26,10 @@ import {
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
+  attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
+  attachGraphSavedViews,
   attachGraphPathFinder,
   attachGraphPatternFinder,
   attachGraphPopover,
@@ -81,11 +83,17 @@ import {
   type GraphMenuTarget,
   type GraphNeighborhoodDirection,
   type GraphNeighborhoodFocus,
+  type GraphMergedEdgesHandle,
+  type GraphMergedEdgesOptions,
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
+  type GraphNamedView,
   type GraphNotesHandle,
   type GraphNotesOptions,
+  type GraphSavedViewsHandle,
+  type GraphSavedViewsOptions,
+  type GraphSavedViewsTexts,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
   type GraphPatternFinderChange,
@@ -140,6 +148,7 @@ type DetailsOptions = GraphDetailsOptions<any, any>
 type MenuOptions = GraphContextMenuOptions<any, any>
 type MenuTarget = GraphMenuTarget<any, any>
 type ExpandOptions = GraphExpandOptions<any, any>
+type MergeOptions = GraphMergedEdgesOptions<any>
 type PopoverOptions = GraphPopoverOptions<any, any>
 type ChangesOptions = GraphChangesOptions<any, any>
 type PathOptions = GraphPathFinderOptions<any>
@@ -1203,6 +1212,87 @@ export const GraphNotes = /* @__PURE__ */ defineComponent({
  *
  * @experimental
  */
+export interface GraphSavedViewsExpose {
+  /**
+   * Saves what the graph shows now. Without a name, it gets one such as `View 3`.
+   * Null before the first layout is ready.
+   */
+  save(name?: string): GraphNamedView | null
+  /**
+   * Shows the graph as it was in this view. Returns false when there is no such
+   * view.
+   */
+  open(id: string): boolean
+  getViews(): readonly GraphNamedView[]
+  /** Replaces all views, for example with those from your server. */
+  setViews(views: readonly GraphNamedView[]): void
+}
+
+/**
+ * A list of views that people save under a name and open again: closed groups,
+ * filters, hidden items, the selection, the places of the nodes and the camera.
+ * Your app stores them on `viewsChange`. Put it in the slot of `Graph`. Works
+ * with every renderer.
+ *
+ * @experimental
+ */
+export const GraphSavedViews = /* @__PURE__ */ defineComponent({
+  name: 'GraphSavedViews',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /** The views to start with, for example those that you stored. Read once. */
+    defaultViews: { type: Array as PropType<readonly GraphNamedView[]> },
+    /** Opens this view once the graph is there. Read once. */
+    defaultViewId: { type: String },
+    /** Shows the list from the start. */
+    defaultOpen: { type: Boolean, default: false },
+    /** People can open views, but not change them. */
+    readOnly: { type: Boolean, default: false },
+    /** Opening a view puts nodes back where they were. */
+    positions: { type: Boolean, default: true },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphSavedViewsTexts> }
+  },
+  emits: {
+    /** The views after each change. Store them here. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    viewsChange: (_views: readonly GraphNamedView[]) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<
+      GraphSavedViewsOptions,
+      GraphSavedViewsHandle
+    >(
+      props,
+      () => ({
+        defaultViews: props.defaultViews,
+        defaultViewId: props.defaultViewId,
+        defaultOpen: props.defaultOpen,
+        readOnly: props.readOnly,
+        positions: props.positions,
+        labels: props.labels,
+        onViewsChange: (views) => emit('viewsChange', views)
+      }),
+      (engine, options, element) =>
+        attachGraphSavedViews(element, engine, options)
+    )
+    expose({
+      save: (name) => current()?.save(name) ?? null,
+      open: (id) => current()?.open(id) ?? false,
+      getViews: () => current()?.getViews() ?? [],
+      setViews: (views) => current()?.setViews(views)
+    } satisfies GraphSavedViewsExpose)
+    return () => placed(host, props.position, props.view)
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
 export interface GraphHistoryExpose {
   /** Returns false when there is no earlier step. */
   back(): boolean
@@ -1544,6 +1634,92 @@ export const GraphGrid = /* @__PURE__ */ defineComponent({
       }),
       (engine, options) => attachGraphGrid(engine, options)
     )
+    return () => h('div', { ref: host, hidden: true })
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphMergedEdgesExpose {
+  /** Shows each edge of a line. Takes the id of the line or of an edge in it. */
+  open(edgeId: GraphId): void
+  /** Draws the edges as one line again. Without an id, all of them. */
+  close(edgeId?: GraphId): void
+  getOpened(): readonly GraphId[]
+}
+
+/**
+ * Draws all edges in one direction between the same two nodes as one line that
+ * gets wider with their number. A double click shows each of them. Your graph
+ * stays as it is. Put it in the slot of `Graph`. Works with every renderer.
+ *
+ * @experimental
+ */
+export const GraphMergedEdges = /* @__PURE__ */ defineComponent({
+  name: 'GraphMergedEdges',
+  props: {
+    ...viewProp,
+    /**
+     * Edges with different values get a line of their own, for example one for
+     * each kind. Without it, all edges in one direction between two nodes share a
+     * line.
+     */
+    by: { type: Function as PropType<MergeOptions['by']> },
+    /**
+     * What the width of a line stands for, for example a sum of money. Defaults to
+     * the number of edges.
+     */
+    amount: { type: Function as PropType<MergeOptions['amount']> },
+    /**
+     * The label of a line, or false for none. Defaults to `Transfer ×12` when all
+     * edges have the label `Transfer`, otherwise to `×12`. A function also labels
+     * edges that have a line for themselves.
+     */
+    label: {
+      type: [Function, Boolean] as PropType<MergeOptions['label']>,
+      // Vue reads a missing boolean as false.
+      default: undefined
+    },
+    /** The `data` of a line, for your style rules, the details and the tooltip. */
+    data: { type: Function as PropType<MergeOptions['data']> },
+    /** Fewer edges than this stay on their own. Defaults to 2. */
+    minEdges: { type: Number },
+    /** Wider lines for larger amounts. */
+    showAmount: { type: Boolean, default: true },
+    /** Opens a line and merges it again on a double click. */
+    doubleClick: { type: Boolean, default: true },
+    /** Lines that are open at first, as `getOpened` returned them. Read once. */
+    defaultOpened: { type: Array as PropType<readonly GraphId[]> }
+  },
+  emits: {
+    /** The ids of the open lines after each change. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    openedChange: (_edgeIds: readonly GraphId[]) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<MergeOptions, GraphMergedEdgesHandle>(
+      props,
+      () => ({
+        by: props.by,
+        amount: props.amount,
+        label: props.label,
+        data: props.data,
+        minEdges: props.minEdges,
+        showAmount: props.showAmount,
+        doubleClick: props.doubleClick,
+        defaultOpened: props.defaultOpened,
+        onOpenedChange: (edgeIds) => emit('openedChange', edgeIds)
+      }),
+      (engine, options) => attachGraphMergedEdges(engine, options)
+    )
+    expose({
+      open: (edgeId) => current()?.open(edgeId),
+      close: (edgeId) => current()?.close(edgeId),
+      getOpened: () => current()?.getOpened() ?? []
+    } satisfies GraphMergedEdgesExpose)
     return () => h('div', { ref: host, hidden: true })
   }
 })

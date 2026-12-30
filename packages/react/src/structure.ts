@@ -6,13 +6,14 @@ import {
   createTreeCollapseFilter,
   createTreeControlLayer,
   type GraphEngine,
+  type GraphStructureClick,
   type GraphTreeTraversal,
   type GraphViewFilter,
   type GraphViewGroup,
   type GraphViewGrouping
 } from '@graphspotlight/engine'
 import {
-  groupBoxAt,
+  clickedPart,
   isSameGroup,
   setGroupPicker,
   setViewPart,
@@ -207,29 +208,15 @@ export function toggleClicked<NodeData, EdgeData>(
   structure: GraphStructure<NodeData, EdgeData>,
   props: GraphStructureProps,
   engine: GraphEngine<NodeData, EdgeData>,
-  click: {
-    readonly nodeId?: GraphId
-    readonly groupId?: string
-    readonly worldPoint: { readonly x: number; readonly y: number }
-  }
+  click: GraphStructureClick
 ): void {
-  if (click.groupId !== undefined) structure.toggleGroup(click.groupId)
-  else if (click.nodeId !== undefined) {
-    if (structure.collapsedNodeIds === null) return
-    const key = String(click.nodeId)
-    const end =
-      traversalOf(props.collapsible) === 'outgoing' ? 'source' : 'target'
-    if (engine.snapshot().edges.some((edge) => String(edge[end]) === key))
-      structure.toggleNode(click.nodeId)
-  } else if (structure.viewGroups && props.groupBackground !== false) {
-    const { padding, nestedPadding } = props.groupBackground ?? {}
-    const { x, y } = click.worldPoint
-    const at = (y: number) =>
-      groupBoxAt(engine, { x, y }, padding, nestedPadding)
-    // The name of a group sits on the top border and belongs to it as well.
-    const group = at(y) ?? at(y + 8 / engine.getViewport().zoom)
-    if (group) structure.toggleGroup(group.id)
-  }
+  const part = clickedPart(
+    engine,
+    { ...props, hasGroups: structure.viewGroups !== undefined },
+    click
+  )
+  if (part && 'groupId' in part) structure.toggleGroup(part.groupId)
+  else if (part) structure.toggleNode(part.nodeId)
 }
 
 export function useGraphStructure<NodeData, EdgeData>(

@@ -370,6 +370,7 @@ interface GraphInputEventListeners<N = unknown, E = unknown> {
     readonly onNodeDragStart?: (event: GraphNodeDragEvent<N>) => void;
     readonly onNodeDrag?: (event: GraphNodeDragEvent<N>) => void;
     readonly onNodeDragEnd?: (event: GraphNodeDragEvent<N>) => void;
+    readonly onNodeDragLifecycle?: (event: GraphNodeDragLifecycleEvent<N>) => void;
 }
 
 // GraphInputHost
@@ -576,6 +577,14 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly group?: GraphInputDragEvent<N>['group'];
     readonly cancelReason?: string;
 }
+
+// GraphNodeDragLifecycleEvent
+type GraphNodeDragLifecycleEvent<N = unknown> = GraphNodeDragEvent<N> & ({
+    readonly phase: 'cancelled';
+    readonly reason: string;
+} | {
+    readonly phase: 'completed' | 'started';
+});
 
 // GraphPointerEventBase
 interface GraphPointerEventBase {

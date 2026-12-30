@@ -72,6 +72,7 @@ export interface NodeData {
 export interface EdgeData {
   readonly color?: ColorValue
   readonly size?: number | null
+  readonly line?: 'solid' | 'dashed' | 'dotted' | 'thick'
   readonly tooltip?: string
   /** Values that the layout reads, by its option. */
   readonly layout?: Values
@@ -149,8 +150,8 @@ export interface Options {
   readonly nodeColor: ColorScale | null
   readonly edgeColor: ColorScale | null
   readonly hasSizes: boolean
-  /** Layers only: boxes with the name inside instead of circles. */
-  readonly boxes?: boolean
+  /** Boxes with the name inside instead of circles. `true` is for layers only. */
+  readonly boxes?: boolean | 'always'
   readonly layoutOptions?: Values
   /** Which options read `layout` of a node, and which that of an edge. */
   readonly layoutFields?: readonly [readonly string[], readonly string[]]
@@ -180,6 +181,14 @@ export interface Options {
   readonly timeline?: {
     readonly nodes?: readonly number[]
     readonly edges?: readonly number[]
+  } | null
+  /** The edge columns with the time of an event, or its start and end. */
+  readonly events?: readonly number[] | null
+  /** What can be equal in a pattern. `chosen` means that all of it must be. */
+  readonly patterns?: {
+    readonly nodes: readonly number[]
+    readonly edges: readonly number[]
+    readonly chosen: boolean
   } | null
   readonly columns?: {
     readonly nodes: readonly Column[]

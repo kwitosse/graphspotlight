@@ -65,10 +65,21 @@
   inside `Graph`. For groups from a selection, add `getGroupMenuItems(engine, target)` to
   the `items` of `GraphContextMenu`. Do not compute `groups` for this yourself. Angular
   has `graphspotlight-group-picker`.
+- When the same two nodes have many edges, such as payments or calls, put
+  `GraphMergedEdges` inside `Graph`. It draws one line with the number, and a double click
+  shows each edge. For a sum, pass `amount={(edge) => edge.data?.amount}`. Do not merge the
+  edges in your data. Angular has `graphspotlight-merged-edges`.
+- To let people select everything with the same value, add
+  `getSelectMenuItems(engine, target)` to the `items` of `GraphContextMenu`. To let them
+  save a picture as PNG or SVG, add `getDownloadMenuItems(engine, target)`.
 - To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
   `graphspotlight-path-finder` and `graphspotlight-history`.
+- To let people save how the graph looks under a name and open it again, put
+  `GraphSavedViews defaultViews={stored} onViewsChange={store}` inside `Graph`. The views
+  are plain JSON. `defaultViewId` opens one from a link. Do not store the camera or the
+  filter yourself. Angular has `graphspotlight-saved-views`.
 - To load the neighbors of a node when someone opens it, put
   `GraphExpand load={async ({ node, signal }) => ({ nodes, edges })}` inside `Graph`. It
   has the buttons, the double click, paging with `next`, closing and errors. Do not merge

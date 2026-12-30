@@ -43,6 +43,11 @@ import {
   type EdgeAggregationReport
 } from './edge-aggregation.js'
 import {
+  type EdgeMerging,
+  type GraphMergedEdge,
+  type MergedPicture
+} from './merged-edges.js'
+import {
   evaluateProjection,
   normalizeProjection,
   type GraphViewProjection,
@@ -125,6 +130,11 @@ export interface GraphViewSnapshot<
   readonly groups?: readonly GraphViewGroupSnapshot[]
   readonly projectionReport?: GraphViewProjectionReport
   readonly edgeAggregationReport?: EdgeAggregationReport
+  /**
+   * Lines that stand for several edges between the same two nodes, by their id.
+   * Only while `attachGraphMergedEdges` or `GraphMergedEdges` merges them.
+   */
+  readonly mergedEdges?: ReadonlyMap<string, GraphMergedEdge<EdgeData>>
 }
 
 export interface GraphViewFilterContext<
@@ -247,6 +257,9 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
   private grouping?: GraphViewGrouping
   private projection?: NormalizedProjection
   private edgeAggregation?: NormalizedAggregation<NodeData, EdgeData>
+  /** Set by a control. Like its filters, it is not configuration. */
+  private edgeMerging?: EdgeMerging<EdgeData>
+  private lastMerged?: MergedPicture<NodeData, EdgeData>
   private groupingRevision = 0
   private syntheticPositions = new Map<string, Point | null>()
   private memberPlaces?: GroupMemberPlaces
@@ -562,6 +575,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.grouping = undefined
     this.projection = undefined
     this.edgeAggregation = undefined
+    this.edgeMerging = undefined
     if (!this.evaluating) {
       this.releaseCachedState()
     }
@@ -653,7 +667,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         sourceVersion !== this.latestSourceVersion
       ) {
         throw new Error(
-          'Graph view evaluation was superseded by reentrant view work.'
+          'Graph view evaluation was superseded by other view work.'
         )
       }
 
@@ -670,7 +684,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         )
           throw new GraphViewAggregationError(
             'stale',
-            'Aggregation was superseded by source, configuration or destroy work.'
+            'Aggregation was superseded by other view work.'
           )
       }
       const aggregated =
@@ -732,28 +746,44 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         grouped?.aggregationReport === undefined
           ? aggregated
           : { report: grouped.aggregationReport }
-      const previousSnapshot = this.requireCurrentSnapshot()
       const derived =
         grouped?.provenance ?? (aggregated ?? projected)?.provenance
+      const { edgeMerging } = this
+      const mergedPicture = edgeMerging?.merge(
+        nodes,
+        edges,
+        derived,
+        options.source.edges,
+        edgeMerging,
+        this.lastMerged
+      )
+      // Without parallel edges, the picture stays as cheap as without merging.
+      const merged = mergedPicture?.hasLines ? mergedPicture : undefined
+      if (merged) edges = merged.edges
+      const previousSnapshot = this.requireCurrentSnapshot()
       const hasChanged = () =>
         !haveSameKeys(previousSnapshot.nodes, nodes) ||
         !haveSameKeys(previousSnapshot.edges, edges) ||
-        (derived !== undefined &&
-          isDifferent(
-            derived,
-            grouped
-              ? previousSnapshot.provenance
-              : previousSnapshot.provenance.edges.filter(
-                  ({ kind }) => kind !== 'source'
-                )
-          )) ||
+        previousSnapshot.mergedEdges !== merged?.merged ||
+        (merged
+          ? merged.provenance !== previousSnapshot.provenance
+          : derived !== undefined &&
+            isDifferent(
+              derived,
+              grouped
+                ? previousSnapshot.provenance
+                : previousSnapshot.provenance.edges.filter(
+                    ({ kind }) => kind !== 'source'
+                  )
+            )) ||
         isDifferent(projected?.report, previousSnapshot.projectionReport) ||
         isDifferent(summary?.report, previousSnapshot.edgeAggregationReport)
       const hasView =
         enabledFilters.length > 0 ||
         grouping !== undefined ||
         projection !== undefined ||
-        aggregation !== undefined
+        aggregation !== undefined ||
+        !!merged
       let nextViewVersion = this.viewVersion
       if (
         hasView &&
@@ -769,15 +799,17 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         nodes,
         edges,
         identity,
-        grouped?.provenance,
+        merged?.provenance ?? grouped?.provenance,
         grouped?.groups,
         projected,
         summary,
-        previousSnapshot
+        previousSnapshot,
+        merged?.merged
       )
 
       this.viewVersion = nextViewVersion
       this.lastPicture = isPlain ? picture : undefined
+      this.lastMerged = mergedPicture
       if (followed !== undefined) {
         this.syntheticPositions = followed.positions
         this.memberPlaces = followed.places
@@ -883,6 +915,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
     this.memberPlaces = undefined
     this.groupIndex = undefined
     this.lastPicture = undefined
+    this.lastMerged = undefined
   }
 }
 
@@ -957,7 +990,8 @@ function createViewSnapshot<NodeData, EdgeData>(
     readonly provenance?: readonly SemanticAggregateProvenance[]
     readonly report: EdgeAggregationReport
   },
-  previous?: GraphViewSnapshot<NodeData, EdgeData>
+  previous?: GraphViewSnapshot<NodeData, EdgeData>,
+  mergedEdges?: ReadonlyMap<string, GraphMergedEdge<EdgeData>>
 ): GraphViewSnapshot<NodeData, EdgeData> {
   const frozenNodes = nodes === source.nodes ? nodes : Object.freeze([...nodes])
   const frozenEdges = edges === source.edges ? edges : Object.freeze([...edges])
@@ -971,7 +1005,8 @@ function createViewSnapshot<NodeData, EdgeData>(
     groupedProvenance === undefined &&
     groups === undefined &&
     projected === undefined &&
-    aggregated === undefined
+    aggregated === undefined &&
+    !mergedEdges
   const reusableProvenance =
     sourceOnly && sameTopology && isSourceOnlyView(previous)
       ? previous.provenance
@@ -1036,7 +1071,8 @@ function createViewSnapshot<NodeData, EdgeData>(
     provenance,
     ...(groups && { groups }),
     ...(projected && { projectionReport: projected.report }),
-    ...(aggregated && { edgeAggregationReport: aggregated.report })
+    ...(aggregated && { edgeAggregationReport: aggregated.report }),
+    ...(mergedEdges && { mergedEdges })
   })
   adjacencyCells.set(snapshot, cell as AdjacencyCell<unknown, unknown>)
   return snapshot
@@ -1046,13 +1082,14 @@ function createViewSnapshot<NodeData, EdgeData>(
 export function isSourceOnlyView(
   snapshot: Pick<
     GraphViewSnapshot,
-    'groups' | 'projectionReport' | 'edgeAggregationReport'
+    'groups' | 'projectionReport' | 'edgeAggregationReport' | 'mergedEdges'
   >
 ): boolean {
   return (
     snapshot.groups === undefined &&
     snapshot.projectionReport === undefined &&
-    snapshot.edgeAggregationReport === undefined
+    snapshot.edgeAggregationReport === undefined &&
+    !snapshot.mergedEdges
   )
 }
 

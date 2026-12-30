@@ -20,6 +20,7 @@ export {
   type GraphNodeClickEvent,
   type GraphNodeDoubleClickEvent,
   type GraphNodeDragEvent,
+  type GraphNodeDragLifecycleEvent,
   type GraphPointerEventBase,
   type GraphRendererFactory,
   type GraphSelectionInput,
@@ -85,10 +86,12 @@ export {
   GraphHiddenNote,
   GraphHistory,
   GraphLoading,
+  GraphMergedEdges,
   GraphGrid,
   GraphGroupPicker,
   GraphNeighborhood,
   GraphNotes,
+  GraphSavedViews,
   GraphPathFinder,
   GraphPatternFinder,
   GraphPopover,
@@ -105,9 +108,11 @@ export type {
   GraphMenuEntry,
   GraphMenuItem,
   GraphExpandExpose,
+  GraphMergedEdgesExpose,
   GraphChangesExpose,
   GraphAnalysisExpose,
   GraphNotesExpose,
+  GraphSavedViewsExpose,
   GraphPathFinderExpose,
   GraphPatternFinderExpose,
   GraphSearchExpose,
@@ -123,6 +128,7 @@ export type {
 export { GraphResultList } from './result-list.js'
 export type {
   ExplorationTarget,
+  GraphInputDoubleClickZoomEvent,
   GraphResultListRow,
   GraphResultListState
 } from '@graphspotlight/interactions'
@@ -130,7 +136,10 @@ export {
   bridgeHiddenNodes,
   getExpandMenuItems,
   getGroupMenuItems,
-  getHideMenuItems
+  getHideMenuItems,
+  getMergeMenuItems,
+  getDownloadMenuItems,
+  getSelectMenuItems
 } from '@graphspotlight/engine'
 export type {
   GraphExpandTexts,
@@ -146,6 +155,13 @@ export type {
   GraphItem,
   GraphItemIds,
   GraphMenuTarget,
+  GraphMergedEdge,
+  GraphMergeMenuTexts,
+  GraphSelectField,
+  GraphSelectMenuOptions,
+  GraphDownloadMenuOptions,
+  GraphDownloadMenuTexts,
+  GraphSelectMenuTexts,
   GraphNeighborRequest,
   GraphNeighborhoodDirection,
   GraphNeighborhoodFocus,
@@ -160,6 +176,8 @@ export type {
   GraphChangesVersion,
   GraphNotesSort,
   GraphNotesTexts,
+  GraphNamedView,
+  GraphSavedViewsTexts,
   GraphPathFinderChange,
   GraphPatternField,
   GraphPatternFinderChange,

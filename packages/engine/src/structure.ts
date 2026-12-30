@@ -1,4 +1,4 @@
-import type { GraphId } from '@graphspotlight/core'
+import type { GraphId, Point } from '@graphspotlight/core'
 import { setGroupPicker, setViewPart } from './view-parts.js'
 import { moveGraphCamera } from './engine-camera.js'
 import type {
@@ -12,7 +12,7 @@ import {
   createTreeControlLayer
 } from './collapse-controls.js'
 import type { GraphEngine } from './graph-engine.js'
-import { createGroupBackgroundLayer } from './group-layer.js'
+import { createGroupBackgroundLayer, groupBoxAt } from './group-layer.js'
 import { GROUP_PADDING, NESTED_GROUP_PADDING } from './group-boxes.js'
 import {
   isSameGroup,
@@ -54,6 +54,16 @@ export interface GraphStructureOptions<NodeData = unknown, EdgeData = unknown> {
   readonly defaultCollapsedNodeIds?: readonly GraphId[]
   /** Buttons that open and close groups and branches. Defaults to true. */
   readonly collapseControls?: boolean
+  /**
+   * Whether `click` opens and closes what was clicked: the box of an open group,
+   * the node of a closed group, or a node with children. Defaults to false.
+   */
+  readonly collapseOnClick?: boolean
+  /**
+   * Whether `takeCollapseChange` asks for a new layout after a branch was opened
+   * or closed. Defaults to true.
+   */
+  readonly rearrangeOnCollapse?: boolean
   /** The app's own filters. They apply together with closed branches. */
   readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[]
 }
@@ -69,6 +79,14 @@ export interface GraphStructureHost {
 /** The part of a renderer that draws boxes and buttons. */
 export interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
   addLayer(layer: GraphLayer<NodeData, EdgeData>): GraphLayerHandle
+}
+
+/** Where someone clicked. Without ids, it is the background or a group box. */
+export interface GraphStructureClick {
+  readonly nodeId?: GraphId
+  /** Set when the node stands for a closed group. */
+  readonly groupId?: string
+  readonly worldPoint: Point
 }
 
 /** Branches were opened or closed since the last call. */
@@ -101,9 +119,12 @@ export interface GraphStructure<NodeData = unknown, EdgeData = unknown> {
   ): () => void
   /**
    * Returns the change of closed branches once, after the engine has the new
-   * filters. The host then runs its layout again.
+   * filters. The host then runs its layout again. Always undefined when
+   * `rearrangeOnCollapse` is false.
    */
   takeCollapseChange(): GraphCollapseChange | undefined
+  /** With `collapseOnClick`, opens or closes what was clicked. */
+  click(click: GraphStructureClick): void
 }
 
 const NONE: readonly never[] = Object.freeze([])
@@ -142,6 +163,37 @@ function sameGroups(
   return (
     a.length === b.length && a.every((group, i) => isSameGroup(group, b[i]!))
   )
+}
+
+/**
+ * The group or the node with children that a click opens or closes.
+ *
+ * @internal
+ */
+export function clickedPart<NodeData, EdgeData>(
+  engine: GraphEngine<NodeData, EdgeData>,
+  options: Pick<GraphStructureOptions, 'collapsible' | 'groupBackground'> & {
+    readonly hasGroups: boolean
+  },
+  { nodeId, groupId, worldPoint: { x, y } }: GraphStructureClick
+): { readonly groupId: string } | { readonly nodeId: GraphId } | undefined {
+  if (groupId !== undefined) return { groupId }
+  const { collapsible, groupBackground, hasGroups } = options
+  if (nodeId !== undefined) {
+    if (!collapsible) return undefined
+    const key = String(nodeId)
+    const end = collapsible === 'incoming' ? 'target' : 'source'
+    return engine.snapshot().edges.some((edge) => String(edge[end]) === key)
+      ? { nodeId }
+      : undefined
+  }
+  if (!hasGroups || groupBackground === false) return undefined
+  const { padding, nestedPadding } =
+    typeof groupBackground === 'object' ? groupBackground : {}
+  const at = (y: number) => groupBoxAt(engine, { x, y }, padding, nestedPadding)
+  // The name of a group sits on the top border and belongs to it as well.
+  const group = at(y) ?? at(y + 8 / engine.getViewport().zoom)
+  return group && { groupId: group.id }
 }
 
 /** Closed items that belong either to the app or to the graph. */
@@ -386,11 +438,27 @@ export function createGraphStructure<NodeData = unknown, EdgeData = unknown>(
         mounted = null
       }
     },
+    click(click) {
+      if (!options.collapseOnClick || mounted === null) return
+      const { collapsible, groupBackground } = options
+      const part = clickedPart(
+        mounted.engine,
+        { collapsible, groupBackground, hasGroups: groups !== undefined },
+        click
+      )
+      if (part && 'groupId' in part) closedGroups.toggle(part.groupId)
+      else if (part) closedNodes.toggle(part.nodeId)
+    },
     takeCollapseChange() {
       const previous = appliedNodeIds
       appliedNodeIds = collapsedNodeIds
       const current = mounted
-      if (current === null || previous === collapsedNodeIds) return undefined
+      if (
+        current === null ||
+        previous === collapsedNodeIds ||
+        options.rearrangeOnCollapse === false
+      )
+        return undefined
       const { engine } = current
       const id = changedNode(previous ?? NONE, collapsedNodeIds ?? NONE)
       const place = () =>

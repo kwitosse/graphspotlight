@@ -122,6 +122,16 @@ class Picture {
   private readonly hops: Uint16Array
   private readonly moves: Uint8Array
   private readonly follows: Uint8Array
+  /**
+   * What every two nodes cost because of their distance, node by node, and the
+   * sum for each node. Most tries fail, so knowing the cost of the picture as it
+   * is saves half of the work.
+   */
+  private readonly strains: Float64Array
+  private readonly strainOf: Float64Array
+  /** Which links cross, link by link, and how many others each one crosses. */
+  private readonly crossed: Uint8Array
+  private readonly crossingsOf: Uint16Array
 
   constructor(
     nodes: readonly number[],
@@ -156,6 +166,11 @@ class Picture {
     this.hops = new Uint16Array(count * count)
     this.moves = new Uint8Array(count)
     this.follows = new Uint8Array(links.length)
+    this.strains = new Float64Array(count * count)
+    this.strainOf = new Float64Array(count)
+    this.crossed = new Uint8Array(links.length * links.length)
+    this.crossingsOf = new Uint16Array(links.length)
+    this.readCrossings([...links.keys()])
 
     const holders = new Int32Array(count).fill(-1)
     const branches = nodes.map((_, node) => [node])
@@ -199,19 +214,22 @@ class Picture {
       x[node]! /= this.unit
       y[node]! /= this.unit
     }
+    this.readStrains([...x.keys()])
   }
 
   /** The ends of all links that cross others. */
   findTangled(): number[] {
-    const { from, to, linkCount } = this
+    const { from, to, linkCount, crossed, crossingsOf } = this
     const found = new Set<number>()
-    for (let link = 0; link < linkCount; link++)
+    for (let link = 0; link < linkCount; link++) {
+      if (crossingsOf[link] === 0) continue
       for (let other = 0; other < link; other++)
-        if (this.crosses(link, other))
+        if (crossed[link * linkCount + other] === 1)
           for (const line of [link, other]) {
             found.add(from[line]!)
             found.add(to[line]!)
           }
+    }
     return [...found]
   }
 
@@ -224,9 +242,16 @@ class Picture {
     turn: number,
     worsening: number
   ): void {
-    const { x, y, moves } = this
+    const { x, y, moves, follows } = this
     for (const each of moved) moves[each] = 1
-    const most = this.costOf(moved, Infinity) + worsening
+    const links: number[] = []
+    for (const each of moved)
+      for (const link of this.linksOf[each]!) {
+        if (follows[link] === 1) continue
+        follows[link] = 1
+        links.push(link)
+      }
+    const most = this.knownCost(moved, links) + worsening
     const beforeX = moved.map((each) => x[each]!)
     const beforeY = moved.map((each) => y[each]!)
     const middleX = x[node]!
@@ -239,18 +264,47 @@ class Picture {
       x[each] = toX + dx * cos - dy * sin
       y[each] = toY + dx * sin + dy * cos
     }
-    if (this.costOf(moved, most) > most)
+    if (this.isWorse(moved, links, most))
       for (const [index, each] of moved.entries()) {
         x[each] = beforeX[index]!
         y[each] = beforeY[index]!
       }
+    else {
+      this.readStrains(moved)
+      this.readCrossings(links)
+    }
     for (const each of moved) moves[each] = 0
+    for (const link of links) follows[link] = 0
   }
 
-  /** What the places of some nodes cost. Stops early above `most`. */
-  private costOf(moved: readonly number[], most: number): number {
-    const { count, x, y, hops, moves, follows, linksOf, linkCount } = this
+  /** What the places of some nodes and their links cost, without each other. */
+  private knownCost(
+    moved: readonly number[],
+    links: readonly number[]
+  ): number {
+    const { count, strains, strainOf, linkCount, crossed, crossingsOf } = this
     let sum = 0
+    for (const node of moved) {
+      sum += strainOf[node]!
+      for (const other of moved) sum -= strains[node * count + other]!
+    }
+    for (const link of links) {
+      let crossings = crossingsOf[link]!
+      for (const other of links) crossings -= crossed[link * linkCount + other]!
+      sum += crossings * CROSSING
+    }
+    return sum
+  }
+
+  /** Whether the places of some nodes and their links now cost more. */
+  private isWorse(
+    moved: readonly number[],
+    links: readonly number[],
+    most: number
+  ): boolean {
+    const { count, x, y, hops, moves, follows, from, to, linkCount } = this
+    let sum = 0
+    // Both loops write out `strain` and `crosses`. They run millions of times.
     for (const node of moved) {
       const row = node * count
       const atX = x[node]!
@@ -264,23 +318,81 @@ class Picture {
         const strain = away / hop - 1
         sum += (hop === 1 ? LINK_WEIGHT : 1) * strain * strain
         if (away < ROOM) sum += CROWDING * (ROOM - away)
+        if (sum > most) return true
       }
     }
-    if (sum > most) return sum
-    const links: number[] = []
-    for (const node of moved)
-      for (const link of linksOf[node]!) {
-        if (follows[link] === 1) continue
-        follows[link] = 1
-        links.push(link)
-      }
     for (const link of links) {
-      for (let other = 0; other < linkCount; other++)
-        if (follows[other] === 0 && this.crosses(link, other)) sum += CROSSING
-      if (sum > most) break
+      const a = from[link]!
+      const b = to[link]!
+      const ax = x[a]!
+      const ay = y[a]!
+      const bx = x[b]! - ax
+      const by = y[b]! - ay
+      for (let other = 0; other < linkCount; other++) {
+        const c = from[other]!
+        const d = to[other]!
+        const cx = x[c]! - ax
+        const cy = y[c]! - ay
+        const dx = x[d]! - ax
+        const dy = y[d]! - ay
+        if (bx * cy - by * cx > 0 === bx * dy - by * dx > 0) continue
+        if (follows[other] === 1 || a === c || a === d || b === c || b === d)
+          continue
+        const wayX = dx - cx
+        const wayY = dy - cy
+        if (
+          wayY * cx - wayX * cy > 0 !==
+          wayX * (by - cy) - wayY * (bx - cx) > 0
+        ) {
+          sum += CROSSING
+          if (sum > most) return true
+        }
+      }
     }
-    for (const link of links) follows[link] = 0
-    return sum
+    return false
+  }
+
+  /** What two nodes cost at this distance. */
+  private strain(node: number, other: number, dx: number, dy: number): number {
+    const away = Math.sqrt(dx * dx + dy * dy)
+    const hop = this.hops[node * this.count + other]!
+    const strain = away / hop - 1
+    const cost = (hop === 1 ? LINK_WEIGHT : 1) * strain * strain
+    return away < ROOM ? cost + CROWDING * (ROOM - away) : cost
+  }
+
+  private readStrains(nodes: readonly number[]): void {
+    const { count, x, y, strains, strainOf } = this
+    for (const node of nodes) {
+      let sum = 0
+      for (let other = 0; other < count; other++) {
+        if (other === node) continue
+        const cost = this.strain(
+          node,
+          other,
+          x[other]! - x[node]!,
+          y[other]! - y[node]!
+        )
+        sum += cost
+        strainOf[other]! += cost - strains[other * count + node]!
+        strains[node * count + other] = strains[other * count + node] = cost
+      }
+      strainOf[node] = sum
+    }
+  }
+
+  private readCrossings(links: readonly number[]): void {
+    const { linkCount, crossed, crossingsOf } = this
+    for (const link of links)
+      for (let other = 0; other < linkCount; other++) {
+        const now = this.crosses(link, other) ? 1 : 0
+        const change = now - crossed[link * linkCount + other]!
+        if (change === 0) continue
+        crossed[link * linkCount + other] = now
+        crossed[other * linkCount + link] = now
+        crossingsOf[link]! += change
+        crossingsOf[other]! += change
+      }
   }
 
   private crosses(link: number, other: number): boolean {

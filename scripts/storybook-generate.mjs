@@ -830,6 +830,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'merged-edges.tsx',
+    'merged-edges',
+    'Many edges as one line',
+    'Draw all edges between the same two nodes as one line, open it again and select everything alike.',
+    'GraphMergedEdges getMergeMenuItems getSelectMenuItems getDownloadMenuItems React merge aggregate bundle combine parallel multiple edges links same nodes count sum width weight multigraph select similar same type value property neighbors invert selection all'
+  ],
+  [
+    'engine-merged-edges.ts',
+    'merged-edges-without-react',
+    'Many edges as one line without React',
+    'Attach merged edges and the entries that select alike to an engine.',
+    'attachGraphMergedEdges getMergeMenuItems getSelectMenuItems getDownloadMenuItems vanilla JavaScript without framework aggregate parallel edges select similar'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'merged-edges.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'graph-table.tsx',
     'table',
     'Show a table next to the graph',
@@ -913,6 +942,35 @@ for (const [file, id, title, description, search] of [
       description,
       search,
       test: 'graph-expand.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
+    'saved-views.tsx',
+    'saved-views',
+    'Save views and open them again',
+    'Give a view a name and come back to its groups, filters, places and camera with one press.',
+    'GraphSavedViews React saved named views scenes bookmarks snapshots perspectives store restore share link localStorage camera filter groups positions'
+  ],
+  [
+    'engine-saved-views.ts',
+    'saved-views-without-react',
+    'Saved views without React',
+    'Attach the list of views to an engine, and publish views that visitors can only open.',
+    'attachGraphSavedViews vanilla JavaScript without framework saved named views scenes bookmarks tour read only'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'explore',
+      title,
+      description,
+      search,
+      test: 'saved-views.spec.ts'
     })
   })
 for (const [file, id, title, description, search] of [

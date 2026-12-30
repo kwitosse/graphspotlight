@@ -7,6 +7,9 @@ Entry point: @experimental
 ## Exports
 
 ```ts
+// ExplorationTarget
+type ExplorationTarget = Exclude<FocusTarget, null>;
+
 // GraphAnalysisAnswer
 interface GraphAnalysisAnswer {
     readonly nodeValues?: Iterable<readonly [
@@ -295,8 +298,11 @@ class GraphComponent implements OnDestroy {
     readonly collapsedNodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
     readonly defaultCollapsedNodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
     readonly collapseControls: import("@angular/core").InputSignal<boolean>;
+    readonly collapseOnClick: import("@angular/core").InputSignal<boolean>;
+    readonly rearrangeOnCollapse: import("@angular/core").InputSignal<boolean>;
     readonly interactive: import("@angular/core").InputSignalWithTransform<GraphInputPolicy, GraphInputPolicy | boolean>;
     readonly cursorFeedback: import("@angular/core").InputSignal<boolean>;
+    readonly focusOnPointerDown: import("@angular/core").InputSignal<boolean>;
     readonly highlightNeighbors: import("@angular/core").InputSignal<boolean | import("@graphspotlight/interactions").NeighborhoodHighlightMode | undefined>;
     readonly highlightNeighborsOn: import("@angular/core").InputSignal<import("@graphspotlight/interactions").HighlightNeighborsTrigger | undefined>;
     readonly tooltip: import("@angular/core").InputSignal<boolean | import("@graphspotlight/interactions").GraphTooltipContent<any, any> | undefined>;
@@ -313,6 +319,9 @@ class GraphComponent implements OnDestroy {
     readonly nodeDragStart: OutputEmitterRef<GraphNodeDragEvent<any>>;
     readonly nodeDrag: OutputEmitterRef<GraphNodeDragEvent<any>>;
     readonly nodeDragEnd: OutputEmitterRef<GraphNodeDragEvent<any>>;
+    readonly nodeDragLifecycle: OutputEmitterRef<GraphNodeDragLifecycleEvent<any>>;
+    readonly panCancel: OutputEmitterRef<string>;
+    readonly doubleClickZoomLifecycle: OutputEmitterRef<GraphInputDoubleClickZoomEvent>;
     readonly contextMenu: OutputEmitterRef<GraphContextMenuRequest<any, any>>;
     readonly longPress: OutputEmitterRef<GraphLongPressEvent<any, any>>;
     readonly dragGroupReject: OutputEmitterRef<string>;
@@ -344,6 +353,11 @@ class GraphComponent implements OnDestroy {
         };
         "collapseControls": {
             "alias": "collapseControls";
+            "isSignal": true;
+            "required": false;
+        };
+        "collapseOnClick": {
+            "alias": "collapseOnClick";
             "isSignal": true;
             "required": false;
         };
@@ -404,6 +418,11 @@ class GraphComponent implements OnDestroy {
         };
         "fitToViewOnLayout": {
             "alias": "fitToViewOnLayout";
+            "isSignal": true;
+            "required": false;
+        };
+        "focusOnPointerDown": {
+            "alias": "focusOnPointerDown";
             "isSignal": true;
             "required": false;
         };
@@ -502,6 +521,11 @@ class GraphComponent implements OnDestroy {
             "isSignal": true;
             "required": false;
         };
+        "rearrangeOnCollapse": {
+            "alias": "rearrangeOnCollapse";
+            "isSignal": true;
+            "required": false;
+        };
         "rendererFactory": {
             "alias": "rendererFactory";
             "isSignal": true;
@@ -562,6 +586,7 @@ class GraphComponent implements OnDestroy {
         "collapsedGroupIdsChange": "collapsedGroupIdsChange";
         "collapsedNodeIdsChange": "collapsedNodeIdsChange";
         "contextMenu": "contextMenu";
+        "doubleClickZoomLifecycle": "doubleClickZoomLifecycle";
         "dragGroupReject": "dragGroupReject";
         "edgeClick": "edgeClick";
         "edgesSkipped": "edgesSkipped";
@@ -573,7 +598,9 @@ class GraphComponent implements OnDestroy {
         "nodeDoubleClick": "nodeDoubleClick";
         "nodeDrag": "nodeDrag";
         "nodeDragEnd": "nodeDragEnd";
+        "nodeDragLifecycle": "nodeDragLifecycle";
         "nodeDragStart": "nodeDragStart";
+        "panCancel": "panCancel";
         "pinnedNodeIdsChange": "pinnedNodeIdsChange";
         "ready": "ready";
         "regionChange": "regionChange";
@@ -789,6 +816,18 @@ class GraphDetailsComponent {
     }, never, [
         "*"
     ], true, never>;
+}
+
+// GraphDownloadMenuOptions
+interface GraphDownloadMenuOptions {
+    readonly fileName?: string;
+    readonly labels?: GraphDownloadMenuTexts;
+}
+
+// GraphDownloadMenuTexts
+interface GraphDownloadMenuTexts {
+    readonly png?: string;
+    readonly svg?: string;
 }
 
 // GraphEdgeClickEvent
@@ -1448,7 +1487,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1502,6 +1541,12 @@ interface GraphImageExportOptions {
     readonly assets?: 'error' | 'fallback';
     readonly maxDimension?: number;
     readonly maxPixels?: number;
+}
+
+// GraphInputDoubleClickZoomEvent
+interface GraphInputDoubleClickZoomEvent {
+    readonly phase: 'cancelled' | 'completed' | 'started';
+    readonly viewport: ViewportState;
 }
 
 // GraphItem
@@ -1673,6 +1718,89 @@ type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeDat
     readonly type: 'canvas';
 };
 
+// GraphMergeMenuTexts
+interface GraphMergeMenuTexts {
+    readonly open?: (count: number) => string;
+    readonly close?: string;
+    readonly closeAll?: string;
+}
+
+// GraphMergedEdge
+interface GraphMergedEdge<EdgeData = unknown> {
+    readonly id: string;
+    readonly edges: readonly GraphEdge<EdgeData>[];
+    readonly amount: number;
+    readonly value?: boolean | number | string;
+    readonly isOpen: boolean;
+}
+
+// GraphMergedEdgesComponent @experimental
+class GraphMergedEdgesComponent {
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly by: import("@angular/core").InputSignal<((edge: import("@graphspotlight/core").GraphEdge<any>) => boolean | number | string | null | undefined) | undefined>;
+    readonly amount: import("@angular/core").InputSignal<((edge: import("@graphspotlight/core").GraphEdge<any>) => number | null | undefined) | undefined>;
+    readonly label: import("@angular/core").InputSignal<((merged: import("@graphspotlight/engine").GraphMergedEdge<any>) => string | undefined) | false | undefined>;
+    readonly data: import("@angular/core").InputSignal<((merged: import("@graphspotlight/engine").GraphMergedEdge<any>) => any) | undefined>;
+    readonly minEdges: import("@angular/core").InputSignal<number | undefined>;
+    readonly showAmount: import("@angular/core").InputSignal<boolean>;
+    readonly doubleClick: import("@angular/core").InputSignal<boolean>;
+    readonly defaultOpened: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
+    readonly openedChange: import("@angular/core").OutputEmitterRef<readonly GraphId[]>;
+    open(edgeId: GraphId): void;
+    close(edgeId?: GraphId): void;
+    getOpened(): readonly GraphId[];
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphMergedEdgesComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphMergedEdgesComponent, "graphspotlight-merged-edges", never, {
+        "amount": {
+            "alias": "amount";
+            "isSignal": true;
+            "required": false;
+        };
+        "by": {
+            "alias": "by";
+            "isSignal": true;
+            "required": false;
+        };
+        "data": {
+            "alias": "data";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultOpened": {
+            "alias": "defaultOpened";
+            "isSignal": true;
+            "required": false;
+        };
+        "doubleClick": {
+            "alias": "doubleClick";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "label": {
+            "alias": "label";
+            "isSignal": true;
+            "required": false;
+        };
+        "minEdges": {
+            "alias": "minEdges";
+            "isSignal": true;
+            "required": false;
+        };
+        "showAmount": {
+            "alias": "showAmount";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "openedChange": "openedChange";
+    }, never, never, true, never>;
+}
+
 // GraphMinimapComponent @experimental
 class GraphMinimapComponent {
     readonly position: import("@angular/core").InputSignal<GraphPanelPosition>;
@@ -1715,6 +1843,13 @@ class GraphMinimapComponent {
             "required": false;
         };
     }, {}, never, never, true, never>;
+}
+
+// GraphNamedView
+interface GraphNamedView {
+    readonly id: string;
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
 }
 
 // GraphNeighborRequest
@@ -1837,6 +1972,14 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly group?: GraphInputDragEvent<N>['group'];
     readonly cancelReason?: string;
 }
+
+// GraphNodeDragLifecycleEvent
+type GraphNodeDragLifecycleEvent<N = unknown> = GraphNodeDragEvent<N> & ({
+    readonly phase: 'cancelled';
+    readonly reason: string;
+} | {
+    readonly phase: 'completed' | 'started';
+});
 
 // GraphNodeTemplateContext @experimental
 interface GraphNodeTemplateContext {
@@ -2324,6 +2467,46 @@ interface GraphRegionEvent {
     readonly selectionOutcome?: 'applied' | 'none' | 'proposed' | 'unknown';
 }
 
+// GraphResultListComponent @experimental
+class GraphResultListComponent {
+    readonly state: import("@angular/core").InputSignal<GraphResultListState>;
+    readonly label: import("@angular/core").InputSignal<string | undefined>;
+    readonly activate: import("@angular/core").OutputEmitterRef<ExplorationTarget>;
+    constructor();
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphResultListComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphResultListComponent, "graphspotlight-result-list", never, {
+        "label": {
+            "alias": "label";
+            "isSignal": true;
+            "required": false;
+        };
+        "state": {
+            "alias": "state";
+            "isSignal": true;
+            "required": true;
+        };
+    }, {
+        "activate": "activate";
+    }, never, never, true, never>;
+}
+
+// GraphResultListRow
+interface GraphResultListRow {
+    readonly key: string;
+    readonly target: ExplorationTarget;
+    readonly label: string;
+    readonly description: string;
+    readonly available: boolean;
+    readonly unavailableReason: string | null;
+}
+
+// GraphResultListState
+interface GraphResultListState {
+    readonly status: 'empty' | 'error' | 'filtered' | 'idle' | 'pending' | 'ready' | 'stale';
+    readonly message: string;
+    readonly rows: readonly GraphResultListRow[];
+}
+
 // GraphRowDirective @experimental
 class GraphRowDirective {
     readonly rowId: import("@angular/core").InputSignal<string>;
@@ -2355,6 +2538,88 @@ interface GraphRowPath {
 interface GraphRowTarget {
     readonly nodeId: GraphId;
     readonly rowId: string;
+}
+
+// GraphSavedViewsComponent @experimental
+class GraphSavedViewsComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly defaultViews: import("@angular/core").InputSignal<readonly GraphNamedView[] | undefined>;
+    readonly defaultViewId: import("@angular/core").InputSignal<string | undefined>;
+    readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
+    readonly readOnly: import("@angular/core").InputSignal<boolean>;
+    readonly positions: import("@angular/core").InputSignal<boolean>;
+    readonly labels: import("@angular/core").InputSignal<GraphSavedViewsTexts | undefined>;
+    readonly viewsChange: import("@angular/core").OutputEmitterRef<readonly GraphNamedView[]>;
+    constructor();
+    save(name?: string): GraphNamedView | null;
+    open(id: string): boolean;
+    getViews(): readonly GraphNamedView[];
+    setViews(views: readonly GraphNamedView[]): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphSavedViewsComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphSavedViewsComponent, "graphspotlight-saved-views", never, {
+        "defaultOpen": {
+            "alias": "defaultOpen";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultViewId": {
+            "alias": "defaultViewId";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultViews": {
+            "alias": "defaultViews";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "positions": {
+            "alias": "positions";
+            "isSignal": true;
+            "required": false;
+        };
+        "readOnly": {
+            "alias": "readOnly";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "viewsChange": "viewsChange";
+    }, never, never, true, never>;
+}
+
+// GraphSavedViewsTexts
+interface GraphSavedViewsTexts {
+    readonly title?: string;
+    readonly save?: string;
+    readonly name?: string;
+    readonly newName?: (number: number) => string;
+    readonly confirm?: string;
+    readonly cancel?: string;
+    readonly update?: string;
+    readonly rename?: string;
+    readonly remove?: string;
+    readonly opened?: (name: string) => string;
+    readonly saved?: (name: string) => string;
+    readonly removed?: (name: string) => string;
+    readonly undo?: string;
+    readonly back?: string;
+    readonly empty?: string;
 }
 
 // GraphSearchComponent @experimental
@@ -2415,6 +2680,23 @@ class GraphSearchComponent {
     }, {
         "result": "result";
     }, never, never, true, never>;
+}
+
+// GraphSelectField
+type GraphSelectField<NodeData = unknown, EdgeData = unknown> = GraphPatternField<NodeData, EdgeData>;
+
+// GraphSelectMenuOptions
+interface GraphSelectMenuOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly fields?: readonly GraphSelectField<NodeData, EdgeData>[];
+    readonly labels?: GraphSelectMenuTexts;
+}
+
+// GraphSelectMenuTexts
+interface GraphSelectMenuTexts {
+    readonly similar?: (count: number, field: string, value: string | null) => string;
+    readonly neighbors?: string;
+    readonly all?: string;
+    readonly invert?: string;
 }
 
 // GraphStyleChoice
@@ -2939,6 +3221,9 @@ const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewPr
 // createGraphAnnotations
 function createGraphAnnotations(input?: unknown, options?: GraphAnnotationLimits): GraphAnnotations;
 
+// getDownloadMenuItems
+function getDownloadMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fileName, labels }?: GraphDownloadMenuOptions): readonly GraphMenuItem[];
+
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
 
@@ -2947,6 +3232,12 @@ function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
+
+// getMergeMenuItems
+function getMergeMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphMergeMenuTexts): readonly GraphMenuItem[];
+
+// getSelectMenuItems
+function getSelectMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fields, labels }?: GraphSelectMenuOptions<NodeData, EdgeData>): readonly GraphMenuItem[];
 
 // injectGraphEngine @experimental
 function injectGraphEngine(): Signal<GraphEngine | null>;

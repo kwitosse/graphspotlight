@@ -13,7 +13,11 @@ const LIMITS = { exact: 0.05, measured: 0.25 }
  * Values that may grow by more than that, up to this number, because the growth
  * was worth it. Say why, and remove the line once it is part of the base.
  */
-const ACCEPTED = {}
+const ACCEPTED = {
+  // Three new components: the list of results, saved views and the
+  // merged edges. Apps that do not import them do not load them.
+  'size · download · graphspotlight · package angular': 51.3
+}
 /** Differences below these are noise, whatever their share. */
 const SMALLEST = {
   ms: 1.5,

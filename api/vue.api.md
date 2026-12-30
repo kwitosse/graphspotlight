@@ -20,6 +20,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: BooleanConstructor;
     };
+    collapseOnClick: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     collapsedGroupIds: {
         type: PropType<readonly string[]>;
     };
@@ -56,6 +60,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     fitToViewOnLayout: {
         default: undefined;
         type: PropType<GraphEngineFitOptions | boolean>;
+    };
+    focusOnPointerDown: {
+        default: boolean;
+        type: BooleanConstructor;
     };
     followNewNodes: {
         default: boolean;
@@ -122,6 +130,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     };
     pinnedNodeIds: {
         type: PropType<readonly GraphId[]>;
+    };
+    rearrangeOnCollapse: {
+        default: boolean;
+        type: BooleanConstructor;
     };
     rendererFactory: {
         type: PropType<GraphRendererFactory<any, any>>;
@@ -169,6 +181,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     'update:selection': (_selection: GraphSelectionState) => boolean;
     canvasClick: (_event: GraphCanvasClickEvent) => boolean;
     contextMenu: (_event: GraphContextMenuEvent<any, any>) => boolean;
+    doubleClickZoomLifecycle: (_event: GraphInputDoubleClickZoomEvent) => boolean;
     dragGroupReject: (_reason: string) => boolean;
     edgeClick: (_event: GraphEdgeClickEvent<any>) => boolean;
     edgesSkipped: (_edges: readonly SkippedEdge[]) => boolean;
@@ -180,7 +193,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     nodeDoubleClick: (_event: GraphNodeDoubleClickEvent<any>) => boolean;
     nodeDrag: (_event: GraphNodeDragEvent<any>) => boolean;
     nodeDragEnd: (_event: GraphNodeDragEvent<any>) => boolean;
+    nodeDragLifecycle: (_event: GraphNodeDragLifecycleEvent<any>) => boolean;
     nodeDragStart: (_event: GraphNodeDragEvent<any>) => boolean;
+    panCancel: (_reason: string) => boolean;
     ready: (_api: GraphExpose<any, any>) => boolean;
     regionChange: (_event: GraphRegionEvent) => boolean;
     selectedRowChange: (_row: GraphRowTarget | null, _path: GraphRowPath | null) => boolean;
@@ -192,6 +207,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         type: StringConstructor;
     };
     collapseControls: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    collapseOnClick: {
         default: boolean;
         type: BooleanConstructor;
     };
@@ -231,6 +250,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     fitToViewOnLayout: {
         default: undefined;
         type: PropType<GraphEngineFitOptions | boolean>;
+    };
+    focusOnPointerDown: {
+        default: boolean;
+        type: BooleanConstructor;
     };
     followNewNodes: {
         default: boolean;
@@ -298,6 +321,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     pinnedNodeIds: {
         type: PropType<readonly GraphId[]>;
     };
+    rearrangeOnCollapse: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
     rendererFactory: {
         type: PropType<GraphRendererFactory<any, any>>;
     };
@@ -342,6 +369,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     "onUpdate:selection"?: ((_selection: SelectionState) => any) | undefined;
     onCanvasClick?: ((_event: GraphPointerEventBase) => any) | undefined;
     onContextMenu?: ((_event: GraphContextMenuEvent<any, any>) => any) | undefined;
+    onDoubleClickZoomLifecycle?: ((_event: GraphInputDoubleClickZoomEvent) => any) | undefined;
     onDragGroupReject?: ((_reason: string) => any) | undefined;
     onEdgeClick?: ((_event: GraphEdgeClickEvent<any>) => any) | undefined;
     onEdgesSkipped?: ((_edges: readonly SkippedEdge[]) => any) | undefined;
@@ -353,7 +381,9 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     onNodeDoubleClick?: ((_event: GraphNodeDoubleClickEvent<any>) => any) | undefined;
     onNodeDrag?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
     onNodeDragEnd?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
+    onNodeDragLifecycle?: ((_event: GraphNodeDragLifecycleEvent<any>) => any) | undefined;
     onNodeDragStart?: ((_event: GraphNodeDragEvent<any>) => any) | undefined;
+    onPanCancel?: ((_reason: string) => any) | undefined;
     onReady?: ((_api: GraphExpose<any, any>) => any) | undefined;
     onRegionChange?: ((_event: GraphRegionEvent) => any) | undefined;
     onSelectedRowChange?: ((_row: GraphRowTarget | null, _path: GraphRowPath | null) => any) | undefined;
@@ -362,10 +392,12 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
 }>, {
     ariaLabel: string;
     collapseControls: boolean;
+    collapseOnClick: boolean;
     collapsible: GraphTreeTraversal | boolean;
     cursorFeedback: boolean;
     description: GraphDescriptionOptions | boolean;
     fitToViewOnLayout: GraphEngineFitOptions | boolean;
+    focusOnPointerDown: boolean;
     followNewNodes: GraphFollowNewNodesOptions | boolean;
     graphUpdatePolicy: GraphUpdatePolicy;
     groupBackground: GraphGroupBackgroundOptions | boolean;
@@ -376,6 +408,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     layout: CustomGraphLayout<any, any> | null;
     makeRoom: boolean;
     pinOnDrag: boolean;
+    rearrangeOnCollapse: boolean;
     rerouteOnDrag: ObstacleRouterOptions | boolean;
     selectedRow: GraphRowTarget | null;
     tooltip: GraphTooltipContent<any, any> | boolean;
@@ -885,6 +918,18 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
     openGroups: boolean;
     position: GraphDetailsPosition;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphDownloadMenuOptions
+interface GraphDownloadMenuOptions {
+    readonly fileName?: string;
+    readonly labels?: GraphDownloadMenuTexts;
+}
+
+// GraphDownloadMenuTexts
+interface GraphDownloadMenuTexts {
+    readonly png?: string;
+    readonly svg?: string;
+}
 
 // GraphEdgeClickEvent @experimental
 interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
@@ -1627,7 +1672,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1684,6 +1729,12 @@ interface GraphImageExportOptions {
     readonly assets?: 'error' | 'fallback';
     readonly maxDimension?: number;
     readonly maxPixels?: number;
+}
+
+// GraphInputDoubleClickZoomEvent
+interface GraphInputDoubleClickZoomEvent {
+    readonly phase: 'cancelled' | 'completed' | 'started';
+    readonly viewport: ViewportState;
 }
 
 // GraphInstance @experimental
@@ -1860,6 +1911,104 @@ type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeDat
     readonly type: 'canvas';
 };
 
+// GraphMergeMenuTexts
+interface GraphMergeMenuTexts {
+    readonly open?: (count: number) => string;
+    readonly close?: string;
+    readonly closeAll?: string;
+}
+
+// GraphMergedEdge
+interface GraphMergedEdge<EdgeData = unknown> {
+    readonly id: string;
+    readonly edges: readonly GraphEdge<EdgeData>[];
+    readonly amount: number;
+    readonly value?: boolean | number | string;
+    readonly isOpen: boolean;
+}
+
+// GraphMergedEdges @experimental
+const GraphMergedEdges: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    amount: {
+        type: PropType<MergeOptions["amount"]>;
+    };
+    by: {
+        type: PropType<MergeOptions["by"]>;
+    };
+    data: {
+        type: PropType<MergeOptions["data"]>;
+    };
+    defaultOpened: {
+        type: PropType<readonly GraphId[]>;
+    };
+    doubleClick: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    label: {
+        default: undefined;
+        type: PropType<MergeOptions["label"]>;
+    };
+    minEdges: {
+        type: NumberConstructor;
+    };
+    showAmount: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    openedChange: (_edgeIds: readonly GraphId[]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    amount: {
+        type: PropType<MergeOptions["amount"]>;
+    };
+    by: {
+        type: PropType<MergeOptions["by"]>;
+    };
+    data: {
+        type: PropType<MergeOptions["data"]>;
+    };
+    defaultOpened: {
+        type: PropType<readonly GraphId[]>;
+    };
+    doubleClick: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    label: {
+        default: undefined;
+        type: PropType<MergeOptions["label"]>;
+    };
+    minEdges: {
+        type: NumberConstructor;
+    };
+    showAmount: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onOpenedChange?: ((_edgeIds: readonly GraphId[]) => any) | undefined;
+}>, {
+    doubleClick: boolean;
+    label: ((merged: import("@graphspotlight/engine").GraphMergedEdge<any>) => string | undefined) | false | undefined;
+    showAmount: boolean;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphMergedEdgesExpose @experimental
+interface GraphMergedEdgesExpose {
+    open(edgeId: GraphId): void;
+    close(edgeId?: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
+
 // GraphMinimap @experimental
 const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     appearance: {
@@ -1912,6 +2061,13 @@ const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes
     position: GraphPanelPosition;
     width: number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphNamedView
+interface GraphNamedView {
+    readonly id: string;
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
+}
 
 // GraphNeighborRequest
 interface GraphNeighborRequest<NodeData = unknown> {
@@ -2038,6 +2194,14 @@ interface GraphNodeDragEvent<N = unknown> extends GraphPointerEventBase {
     readonly group?: GraphInputDragEvent<N>['group'];
     readonly cancelReason?: string;
 }
+
+// GraphNodeDragLifecycleEvent @experimental
+type GraphNodeDragLifecycleEvent<N = unknown> = GraphNodeDragEvent<N> & ({
+    readonly phase: 'cancelled';
+    readonly reason: string;
+} | {
+    readonly phase: 'completed' | 'started';
+});
 
 // GraphNoteState
 type GraphNoteState = 'done' | 'open';
@@ -2662,6 +2826,105 @@ interface GraphRowTarget {
     readonly rowId: string;
 }
 
+// GraphSavedViews @experimental
+const GraphSavedViews: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultViewId: {
+        type: StringConstructor;
+    };
+    defaultViews: {
+        type: PropType<readonly GraphNamedView[]>;
+    };
+    labels: {
+        type: PropType<GraphSavedViewsTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    positions: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    readOnly: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    viewsChange: (_views: readonly GraphNamedView[]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultViewId: {
+        type: StringConstructor;
+    };
+    defaultViews: {
+        type: PropType<readonly GraphNamedView[]>;
+    };
+    labels: {
+        type: PropType<GraphSavedViewsTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    positions: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    readOnly: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onViewsChange?: ((_views: readonly GraphNamedView[]) => any) | undefined;
+}>, {
+    defaultOpen: boolean;
+    position: Placement;
+    positions: boolean;
+    readOnly: boolean;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphSavedViewsExpose @experimental
+interface GraphSavedViewsExpose {
+    save(name?: string): GraphNamedView | null;
+    open(id: string): boolean;
+    getViews(): readonly GraphNamedView[];
+    setViews(views: readonly GraphNamedView[]): void;
+}
+
+// GraphSavedViewsTexts
+interface GraphSavedViewsTexts {
+    readonly title?: string;
+    readonly save?: string;
+    readonly name?: string;
+    readonly newName?: (number: number) => string;
+    readonly confirm?: string;
+    readonly cancel?: string;
+    readonly update?: string;
+    readonly rename?: string;
+    readonly remove?: string;
+    readonly opened?: (name: string) => string;
+    readonly saved?: (name: string) => string;
+    readonly removed?: (name: string) => string;
+    readonly undo?: string;
+    readonly back?: string;
+    readonly empty?: string;
+}
+
 // GraphSearch @experimental
 const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     edges: {
@@ -2734,6 +2997,23 @@ const GraphSearch: import("vue").DefineComponent<import("vue").ExtractPropTypes<
 // GraphSearchExpose @experimental
 interface GraphSearchExpose {
     focus(): void;
+}
+
+// GraphSelectField
+type GraphSelectField<NodeData = unknown, EdgeData = unknown> = GraphPatternField<NodeData, EdgeData>;
+
+// GraphSelectMenuOptions
+interface GraphSelectMenuOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly fields?: readonly GraphSelectField<NodeData, EdgeData>[];
+    readonly labels?: GraphSelectMenuTexts;
+}
+
+// GraphSelectMenuTexts
+interface GraphSelectMenuTexts {
+    readonly similar?: (count: number, field: string, value: string | null) => string;
+    readonly neighbors?: string;
+    readonly all?: string;
+    readonly invert?: string;
 }
 
 // GraphSelectionInput @experimental
@@ -3305,6 +3585,9 @@ const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewPr
 // createGraphAnnotations
 function createGraphAnnotations(input?: unknown, options?: GraphAnnotationLimits): GraphAnnotations;
 
+// getDownloadMenuItems
+function getDownloadMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fileName, labels }?: GraphDownloadMenuOptions): readonly GraphMenuItem[];
+
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
 
@@ -3313,6 +3596,12 @@ function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
+
+// getMergeMenuItems
+function getMergeMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphMergeMenuTexts): readonly GraphMenuItem[];
+
+// getSelectMenuItems
+function getSelectMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fields, labels }?: GraphSelectMenuOptions<NodeData, EdgeData>): readonly GraphMenuItem[];
 
 // resolveInteractionOptions @experimental
 function resolveInteractionOptions(input: GraphInteractionOptions | boolean | undefined): Required<GraphInputPolicy>;
@@ -3381,6 +3670,9 @@ type MarkedRaw = ReturnType<typeof markRaw<object>>;
 
 // MenuTarget
 type MenuTarget = GraphMenuTarget<any, any>;
+
+// MergeOptions
+type MergeOptions = GraphMergedEdgesOptions<any>;
 
 // PathOptions
 type PathOptions = GraphPathFinderOptions<any>;

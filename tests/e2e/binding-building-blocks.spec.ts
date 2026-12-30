@@ -75,7 +75,7 @@ for (const framework of ['vue', 'svelte', 'angular'])
 
     const outside = page.getByRole('group', { name: 'Zoom the org chart' })
     await expect(outside.getByRole('button')).toHaveCount(3)
-    const ben = button('Ben')
+    const ben = button('Ben', page.getByLabel('Org chart', { exact: true }))
     await ben.scrollIntoViewIfNeeded()
     // Wait until the first arrangement has settled.
     let before = await ben.boundingBox()
@@ -632,6 +632,33 @@ for (const framework of ['vue', 'svelte', 'angular'])
   })
 
 for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} draws several edges as one line`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.getByLabel('Payments between accounts', { exact: true })
+    const opened = page.getByLabel('Opened lines')
+    await expect(opened).toHaveText('0')
+    await page.getByRole('button', { name: 'Show each payment' }).click()
+    await expect(opened).toHaveText('1')
+    // The menu of the background merges them again, and selects all nodes.
+    await graph.locator('canvas').click({
+      button: 'right',
+      position: { x: 20, y: 20 }
+    })
+    await expect(
+      page.getByRole('menuitem', { name: 'Select all' })
+    ).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Merge open lines again' }).click()
+    await expect(opened).toHaveText('0')
+    await page.getByRole('button', { name: 'Show each payment' }).click()
+    await expect(opened).toHaveText('1')
+    await page.getByRole('button', { name: 'Merge payments' }).click()
+    await expect(opened).toHaveText('0')
+    expect(errors).toEqual([])
+  })
+
+for (const framework of ['vue', 'svelte', 'angular'])
   test(`${framework} groups by a field and by selection`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
@@ -690,3 +717,53 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(panel).toContainText('Web · Ana')
     expect(errors).toEqual([])
   })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} result list, and a click that hides a team`, async ({
+    page
+  }) => {
+    await page.goto(`/${framework}/building-blocks/`)
+    const list = page.getByRole('region', { name: 'People with a team' })
+    const graph = page.getByLabel('Team to click', { exact: true })
+    const chosen = page.getByLabel('Chosen people')
+    const toggle = graph.getByRole('button', { name: /^Ada/ })
+    const ben = list.getByRole('button', { name: 'Ben' })
+    await expect(list.getByRole('button')).toHaveCount(4)
+    await ben.click()
+    await expect(chosen).toHaveText('Ben')
+
+    // The node lies below its button, to the left.
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await toggle.scrollIntoViewIfNeeded()
+    const box = (await toggle.boundingBox())!
+    await ben.focus()
+    await page.mouse.click(box.x - 7, box.y + 31)
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(chosen).toHaveText('Ada')
+    await expect(ben).toBeFocused()
+  })
+
+test(`${framework} saved views`, async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(`/${framework}/building-blocks/`)
+  const graph = page.locator('[aria-label="Services with views"]')
+  const panel = graph.getByRole('group', { name: 'Team views', exact: true })
+  await expect(graph.locator('canvas').first()).toBeVisible()
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Save the morning' }).click()
+    await expect(page.getByLabel('Saved views')).toHaveText('Morning', {
+      timeout: 500
+    })
+  }).toPass()
+  await panel.getByRole('button', { name: '+ Save view' }).click()
+  await panel.getByLabel('Name').fill('Evening')
+  await panel.getByLabel('Name').press('Enter')
+  await expect(page.getByLabel('Saved views')).toHaveText('Morning, Evening')
+  await expect(panel.locator('[aria-current]')).toHaveText('Evening')
+  await page.getByRole('button', { name: 'Open the first view' }).click()
+  await expect(panel.locator('[aria-current]')).toHaveText('Morning')
+  await page.getByRole('button', { name: 'Keep the first view' }).click()
+  await expect(page.getByLabel('Saved views')).toHaveText('Morning')
+  expect(errors).toEqual([])
+})

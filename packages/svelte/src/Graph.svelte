@@ -271,6 +271,9 @@
       get cursorFeedback() {
         return props.cursorFeedback ?? true
       },
+      get focusOnPointerDown() {
+        return props.focusOnPointerDown
+      },
       get highlightNeighbors() {
         return props.highlightNeighbors
       },
@@ -294,6 +297,7 @@
       onDeferredGraphUpdateError: report,
       ...createGraphInputEvents(mounted, {
         onNodeClick: (event) => {
+          structure.click(event)
           props.onnodeClick?.(event)
           cardHost.click(event.nodeId)
         },
@@ -302,18 +306,23 @@
           cardHost.click(null)
         },
         onCanvasClick: (event) => {
+          structure.click(event)
           props.oncanvasClick?.(event)
           cardHost.click(null)
         },
         onHoverChange: (target) => props.onhoverChange?.(target),
         onNodeDragStart: (event) => props.onnodeDragStart?.(event),
         onNodeDrag: (event) => props.onnodeDrag?.(event),
-        onNodeDragEnd: (event) => props.onnodeDragEnd?.(event)
+        onNodeDragEnd: (event) => props.onnodeDragEnd?.(event),
+        onNodeDragLifecycle: (event) => props.onnodeDragLifecycle?.(event)
       }),
       onContextMenu: (event) => void props.oncontextMenu?.(event),
       onLongPress: (target, input) =>
         props.onlongPress?.(createLongPressEvent(mounted, target, input)),
       onDragGroupReject: (reason) => props.ondragGroupReject?.(reason),
+      onPanCancel: (reason) => props.onpanCancel?.(reason),
+      onDoubleClickZoomLifecycle: (event) =>
+        props.ondoubleClickZoomLifecycle?.(event),
       onRegionChange: (event) => props.onregionChange?.(event),
       onSelectionChange: (selection) => select(mounted, selection),
       get onNodeDoubleClick() {
@@ -798,6 +807,6 @@
   bind:this={surface}
   role="region"
   aria-label={props.ariaLabel ?? 'Graph'}
-  tabindex={!hasItemList && props.oncontextMenu ? 0 : undefined}
+  tabindex={!hasItemList && props.oncontextMenu ? 0 : -1}
   style="position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0;"
 >{#if props.node}<NodeCards host={cardHost} groups={cards} content={props.node} />{/if}{@render props.children?.()}</div>

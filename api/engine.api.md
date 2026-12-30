@@ -458,6 +458,7 @@ type GraphDetailsPosition = 'bottom-left' | 'bottom-right' | 'top-left' | 'top-r
 interface GraphDetailsTexts {
     readonly close?: string;
     readonly connections?: string;
+    readonly edges?: string;
 }
 
 // GraphDiagnosticReport
@@ -517,6 +518,18 @@ interface GraphDiagnosticsSnapshot {
     readonly pendingTimings: number;
     readonly state: GraphEngineDiagnostics | null;
     readonly entries: readonly GraphDiagnosticsEntry[];
+}
+
+// GraphDownloadMenuOptions
+interface GraphDownloadMenuOptions {
+    readonly fileName?: string;
+    readonly labels?: GraphDownloadMenuTexts;
+}
+
+// GraphDownloadMenuTexts
+interface GraphDownloadMenuTexts {
+    readonly png?: string;
+    readonly svg?: string;
 }
 
 // GraphEdgeAnchorInput
@@ -1293,7 +1306,7 @@ interface GraphHistoryOptions extends GraphItemControlOptions {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1510,11 +1523,57 @@ type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeDat
     readonly type: 'canvas';
 };
 
+// GraphMergeMenuTexts
+interface GraphMergeMenuTexts {
+    readonly open?: (count: number) => string;
+    readonly close?: string;
+    readonly closeAll?: string;
+}
+
+// GraphMergedEdge
+interface GraphMergedEdge<EdgeData = unknown> {
+    readonly id: string;
+    readonly edges: readonly GraphEdge<EdgeData>[];
+    readonly amount: number;
+    readonly value?: boolean | number | string;
+    readonly isOpen: boolean;
+}
+
+// GraphMergedEdgesHandle
+interface GraphMergedEdgesHandle<EdgeData = unknown> {
+    (): void;
+    update(options: GraphMergedEdgesOptions<EdgeData>): void;
+    open(edgeId: GraphId): void;
+    close(edgeId?: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
+
+// GraphMergedEdgesOptions
+interface GraphMergedEdgesOptions<EdgeData = unknown> {
+    readonly by?: (edge: GraphEdge<EdgeData>) => boolean | number | string | null | undefined;
+    readonly amount?: (edge: GraphEdge<EdgeData>) => number | null | undefined;
+    readonly label?: ((merged: GraphMergedEdge<EdgeData>) => string | undefined) | false;
+    readonly data?: (merged: GraphMergedEdge<EdgeData>) => EdgeData | undefined;
+    readonly minEdges?: number;
+    readonly showAmount?: boolean;
+    readonly doubleClick?: boolean;
+    readonly defaultOpened?: readonly GraphId[];
+    readonly onOpenedChange?: (edgeIds: readonly GraphId[]) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
 // GraphMoveTexts
 interface GraphMoveTexts {
     readonly move?: string;
     readonly moveHint?: string;
     readonly moved?: (offset: Point) => string;
+}
+
+// GraphNamedView
+interface GraphNamedView {
+    readonly id: string;
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
 }
 
 // GraphNeighborRequest
@@ -1972,6 +2031,47 @@ interface GraphRowTarget {
     readonly rowId: string;
 }
 
+// GraphSavedViewsHandle
+interface GraphSavedViewsHandle {
+    (): void;
+    update(options: GraphSavedViewsOptions): void;
+    save(name?: string): GraphNamedView | null;
+    open(id: string): boolean;
+    getViews(): readonly GraphNamedView[];
+    setViews(views: readonly GraphNamedView[]): void;
+}
+
+// GraphSavedViewsOptions
+interface GraphSavedViewsOptions extends GraphItemControlOptions {
+    readonly defaultViews?: readonly GraphNamedView[];
+    readonly defaultViewId?: string;
+    readonly defaultOpen?: boolean;
+    readonly readOnly?: boolean;
+    readonly positions?: boolean;
+    readonly labels?: GraphSavedViewsTexts;
+    readonly onViewsChange?: (views: readonly GraphNamedView[]) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphSavedViewsTexts
+interface GraphSavedViewsTexts {
+    readonly title?: string;
+    readonly save?: string;
+    readonly name?: string;
+    readonly newName?: (number: number) => string;
+    readonly confirm?: string;
+    readonly cancel?: string;
+    readonly update?: string;
+    readonly rename?: string;
+    readonly remove?: string;
+    readonly opened?: (name: string) => string;
+    readonly saved?: (name: string) => string;
+    readonly removed?: (name: string) => string;
+    readonly undo?: string;
+    readonly back?: string;
+    readonly empty?: string;
+}
+
 // GraphSearchControlOptions
 interface GraphSearchControlOptions<NodeData = unknown, EdgeData = unknown> extends GraphItemControlOptions {
     readonly searchText?: (item: GraphItem<NodeData, EdgeData>) => string;
@@ -2010,6 +2110,23 @@ interface GraphSearchedPattern<NodeData = unknown, EdgeData = unknown> {
         readonly target: string;
         readonly where?: (edge: GraphEdge<EdgeData>) => boolean;
     }[];
+}
+
+// GraphSelectField
+type GraphSelectField<NodeData = unknown, EdgeData = unknown> = GraphPatternField<NodeData, EdgeData>;
+
+// GraphSelectMenuOptions
+interface GraphSelectMenuOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly fields?: readonly GraphSelectField<NodeData, EdgeData>[];
+    readonly labels?: GraphSelectMenuTexts;
+}
+
+// GraphSelectMenuTexts
+interface GraphSelectMenuTexts {
+    readonly similar?: (count: number, field: string, value: string | null) => string;
+    readonly neighbors?: string;
+    readonly all?: string;
+    readonly invert?: string;
 }
 
 // GraphSimulationHandle
@@ -2063,6 +2180,14 @@ interface GraphStructure<NodeData = unknown, EdgeData = unknown> {
     update(options: GraphStructureOptions<NodeData, EdgeData>): Pick<GraphPresentation<NodeData, EdgeData>, 'viewFilters' | 'viewGroups'>;
     mount(engine: GraphEngine<NodeData, EdgeData>, layers: GraphLayerRegistrar<NodeData, EdgeData> | null): () => void;
     takeCollapseChange(): GraphCollapseChange | undefined;
+    click(click: GraphStructureClick): void;
+}
+
+// GraphStructureClick
+interface GraphStructureClick {
+    readonly nodeId?: GraphId;
+    readonly groupId?: string;
+    readonly worldPoint: Point;
 }
 
 // GraphStructureHost
@@ -2083,6 +2208,8 @@ interface GraphStructureOptions<NodeData = unknown, EdgeData = unknown> {
     readonly collapsedNodeIds?: readonly GraphId[];
     readonly defaultCollapsedNodeIds?: readonly GraphId[];
     readonly collapseControls?: boolean;
+    readonly collapseOnClick?: boolean;
+    readonly rearrangeOnCollapse?: boolean;
     readonly viewFilters?: readonly GraphViewFilter<NodeData, EdgeData>[];
 }
 
@@ -2533,6 +2660,7 @@ interface GraphViewSnapshot<NodeData = unknown, EdgeData = unknown> extends Grap
     readonly groups?: readonly GraphViewGroupSnapshot[];
     readonly projectionReport?: GraphViewProjectionReport;
     readonly edgeAggregationReport?: EdgeAggregationReport;
+    readonly mergedEdges?: ReadonlyMap<string, GraphMergedEdge<EdgeData>>;
 }
 
 // GraphViewState
@@ -3113,6 +3241,9 @@ function attachGraphLens<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeD
 // attachGraphLoading
 function attachGraphLoading<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphLoadingOptions): GraphLoadingHandle;
 
+// attachGraphMergedEdges
+function attachGraphMergedEdges<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphMergedEdgesOptions<EdgeData>): GraphMergedEdgesHandle<EdgeData>;
+
 // attachGraphNeighborhood
 function attachGraphNeighborhood<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphNeighborhoodOptions): GraphNeighborhoodHandle;
 
@@ -3127,6 +3258,9 @@ function attachGraphPatternFinder<NodeData, EdgeData>(element: HTMLElement, engi
 
 // attachGraphPopover
 function attachGraphPopover<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphPopoverOptions<NodeData, EdgeData>): GraphPopoverHandle<NodeData, EdgeData>;
+
+// attachGraphSavedViews
+function attachGraphSavedViews<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphSavedViewsOptions): GraphSavedViewsHandle;
 
 // attachGraphSearch
 function attachGraphSearch<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphSearchControlOptions<NodeData, EdgeData>): GraphSearchHandle<NodeData, EdgeData>;
@@ -3253,6 +3387,9 @@ function frameInitialGraph<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
     readonly pending: boolean;
 };
 
+// getDownloadMenuItems
+function getDownloadMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fileName, labels }?: GraphDownloadMenuOptions): readonly GraphMenuItem[];
+
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
 
@@ -3261,6 +3398,12 @@ function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
+
+// getMergeMenuItems
+function getMergeMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphMergeMenuTexts): readonly GraphMenuItem[];
+
+// getSelectMenuItems
+function getSelectMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fields, labels }?: GraphSelectMenuOptions<NodeData, EdgeData>): readonly GraphMenuItem[];
 
 // getTreeBranches
 function getTreeBranches(snapshot: Pick<GraphSnapshot, 'edges' | 'nodes'>, collapsedNodeIds?: Iterable<GraphId>, traversal?: GraphTreeTraversal): readonly GraphTreeBranch[];

@@ -37,6 +37,10 @@ import { PaperMap, PaperMapInGerman } from './recipes/style-picker'
 import stylePickerSource from './recipes/style-picker?raw'
 import { CompanyInGerman, CompanyInGroups } from './recipes/group-picker'
 import groupPickerSource from './recipes/group-picker?raw'
+import { MergedPayments, PaymentsInGerman } from './recipes/merged-edges'
+import mergedEdgesSource from './recipes/merged-edges?raw'
+import { mountCalls } from './recipes/engine-merged-edges'
+import engineMergedEdgesSource from './recipes/engine-merged-edges?raw'
 import { mountGarden } from './recipes/engine-group-picker'
 import engineGroupPickerSource from './recipes/engine-group-picker?raw'
 import { mountLakes } from './recipes/engine-narrow-down'
@@ -78,6 +82,10 @@ import changesSource from './recipes/graph-changes?raw'
 import { mountBicycle } from './recipes/engine-notes'
 import engineNotesSource from './recipes/engine-notes?raw'
 import { ConcertPlan, ConcertPlanInGerman } from './recipes/graph-notes'
+import { BakeryViews, BakeryViewsInGerman } from './recipes/saved-views'
+import savedViewsSource from './recipes/saved-views?raw'
+import { mountHarbor } from './recipes/engine-saved-views'
+import engineSavedViewsSource from './recipes/engine-saved-views?raw'
 import notesSource from './recipes/graph-notes?raw'
 import { mountOrchestra } from './recipes/engine-table'
 import engineTableSource from './recipes/engine-table?raw'
@@ -455,6 +463,67 @@ export const GroupPickerWithoutReact = {
   }
 }
 
+export const MergedEdges = {
+  name: 'Many edges as one line',
+  render: () => (
+    <Chrome>
+      <h1>Many edges as one line</h1>
+      <p>
+        145 payments between eight accounts. A double click on a line shows each
+        of them, and a click lists them. A right click also selects everything
+        of the same kind or country. The accounts are invented.
+      </p>
+      <MergedPayments />
+      <h2>Your own texts, opened from outside</h2>
+      <p>In German.</p>
+      <PaymentsInGerman />
+      <Source source={mergedEdgesSource} />
+    </Chrome>
+  )
+}
+
+export const MergedEdgesWithoutReact = {
+  name: 'Many edges as one line without React',
+  render: function MergedEdgesWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const calls = useRef<ReturnType<typeof mountCalls>>()
+    const [state, setState] = useState('')
+    useEffect(() => {
+      const mounted = mountCalls(surface.current!, setState)
+      calls.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Many edges as one line without React</h1>
+        <p>
+          The engine keeps every edge. The control only changes what the graph
+          shows.
+        </p>
+        <div
+          ref={surface}
+          role="group"
+          aria-label="Calls"
+          tabIndex={0}
+          style={{ position: 'relative', height: 460 }}
+        />
+        <button onClick={() => calls.current?.openCart()}>
+          Show the calls to the cart
+        </button>{' '}
+        <button onClick={() => calls.current?.close()}>Merge them again</button>{' '}
+        <button onClick={() => calls.current?.byResult()}>
+          Separate failed calls
+        </button>{' '}
+        <button onClick={() => calls.current?.quiet()}>
+          Only lines for ten calls or more
+        </button>{' '}
+        <output aria-label="Last change">{state}</output>
+        <Source source={engineMergedEdgesSource} />
+      </Chrome>
+    )
+  }
+}
+
 export const NarrowDownWithoutReact = {
   name: 'Filter, hide and color without React',
   render: function NarrowDownWithoutReact() {
@@ -758,6 +827,79 @@ export const NotesWithoutReact = {
         </button>{' '}
         <output aria-label="State">{state}</output>
         <Source source={engineNotesSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const SavedViews = {
+  name: 'Save views and open them again',
+  render: () => (
+    <Chrome>
+      <h1>Save views and open them again</h1>
+      <p>
+        Close a room, switch a kind off, drag nodes and zoom in. Then choose
+        Save view and give it a name. A press on the name brings all of this
+        back, and Go back leads to where you were. This page keeps the views in
+        your browser. The bakery is invented.
+      </p>
+      <BakeryViews />
+      <h2>In German, next to the graph</h2>
+      <p>These views leave nodes where they are.</p>
+      <BakeryViewsInGerman />
+      <Source source={savedViewsSource} />
+    </Chrome>
+  )
+}
+
+export const SavedViewsWithoutReact = {
+  name: 'Saved views without React',
+  render: function SavedViewsWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const panel = useRef<HTMLDivElement>(null)
+    const harbor = useRef<ReturnType<typeof mountHarbor>>()
+    const [state, setState] = useState('0 views')
+    useEffect(() => {
+      const mounted = mountHarbor(surface.current!, panel.current!, setState)
+      harbor.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Saved views without React</h1>
+        <p>
+          Save a few views, then publish them. Visitors can open them, but not
+          change them.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+          <div
+            ref={surface}
+            role="group"
+            aria-label="Harbor"
+            tabIndex={0}
+            style={{ position: 'relative', flex: '1 1 320px', height: 420 }}
+          />
+          <div style={{ flex: '0 1 256px' }}>
+            <div ref={panel} />
+          </div>
+        </div>
+        <button type="button" onClick={() => harbor.current?.addExample()}>
+          Add an example
+        </button>{' '}
+        <button type="button" onClick={() => harbor.current?.publish()}>
+          Publish
+        </button>{' '}
+        <button type="button" onClick={() => harbor.current?.openLast()}>
+          Open the last view
+        </button>{' '}
+        <button type="button" onClick={() => harbor.current?.editAgain()}>
+          Edit again
+        </button>{' '}
+        <button type="button" onClick={() => harbor.current?.startOver()}>
+          Start over
+        </button>{' '}
+        <output aria-label="State">{state}</output>
+        <Source source={engineSavedViewsSource} />
       </Chrome>
     )
   }

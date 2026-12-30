@@ -277,6 +277,18 @@ interface GraphDetailsProps<NodeData = unknown, EdgeData = unknown> extends Omit
     readonly style?: React.CSSProperties;
 }
 
+// GraphDownloadMenuOptions
+interface GraphDownloadMenuOptions {
+    readonly fileName?: string;
+    readonly labels?: GraphDownloadMenuTexts;
+}
+
+// GraphDownloadMenuTexts
+interface GraphDownloadMenuTexts {
+    readonly png?: string;
+    readonly svg?: string;
+}
+
 // GraphEdgeClickEvent
 interface GraphEdgeClickEvent<EdgeData = unknown> extends GraphPointerEventBase {
     readonly edgeId: GraphId;
@@ -538,7 +550,7 @@ interface GraphHistoryChange {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryProps
 interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphHistoryOptions, 'onError' | keyof GraphItemControlOptions> {
@@ -735,6 +747,37 @@ type GraphMenuTarget<NodeData = unknown, EdgeData = unknown> = GraphItem<NodeDat
     readonly type: 'canvas';
 };
 
+// GraphMergeMenuTexts
+interface GraphMergeMenuTexts {
+    readonly open?: (count: number) => string;
+    readonly close?: string;
+    readonly closeAll?: string;
+}
+
+// GraphMergedEdge
+interface GraphMergedEdge<EdgeData = unknown> {
+    readonly id: string;
+    readonly edges: readonly GraphEdge<EdgeData>[];
+    readonly amount: number;
+    readonly value?: boolean | number | string;
+    readonly isOpen: boolean;
+}
+
+// GraphMergedEdges
+const GraphMergedEdges: GraphMergedEdgesComponent;
+
+// GraphMergedEdgesProps
+interface GraphMergedEdgesProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphMergedEdgesOptions<EdgeData>, 'onError'> {
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
+
+// GraphMergedEdgesRef
+interface GraphMergedEdgesRef {
+    open(edgeId: GraphId): void;
+    close(edgeId?: GraphId): void;
+    getOpened(): readonly GraphId[];
+}
+
 // GraphMinimap
 function GraphMinimap<NodeData = unknown, EdgeData = unknown>({ view: viewProp, position, width, height, label, appearance, className, style }: GraphMinimapProps<NodeData, EdgeData>): React.ReactElement;
 
@@ -746,6 +789,13 @@ interface GraphMinimapProps<NodeData = unknown, EdgeData = unknown> extends Omit
     readonly height?: number;
     readonly label?: string;
     readonly appearance?: MinimapAppearance<NodeData, EdgeData>;
+}
+
+// GraphNamedView
+interface GraphNamedView {
+    readonly id: string;
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
 }
 
 // GraphNeighborRequest
@@ -1162,6 +1212,44 @@ interface GraphRowTarget {
     readonly rowId: string;
 }
 
+// GraphSavedViews
+const GraphSavedViews: React.ForwardRefExoticComponent<GraphSavedViewsProps & React.RefAttributes<GraphSavedViewsRef>>;
+
+// GraphSavedViewsProps
+interface GraphSavedViewsProps extends Omit<GraphSavedViewsOptions, 'onError' | keyof GraphItemControlOptions> {
+    readonly position?: 'static' | GraphPanelPosition;
+    readonly view?: GraphRef<any, any> | null;
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
+// GraphSavedViewsRef
+interface GraphSavedViewsRef {
+    save(name?: string): GraphNamedView | null;
+    open(id: string): boolean;
+    getViews(): readonly GraphNamedView[];
+    setViews(views: readonly GraphNamedView[]): void;
+}
+
+// GraphSavedViewsTexts
+interface GraphSavedViewsTexts {
+    readonly title?: string;
+    readonly save?: string;
+    readonly name?: string;
+    readonly newName?: (number: number) => string;
+    readonly confirm?: string;
+    readonly cancel?: string;
+    readonly update?: string;
+    readonly rename?: string;
+    readonly remove?: string;
+    readonly opened?: (name: string) => string;
+    readonly saved?: (name: string) => string;
+    readonly removed?: (name: string) => string;
+    readonly undo?: string;
+    readonly back?: string;
+    readonly empty?: string;
+}
+
 // GraphSearch
 function GraphSearch<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphSearchProps<NodeData, EdgeData>): React.ReactElement;
 
@@ -1171,6 +1259,23 @@ interface GraphSearchProps<NodeData = unknown, EdgeData = unknown> extends Omit<
     readonly view?: GraphRef<NodeData, EdgeData> | null;
     readonly className?: string;
     readonly style?: React.CSSProperties;
+}
+
+// GraphSelectField
+type GraphSelectField<NodeData = unknown, EdgeData = unknown> = GraphPatternField<NodeData, EdgeData>;
+
+// GraphSelectMenuOptions
+interface GraphSelectMenuOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly fields?: readonly GraphSelectField<NodeData, EdgeData>[];
+    readonly labels?: GraphSelectMenuTexts;
+}
+
+// GraphSelectMenuTexts
+interface GraphSelectMenuTexts {
+    readonly similar?: (count: number, field: string, value: string | null) => string;
+    readonly neighbors?: string;
+    readonly all?: string;
+    readonly invert?: string;
 }
 
 // GraphSelectionInput
@@ -1501,6 +1606,9 @@ function createReactEdgeOverlayLayer<N = unknown, E = unknown>(options: ReactEdg
 // createReactHtmlNodeLayer
 function createReactHtmlNodeLayer<N = unknown, E = unknown>(options: ReactHtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
 
+// getDownloadMenuItems
+function getDownloadMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fileName, labels }?: GraphDownloadMenuOptions): readonly GraphMenuItem[];
+
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
 
@@ -1509,6 +1617,12 @@ function getGroupMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Edg
 
 // getHideMenuItems
 function getHideMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphHideMenuTexts): readonly GraphMenuItem[];
+
+// getMergeMenuItems
+function getMergeMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, texts?: GraphMergeMenuTexts): readonly GraphMenuItem[];
+
+// getSelectMenuItems
+function getSelectMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fields, labels }?: GraphSelectMenuOptions<NodeData, EdgeData>): readonly GraphMenuItem[];
 
 // useGraphExtension
 function useGraphExtension<N, E>(engine: GraphEngine<N, E> | null, factory: () => GraphExtension<N, E>, options?: GraphExtensionHookOptions): void;
@@ -1545,6 +1659,9 @@ type GraphExpandComponent = <NodeData = unknown, EdgeData = unknown>(props: Grap
 
 // GraphHistoryComponent
 type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphHistoryProps<NodeData, EdgeData> & React.RefAttributes<GraphHistoryRef>) => React.ReactElement | null;
+
+// GraphMergedEdgesComponent
+type GraphMergedEdgesComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphMergedEdgesProps<NodeData, EdgeData> & React.RefAttributes<GraphMergedEdgesRef>) => React.ReactElement | null;
 
 // GraphPathFinderComponent
 type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphPathFinderProps<NodeData, EdgeData> & React.RefAttributes<GraphPathFinderRef>) => React.ReactElement | null;

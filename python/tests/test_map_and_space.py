@@ -59,8 +59,8 @@ def test_the_map_says_what_is_wrong():
         view = GraphMap(edges, nodes, latitude=[None, 1])
     assert caught[0].filename == __file__
     assert places(view)["Hamburg"] is None
-    with pytest.raises(NotImplementedError, match="GraphMap cannot save"):
-        view.save_image("map.png")
+    with pytest.raises(ValueError, match="must end with .png"):
+        view.save_image("map.svg")
 
 
 def test_space_takes_columns_positions_and_layers():

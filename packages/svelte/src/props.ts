@@ -39,13 +39,16 @@ import type {
   GraphLoadingOptions,
   GraphMenuTarget,
   GraphNeighborhoodFocus,
+  GraphMergedEdgesOptions,
   GraphNeighborhoodOptions,
   GraphNodeContent,
   GraphChangeSet,
   GraphChangesOptions,
   GraphChangesVersion,
   GraphPathFinderChange,
+  GraphNamedView,
   GraphNotesOptions,
+  GraphSavedViewsOptions,
   GraphPathFinderOptions,
   GraphPatternFinderChange,
   GraphPatternFinderOptions,
@@ -78,8 +81,12 @@ import type {
   GraphLongPressEvent,
   GraphNodeClickEvent,
   GraphNodeDoubleClickEvent,
+  ExplorationTarget,
+  GraphInputDoubleClickZoomEvent,
   GraphNodeDragEvent,
+  GraphNodeDragLifecycleEvent,
   GraphRegionEvent,
+  GraphResultListState,
   HighlightStateInput,
   HoverTarget,
   SelectionState,
@@ -261,6 +268,17 @@ export interface GraphProps {
    * app has its own. Defaults to true.
    */
   readonly collapseControls?: boolean
+  /**
+   * Also opens and closes on a click on the item itself: the box of an open
+   * group, the node of a closed group, or a node with children when the graph
+   * is `collapsible`. Off by default.
+   */
+  readonly collapseOnClick?: boolean
+  /**
+   * Whether opening or closing a branch runs your layout again. Pass `false` to
+   * leave the other nodes where they are. On by default.
+   */
+  readonly rearrangeOnCollapse?: boolean
   /** `GraphControls`, `GraphMinimap`, `GraphPanel` or your own components. */
   readonly children?: Snippet
   /**
@@ -285,6 +303,12 @@ export interface GraphProps {
   readonly interactive?: boolean | GraphInputPolicy
   /** Show a pointer over nodes and edges. Defaults to true. */
   readonly cursorFeedback?: boolean
+  /**
+   * Focus the graph without scrolling when someone presses on it. Pass `false`
+   * to leave the focus where it is, for example in a search field.
+   * On by default.
+   */
+  readonly focusOnPointerDown?: boolean
   /** Highlight the neighbors of the hovered node and dim everything else. */
   readonly highlightNeighbors?: GraphHoverEffectOptions['highlightNeighbors']
   /**
@@ -325,6 +349,22 @@ export interface GraphProps {
   readonly onnodeDragStart?: (event: GraphNodeDragEvent<any>) => void
   readonly onnodeDrag?: (event: GraphNodeDragEvent<any>) => void
   readonly onnodeDragEnd?: (event: GraphNodeDragEvent<any>) => void
+  /**
+   * The start and the end of each drag. It also reports a drag that new data
+   * or the end of the graph stops, unlike `onnodeDragEnd`.
+   */
+  readonly onnodeDragLifecycle?: (
+    event: GraphNodeDragLifecycleEvent<any>
+  ) => void
+  /** Someone was moving the camera, and something interrupted it. Says why. */
+  readonly onpanCancel?: (reason: string) => void
+  /**
+   * The start and the end of a zoom after a double click, which
+   * `interactive.doubleClickZoom` turns on. `phase` says whether it was cancelled.
+   */
+  readonly ondoubleClickZoomLifecycle?: (
+    event: GraphInputDoubleClickZoomEvent
+  ) => void
   /**
    * A right click, a long press or the menu key, with the node or edge under
    * it. Call `nativeEvent.preventDefault()` to suppress the browser menu.
@@ -724,6 +764,45 @@ export interface GraphEdgeLineProps extends GraphEdgeLineOptions<any> {
 }
 
 /** @experimental */
+export interface GraphResultListProps {
+  /** The rows, a message and whether the results are ready. */
+  readonly state: GraphResultListState
+  /** Name of the list for screen readers. */
+  readonly label?: string
+  readonly class?: string
+  readonly style?: string
+  /**
+   * Gets the node or edge of the pressed row. Without it, the buttons are
+   * disabled.
+   */
+  readonly onactivate?: (target: ExplorationTarget) => void
+}
+
+/** @experimental */
+export interface GraphMergedEdgesProps extends Omit<
+  GraphMergedEdgesOptions<any>,
+  'onOpenedChange' | 'onError'
+> {
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine<any, any> | null
+  /** The ids of the open lines after each change. */
+  readonly onopenedChange?: (edgeIds: readonly GraphId[]) => void
+}
+
+/**
+ * What `bind:this` on a `GraphMergedEdges` gives.
+ *
+ * @experimental
+ */
+export interface GraphMergedEdgesExports {
+  /** Shows each edge of a line. Takes the id of the line or of an edge in it. */
+  open(edgeId: GraphId): void
+  /** Draws the edges as one line again. Without an id, all of them. */
+  close(edgeId?: GraphId): void
+  getOpened(): readonly GraphId[]
+}
+
+/** @experimental */
 export interface GraphGridProps extends GraphGridOptions {
   /** Only needed outside `Graph`: the engine passed to `onready`. */
   readonly engine?: GraphEngine<any, any> | null
@@ -833,6 +912,46 @@ export interface GraphTableProps extends Omit<
   readonly class?: string
   /** Fills its parent. Without a height there, it is about ten rows high. */
   readonly style?: string
+}
+
+/** @experimental */
+export interface GraphSavedViewsProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<
+      GraphSavedViewsOptions,
+      keyof GraphItemControlOptions | 'onViewsChange' | 'onError'
+    > {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in a
+   * `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine | null
+  /** The views after each change. Store them here. */
+  readonly onviewsChange?: (views: readonly GraphNamedView[]) => void
+}
+
+/**
+ * What `bind:this` on a `GraphSavedViews` gives.
+ *
+ * @experimental
+ */
+export interface GraphSavedViewsExports {
+  /**
+   * Saves what the graph shows now. Without a name, it gets one such as `View 3`.
+   * Null before the first layout is ready.
+   */
+  save(name?: string): GraphNamedView | null
+  /**
+   * Shows the graph as it was in this view. Returns false when there is no such
+   * view.
+   */
+  open(id: string): boolean
+  getViews(): readonly GraphNamedView[]
+  /** Replaces all views, for example with those from your server. */
+  setViews(views: readonly GraphNamedView[]): void
 }
 
 /** @experimental */
