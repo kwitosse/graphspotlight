@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:2aaf62399198395c9c9a04e45b760a942bb7ef267d043918985e869280de38d6",
+    "revision": "sha256:bde80af0b25f7930cfd3fe364ee68b1cbd4d14c73ab310f4543f5716dbbd5b1e",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -68,12 +68,12 @@
       "id": "graph-library/docs/concepts/graph-investigations.md",
       "title": "Graph investigations",
       "category": "concepts",
-      "bytes": 13540,
-      "sha256": "5074ad098da86afa31ea56273d267087cc67f1b94911e3fbbab702c932ca9076",
+      "bytes": 13459,
+      "sha256": "5b26a2525cfda3b28f6232055e7be7b2564c32672f06883704bf46240cf614aa",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
-        "outsideCurated": 7
+        "outsideCurated": 6
       }
     },
     {
@@ -104,8 +104,8 @@
       "id": "graph-library/docs/concepts/saved-views.md",
       "title": "Save And Revisit An Exploration",
       "category": "concepts",
-      "bytes": 7455,
-      "sha256": "ed69d1b2d1a1b25e15d71a1747b60091e435ba46f01e02768a812260a692d818",
+      "bytes": 7226,
+      "sha256": "4583880de4778bc5fa445a98fe77d0613b1867682a50aa8e18e52057e46d7c39",
       "exclusions": {
         "external": 0,
         "unsupported": 0,
@@ -129,7 +129,7 @@
       "title": "Getting started",
       "category": "getting-started",
       "bytes": 4459,
-      "sha256": "c94541744edfeab8c5112fcf3c39e10d111674262653451c920b5763f6787cf8",
+      "sha256": "97037684086f2a21122ce92a9d01681ec2754a1fea3bb245d45a79686b614490",
       "exclusions": {
         "external": 5,
         "unsupported": 3,

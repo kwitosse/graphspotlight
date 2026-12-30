@@ -45,6 +45,10 @@ it brings pinned nodes, a popover, rules for hierarchies, PDF export and Neo4j r
 calmer after changes, and it brings edit commands, switchable tools and overviews of very
 large graphs.
 
+`0.1.0-alpha.9` was published on December 30, 2026. It adds ready-made controls such as a
+table, notes, a path finder and an event timeline, diagrams such as org charts and Sankey,
+your own components as nodes and edges in every framework, and pictures on a server.
+
 The public GitHub [Releases][releases] and [Tags][tags] listings were empty at
 the history audit.
 
