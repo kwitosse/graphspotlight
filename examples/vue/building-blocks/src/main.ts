@@ -27,7 +27,10 @@ import type {
   GraphStyleField,
   GraphStyleRules
 } from '@graphspotlight/engine'
-import { createTreeLayout } from '@graphspotlight/layouts'
+import {
+  createTreeLayout,
+  type CustomGraphLayout
+} from '@graphspotlight/layouts'
 import { createDoubleEdgeVisual } from '@graphspotlight/renderer'
 import {
   getExpandMenuItems,
@@ -55,6 +58,7 @@ import {
   GraphEdgeLine,
   GraphMergedEdges,
   GraphNotes,
+  GraphLayoutPicker,
   GraphSavedViews,
   GraphGrid,
   GraphMinimap,
@@ -86,6 +90,7 @@ import {
   type GraphAnalysisExpose,
   type GraphNamedView,
   type GraphNotesExpose,
+  type GraphLayoutPickerExpose,
   type GraphSavedViewsExpose,
   type GraphEventTimelineExpose,
   type GraphExpose,
@@ -1059,6 +1064,18 @@ const NotesGraph = defineComponent(() => {
   ]
 })
 
+/** A layout of the app: everything in one line. */
+const placeInLine: CustomGraphLayout = {
+  name: 'line',
+  run: ({ nodes }) => ({
+    positions: nodes.map(({ id, key }, index) => ({
+      id,
+      key,
+      position: { x: index * 120, y: 0 }
+    }))
+  })
+}
+type LayoutPickerProps = InstanceType<typeof GraphLayoutPicker>['$props']
 const viewTexts = { title: 'Team views' }
 const ViewsGraph = defineComponent(() => {
   const control = shallowRef<GraphSavedViewsExpose | null>(null)
@@ -1102,6 +1119,54 @@ const ViewsGraph = defineComponent(() => {
     h('button', { type: 'button', onClick: openFirst }, 'Open the first view'),
     h('button', { type: 'button', onClick: keepSmall }, 'Keep the first view'),
     h('output', { 'aria-label': 'Saved views' }, saved.value)
+  ]
+})
+
+const layoutTexts = { title: 'Team layout' }
+const fromThree: LayoutPickerProps['layouts'] = [
+  'top-down',
+  'rings',
+  { id: 'line', label: 'Line', layout: placeInLine }
+]
+const atOnce = { animate: false, fitToView: true }
+const LayoutsGraph = defineComponent(() => {
+  const control = shallowRef<GraphLayoutPickerExpose | null>(null)
+  const chosen = shallowRef('rings')
+  return () => [
+    h('h2', 'Choose the layout'),
+    h(
+      Graph,
+      {
+        graph: services,
+        ariaLabel: 'Services with layouts',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphLayoutPicker, {
+          ref: control,
+          position: 'top-left',
+          layouts: fromThree,
+          layoutOptions: atOnce,
+          defaultChoice: 'rings',
+          defaultOpen: true,
+          labels: layoutTexts,
+          onChoiceChange: (choice: string | null) =>
+            (chosen.value = choice ?? 'original')
+        })
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        onClick: () =>
+          void control.value?.setChoice(
+            control.value.getChoice() === 'line' ? null : 'line'
+          )
+      },
+      'Line on or off'
+    ),
+    h('output', { 'aria-label': 'Chosen layout' }, chosen.value)
   ]
 })
 
@@ -1632,6 +1697,7 @@ createApp(() => [
   h(PathGraph),
   h(ChangesGraph),
   h(NotesGraph),
+  h(LayoutsGraph),
   h(ViewsGraph),
   h(QuestionGraph),
   h(PatternGraph),

@@ -48,6 +48,7 @@ import type {
   GraphPathFinderChange,
   GraphNamedView,
   GraphNotesOptions,
+  GraphLayoutPickerOptions,
   GraphSavedViewsOptions,
   GraphPathFinderOptions,
   GraphPatternFinderChange,
@@ -912,6 +913,37 @@ export interface GraphTableProps extends Omit<
   readonly class?: string
   /** Fills its parent. Without a height there, it is about ten rows high. */
   readonly style?: string
+}
+
+/** @experimental */
+export interface GraphLayoutPickerProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<GraphLayoutPickerOptions<any, any>, 'onChoiceChange' | 'onError'> {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in a
+   * `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine | null
+  /** Someone chose a layout. Null is the one of the graph. */
+  readonly onchoiceChange?: (choice: string | null) => void
+}
+
+/**
+ * What `bind:this` on a `GraphLayoutPicker` gives.
+ *
+ * @experimental
+ */
+export interface GraphLayoutPickerExports {
+  /** The ID of the chosen layout, or null for the one of the graph itself. */
+  getChoice(): string | null
+  /**
+   * Arranges the graph with this layout. Null goes back to how the graph looked
+   * before. The current choice arranges the graph again.
+   */
+  setChoice(choice: string | null): Promise<void>
 }
 
 /** @experimental */

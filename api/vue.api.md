@@ -929,6 +929,7 @@ interface GraphDownloadMenuOptions {
 interface GraphDownloadMenuTexts {
     readonly png?: string;
     readonly svg?: string;
+    readonly pdf?: string;
 }
 
 // GraphEdgeClickEvent @experimental
@@ -1672,7 +1673,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'layout' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1762,6 +1763,94 @@ interface GraphItemIds {
 
 // GraphItemTime
 type GraphItemTime = GraphTime | GraphTimeSpan | readonly (GraphTime | GraphTimeSpan)[] | null | undefined;
+
+// GraphLayoutChoice
+interface GraphLayoutChoice<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly hint?: string;
+    readonly icon?: string;
+    readonly layout: (() => CustomGraphLayout<NodeData, EdgeData> | Promise<CustomGraphLayout<NodeData, EdgeData>>) | CustomGraphLayout<NodeData, EdgeData>;
+}
+
+// GraphLayoutName
+type GraphLayoutName = 'circle' | 'left-right' | 'organic' | 'rings' | 'top-down';
+
+// GraphLayoutPicker @experimental
+const GraphLayoutPicker: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultChoice: {
+        type: PropType<string | null>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphLayoutPickerTexts>;
+    };
+    layoutOptions: {
+        type: PropType<LayoutOptions["layoutOptions"]>;
+    };
+    layouts: {
+        type: PropType<LayoutOptions["layouts"]>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    choiceChange: (_choice: string | null) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultChoice: {
+        type: PropType<string | null>;
+    };
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    labels: {
+        type: PropType<GraphLayoutPickerTexts>;
+    };
+    layoutOptions: {
+        type: PropType<LayoutOptions["layoutOptions"]>;
+    };
+    layouts: {
+        type: PropType<LayoutOptions["layouts"]>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onChoiceChange?: ((_choice: string | null) => any) | undefined;
+}>, {
+    defaultOpen: boolean;
+    position: Placement;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphLayoutPickerExpose @experimental
+interface GraphLayoutPickerExpose {
+    getChoice(): string | null;
+    setChoice(choice: string | null): Promise<void>;
+}
+
+// GraphLayoutPickerTexts
+interface GraphLayoutPickerTexts {
+    readonly title?: string;
+    readonly original?: string;
+    readonly originalHint?: string;
+    readonly arranging?: string;
+    readonly names?: Partial<Record<GraphLayoutName, string>>;
+    readonly hints?: Partial<Record<GraphLayoutName, string>>;
+}
 
 // GraphLegend @experimental
 const GraphLegend: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
@@ -3658,6 +3747,9 @@ type GroupOptions = GraphGroupPickerOptions<any>;
 
 // Item
 type Item = GraphItem<any, any>;
+
+// LayoutOptions
+type LayoutOptions = GraphLayoutPickerOptions<any, any>;
 
 // LegendOptions
 type LegendOptions = GraphLegendOptions<any, any>;

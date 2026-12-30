@@ -530,6 +530,7 @@ interface GraphDownloadMenuOptions {
 interface GraphDownloadMenuTexts {
     readonly png?: string;
     readonly svg?: string;
+    readonly pdf?: string;
 }
 
 // GraphEdgeAnchorInput
@@ -1306,7 +1307,7 @@ interface GraphHistoryOptions extends GraphItemControlOptions {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'layout' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1393,11 +1394,52 @@ interface GraphLayoutArtifacts {
     readonly labelPlacements: readonly LayoutLabelPlacement[] | null;
 }
 
+// GraphLayoutChoice
+interface GraphLayoutChoice<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly hint?: string;
+    readonly icon?: string;
+    readonly layout: (() => CustomGraphLayout<NodeData, EdgeData> | Promise<CustomGraphLayout<NodeData, EdgeData>>) | CustomGraphLayout<NodeData, EdgeData>;
+}
+
+// GraphLayoutName
+type GraphLayoutName = 'circle' | 'left-right' | 'organic' | 'rings' | 'top-down';
+
 // GraphLayoutOwnershipError
 class GraphLayoutOwnershipError extends Error {
     readonly expected: number;
     readonly current: number;
     constructor(expected: number, current: number);
+}
+
+// GraphLayoutPickerHandle
+interface GraphLayoutPickerHandle<NodeData = unknown, EdgeData = unknown> {
+    (): void;
+    update(options: GraphLayoutPickerOptions<NodeData, EdgeData>): void;
+    getChoice(): string | null;
+    setChoice(choice: string | null): Promise<void>;
+}
+
+// GraphLayoutPickerOptions
+interface GraphLayoutPickerOptions<NodeData = unknown, EdgeData = unknown> {
+    readonly layouts?: readonly (GraphLayoutChoice<NodeData, EdgeData> | GraphLayoutName)[];
+    readonly defaultChoice?: string | null;
+    readonly defaultOpen?: boolean;
+    readonly layoutOptions?: GraphEngineLayoutOptions;
+    readonly labels?: GraphLayoutPickerTexts;
+    readonly onChoiceChange?: (choice: string | null) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphLayoutPickerTexts
+interface GraphLayoutPickerTexts {
+    readonly title?: string;
+    readonly original?: string;
+    readonly originalHint?: string;
+    readonly arranging?: string;
+    readonly names?: Partial<Record<GraphLayoutName, string>>;
+    readonly hints?: Partial<Record<GraphLayoutName, string>>;
 }
 
 // GraphLayoutPreviewHandle
@@ -3231,6 +3273,9 @@ function attachGraphHiddenNote<NodeData, EdgeData>(element: HTMLElement, engine:
 
 // attachGraphHistory
 function attachGraphHistory<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphHistoryOptions): GraphHistoryHandle;
+
+// attachGraphLayoutPicker
+function attachGraphLayoutPicker<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphLayoutPickerOptions<NodeData, EdgeData>): GraphLayoutPickerHandle<NodeData, EdgeData>;
 
 // attachGraphLegend
 function attachGraphLegend<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions: GraphLegendOptions<NodeData, EdgeData>): GraphLegendHandle<NodeData, EdgeData>;

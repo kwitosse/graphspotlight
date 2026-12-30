@@ -98,8 +98,8 @@ requests reject rather than implying routing/label support.
 Radial traversal defaults to undirected. Outgoing/incoming respect directed
 edges; undirected edges work both ways. Cycles/parallel edges are valid for BFS.
 Unknown focus IDs reject. Each weak component gets its own root; the explicit
-focus component is first. Other components choose a stable zero-parent root when
-available, otherwise the first canonical key. Directed unreachable nodes occupy
+focus component is first. The others start at the node with the most neighbors, or, with a
+direction, at the first node without a parent, otherwise at the first canonical key. Directed unreachable nodes occupy
 an outer ring with `distance: null` and `unreachable: true`; its ring index is
 not a finite graph distance. Isolates/components are packed separately.
 
@@ -143,7 +143,7 @@ the other edges can still cross. Unreachable nodes keep their own even ring.
 
 The rings can get larger than with `'even'`, because a wedge also
 needs room on the inner rings. The first child of the root is at `startAngle`.
-Without `rootId`, a component starts at its first key. For a directed tree,
+Without `rootId`, a component starts at the node with the most neighbors. For a directed tree,
 `traversal: 'outgoing'` starts at the node without a parent.
 
 <a href="../../storybook/?path=/story/org-chart--arrange-a-company" target="_self">Compare both on an organization chart</a>.

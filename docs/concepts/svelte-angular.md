@@ -428,6 +428,9 @@ In Angular:
 - `<GraphHistory />` and `<graphspotlight-history />` go back and forward through what a
   person did. They have `back()`, `forward()`, `goTo()`, `clear()`, `getState()` and
   `setState()`.
+- `<GraphLayoutPicker />` and `<graphspotlight-layout-picker />` let people arrange the
+  graph in another way and go back. `onchoiceChange` and `(choiceChange)` report the
+  choice. They have `getChoice()` and `setChoice()`.
 - `<GraphSavedViews />` and `<graphspotlight-saved-views />` save how the graph looks under
   a name and open it again. `onviewsChange` and `(viewsChange)` report the views, so that
   you can store them. They have `save()`, `open()`, `getViews()` and `setViews()`.

@@ -71,11 +71,15 @@
   edges in your data. Angular has `graphspotlight-merged-edges`.
 - To let people select everything with the same value, add
   `getSelectMenuItems(engine, target)` to the `items` of `GraphContextMenu`. To let them
-  save a picture as PNG or SVG, add `getDownloadMenuItems(engine, target)`.
+  save a picture as PNG, SVG or PDF, add `getDownloadMenuItems(engine, target)`.
 - To let people find how two nodes are connected, put `GraphPathFinder` inside `Graph`.
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
   `graphspotlight-path-finder` and `graphspotlight-history`.
+- To let people choose the layout, put `GraphLayoutPicker` inside `Graph`. It brings its
+  layouts, moves the nodes and goes back to the original. Do not write a select with
+  `runLayout` for this. `layouts` changes the list. Angular has
+  `graphspotlight-layout-picker`.
 - To let people save how the graph looks under a name and open it again, put
   `GraphSavedViews defaultViews={stored} onViewsChange={store}` inside `Graph`. The views
   are plain JSON. `defaultViewId` opens one from a link. Do not store the camera or the
