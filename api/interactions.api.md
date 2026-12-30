@@ -405,6 +405,10 @@ interface GraphInputHost<N = unknown, E = unknown> {
         updateNodePosition(id: GraphId, position: Point): unknown;
     };
     acquireMotion?(reason: string): () => void;
+    onAnyLifecycle?(handler: (event: {
+        readonly reasons?: readonly string[];
+        readonly type: string;
+    }) => void): () => void;
 }
 
 // GraphInputModeKeys

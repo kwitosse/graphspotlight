@@ -25,6 +25,8 @@ import type {
   GraphNodeDragGroupState
 } from '@graphspotlight/renderer'
 import { zoomViewportByWheel } from './pan-zoom.js'
+import { underPointer } from './input-target.js'
+import { isGraphKeyTarget } from './item-list.js'
 import { sameLabelHit } from './label-hit.js'
 import { selectItem, toggleSelection } from './selection.js'
 import {
@@ -105,7 +107,12 @@ export interface GraphInputPolicy {
   readonly wheelLineHeightPx?: number
   /** Fixed factor per nonzero non-pinch DOM line-mode event. Omit for continuous zoom. */
   readonly wheelLineStepFactor?: false | number
-  /** Exponential sensitivity per CSS pixel for browser-reported Ctrl+wheel pinch. */
+  /**
+   * Exponential sensitivity per CSS pixel for browser-reported Ctrl+wheel pinch.
+   * One event zooms by a factor of at most 1.28, because a mouse wheel with Ctrl
+   * reports the same events in much larger steps. Default 0.01, which follows
+   * the fingers.
+   */
   readonly pinchZoomSensitivity?: number
   /** Allow mouse button 1 to pan anywhere on the graph. Default false. */
   readonly middleButtonPan?: boolean
@@ -208,6 +215,13 @@ export interface GraphInputHost<N = unknown, E = unknown> {
   store: { updateNodePosition(id: GraphId, position: Point): unknown }
   /** Optional owner-scoped display motion; each returned release is independent. */
   acquireMotion?(reason: string): () => void
+  /** With it, the hover follows a graph that moves under a resting pointer. */
+  onAnyLifecycle?(
+    handler: (event: {
+      readonly type: string
+      readonly reasons?: readonly string[]
+    }) => void
+  ): () => void
 }
 export interface GraphInputDragEvent<N = unknown> {
   readonly nodeId: GraphId
@@ -398,7 +412,7 @@ export const DEFAULT_INPUT_POLICY: Required<GraphInputPolicy> = Object.freeze({
   wheelZoomDuringGesture: false,
   wheelLineHeightPx: 16,
   wheelLineStepFactor: false,
-  pinchZoomSensitivity: 0.002,
+  pinchZoomSensitivity: 0.01,
   middleButtonPan: false,
   doubleClickZoom: false,
   doubleClickZoomDurationMs: 0,
@@ -426,6 +440,14 @@ const GLIDE_MIN_SPEED = 100
 /** CSS pixels per second, per second. */
 const GLIDE_SLOWING = 2500
 const GLIDE_MAX_SECONDS = 1.2
+
+/** One wheel event with Ctrl zooms at most like a notch without it. */
+const MAX_PINCH_STEP = 0.25
+
+/** The graph stands still when nothing has moved for this long. */
+const STILL_MS = 100
+/** A graph that never stands still updates the hover this often. */
+const MAX_STALE_MS = 1000
 
 /** A graph store can tell; a smaller custom host keeps its own rules. */
 function isRemoved(store: GraphInputHost['store'], id: GraphId): boolean {
@@ -638,6 +660,82 @@ export function createGraphInputController<N, E>(
     sync({ hoveredNodeId: null, hoveredEdgeId: null })
     if (!disposed) options.onHoverChange?.(null)
   }
+  const hoverPick = (picked: PickResult<N, E> | null): void => {
+    const current = host.getInteractionState(),
+      node = picked?.type === 'node' ? picked.nodeId : null,
+      edge = picked?.type === 'edge' ? picked.edgeId : null,
+      label =
+        picked?.type === 'node' || picked?.type === 'edge'
+          ? picked.label
+          : undefined,
+      labelChanged = !sameLabelHit(hoverLabel, label)
+    hoverLabel = label
+    const ownerChanged =
+      node !== current.hoveredNodeId || edge !== current.hoveredEdgeId
+    pointed = node ?? edge
+    if (ownerChanged || labelChanged) {
+      if (ownerChanged) sync({ hoveredNodeId: node, hoveredEdgeId: edge })
+      options.onHoverChange?.(picked)
+    }
+  }
+  /** The last movement of a mouse or pen that is still over the graph. */
+  let resting: GraphPointerInput | null = null
+  let stillTimer: ReturnType<typeof setTimeout> | undefined
+  let staleSince: number | undefined
+  const rest = (input: GraphPointerInput): void => {
+    resting = input.pointerType === 'touch' ? null : input
+  }
+  const hoverAgain = (): void => {
+    stillTimer = staleSince = undefined
+    if (disposed || !resting || pointers.size > 0 || !policy().hover) return
+    const { hoveredNodeId, hoveredEdgeId } = host.getInteractionState()
+    const hovered = hoveredNodeId ?? hoveredEdgeId
+    // The app hovers something itself.
+    if (hovered !== null && hovered !== pointed) return
+    const { surface } = options
+    const { nativeEvent } = resting
+    const at =
+      surface && nativeEvent
+        ? underPointer(surface, nativeEvent)
+        : resting.point
+    if (at === 'layer') return
+    if (at === 'covered') return clearHover()
+    const picked = pick(at)
+    const id =
+      picked?.type === 'node'
+        ? picked.nodeId
+        : picked?.type === 'edge'
+          ? picked.edgeId
+          : null
+    // Someone who moves through the graph with the keyboard keeps the focus.
+    const focus =
+      surface && (surface.getRootNode() as Partial<Document>).activeElement
+    if (
+      id !== hovered &&
+      focus &&
+      focus !== surface &&
+      isGraphKeyTarget(surface, focus)
+    )
+      clearHover()
+    else hoverPick(picked)
+  }
+  const stopWatching = host.onAnyLifecycle?.(({ type, reasons }) => {
+    if (
+      type !== 'render:after' ||
+      !resting ||
+      !reasons?.some(
+        (reason) => reason !== 'interaction' && reason !== 'renderer-frame'
+      )
+    )
+      return
+    const now = Date.now()
+    staleSince ??= now
+    clearTimeout(stillTimer)
+    stillTimer = setTimeout(
+      hoverAgain,
+      Math.max(0, Math.min(STILL_MS, staleSince + MAX_STALE_MS - now))
+    )
+  })
   let regions: RegionGesture | undefined
   const prepareRegions = (): void => {
     if (regions || disposed) return
@@ -1479,6 +1577,7 @@ export function createGraphInputController<N, E>(
     },
     pointerMove(input) {
       if (disposed) return false
+      rest(input)
       const p = policy(),
         tracked = pointers.has(input.pointerId)
       if (firstTouch?.pointerId === input.pointerId) firstTouch = input
@@ -1549,23 +1648,7 @@ export function createGraphInputController<N, E>(
           input.pointerType !== 'touch' &&
           input.allowed !== false
         ) {
-          const picked = pick(input.point),
-            current = host.getInteractionState(),
-            node = picked?.type === 'node' ? picked.nodeId : null,
-            edge = picked?.type === 'edge' ? picked.edgeId : null,
-            label =
-              picked?.type === 'node' || picked?.type === 'edge'
-                ? picked.label
-                : undefined,
-            labelChanged = !sameLabelHit(hoverLabel, label)
-          hoverLabel = label
-          const ownerChanged =
-            node !== current.hoveredNodeId || edge !== current.hoveredEdgeId
-          if (ownerChanged || labelChanged) {
-            if (ownerChanged) sync({ hoveredNodeId: node, hoveredEdgeId: edge })
-            options.onHoverChange?.(picked)
-          }
-          pointed = node ?? edge
+          hoverPick(pick(input.point))
         } else if (
           pointed !== null &&
           // Cards and tooltips keep the hover, a panel of the app does not.
@@ -1774,6 +1857,7 @@ export function createGraphInputController<N, E>(
       return true
     },
     pointerUp(input) {
+      rest(input)
       if (firstTouch?.pointerId === input.pointerId) firstTouch = null
       if (!disposed && pageTouch?.pointerId === input.pointerId) {
         const pressed = pageTouch,
@@ -1929,6 +2013,7 @@ export function createGraphInputController<N, E>(
       return true
     },
     pointerLeave() {
+      resting = null
       if (!disposed && pointers.size === 0) clearHover()
     },
     wheel(point, deltaY, pinchWheel = false, units) {
@@ -1981,6 +2066,14 @@ export function createGraphInputController<N, E>(
       }
       const screenPoint = dragHeld ? held.point : point
       const step = p.wheelLineStepFactor
+      const distance =
+        deltaY *
+        (units?.mode === 1
+          ? p.wheelLineHeightPx
+          : units?.mode === 2
+            ? units.pageHeight
+            : 1)
+      const maxPinch = MAX_PINCH_STEP / p.pinchZoomSensitivity
       const next =
         !pinchWheel &&
         units?.mode === 1 &&
@@ -1996,13 +2089,9 @@ export function createGraphInputController<N, E>(
             )
           : zoomViewportByWheel(current, {
               screenPoint,
-              deltaY:
-                deltaY *
-                (units?.mode === 1
-                  ? p.wheelLineHeightPx
-                  : units?.mode === 2
-                    ? units.pageHeight
-                    : 1),
+              deltaY: pinchWheel
+                ? Math.max(-maxPinch, Math.min(maxPinch, distance))
+                : distance,
               sensitivity: pinchWheel
                 ? p.pinchZoomSensitivity
                 : p.wheelZoomSensitivity
@@ -2104,6 +2193,8 @@ export function createGraphInputController<N, E>(
     dispose({ hostDestroyed = false } = {}) {
       if (disposed) return
       disposed = true
+      stopWatching?.()
+      clearTimeout(stillTimer)
       try {
         endWheelMotion()
         if (!hostDestroyed) glide?.cancel()

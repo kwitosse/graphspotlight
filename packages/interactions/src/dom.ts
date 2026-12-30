@@ -16,9 +16,9 @@ import {
   panBy,
   screenToWorld,
   CARD_ATTRIBUTE,
-  focusFromPointer,
-  isCardTarget
+  focusFromPointer
 } from '@graphspotlight/renderer/internal'
+import { isGraphInputTarget, scrollerInside } from './input-target.js'
 import { isGraphKeyTarget } from './item-list.js'
 import type { createRegionGesture } from './region-gesture.js'
 import {
@@ -47,29 +47,8 @@ import {
   type GraphSourceUpdatePolicy,
   type GraphSourceUpdateResult
 } from './graph-source-updates.js'
+export { isGraphInputTarget } from './input-target.js'
 export type { GraphInputHost } from './pointer-controller.js'
-
-/** Only the surface, its primary renderer Canvas or a node card may start graph gestures. */
-export function isGraphInputTarget(
-  surface: HTMLElement,
-  target: EventTarget | null
-): boolean {
-  if (target === surface) return true
-  // An adopted canvas can retain its original window's prototype.
-  const element = target as Element | null
-  if (isCardTarget(surface, element)) return true
-  if (
-    element?.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
-    element.localName !== 'canvas'
-  )
-    return false
-  // The WebGL renderer wraps its own and its fallback canvas in one element.
-  return (
-    element.parentElement === surface ||
-    element.closest('[data-graphora-renderer="webgl"]')?.parentElement ===
-      surface
-  )
-}
 
 /** Exclusive HTML layers may explicitly pass only wheel input to the graph. */
 export function isGraphWheelTarget(
@@ -94,6 +73,58 @@ export function isGraphWheelTarget(
 /** The pointer that pressed a graph last. */
 const pressed = new WeakMap<HTMLElement, number>()
 
+/** Wheel events with shorter breaks belong to one movement. */
+const WHEEL_PAUSE_MS = 250
+/** The same for a pointer that stays where it is. */
+const WHEEL_REST_MS = 1000
+
+/** What the last wheel movement over a graph moves. */
+const wheels = new WeakMap<
+  HTMLElement,
+  {
+    readonly owner: Element | 'graph'
+    readonly at: number
+    readonly x: number
+    readonly y: number
+  }
+>()
+
+/**
+ * True when a list inside a card takes the wheel. One movement keeps its owner:
+ * zooming goes on when the pointer gets over a card, and a list that reaches
+ * its end does not suddenly zoom the graph.
+ */
+function isWheelOfCard(surface: HTMLElement, event: WheelEvent): boolean {
+  // These always zoom.
+  if (event.ctrlKey || event.metaKey) return false
+  const last = wheels.get(surface)
+  const pause = last ? event.timeStamp - last.at : Infinity
+  const goesOn =
+    last !== undefined &&
+    (pause < WHEEL_PAUSE_MS ||
+      (pause < WHEEL_REST_MS &&
+        last.x === event.clientX &&
+        last.y === event.clientY))
+  let owner = goesOn ? last.owner : scrollerInside(surface, event)
+  if (
+    typeof owner === 'object' &&
+    owner &&
+    !event.composedPath().includes(owner)
+  )
+    owner = scrollerInside(surface, event)
+  if (!owner || owner === 'graph') return false
+  keepWheel(surface, event, owner)
+  return true
+}
+
+function keepWheel(
+  surface: HTMLElement,
+  { timeStamp: at, clientX: x, clientY: y }: WheelEvent,
+  owner: Element | 'graph'
+): void {
+  wheels.set(surface, { owner, at, x, y })
+}
+
 /** Apply a DOM wheel event to the graph, or leave it to the page. */
 export function handleGraphWheel(
   surface: HTMLElement,
@@ -108,6 +139,7 @@ export function handleGraphWheel(
     event.preventDefault()
   // Firefox can normalize legacy delta getters until deltaMode is read.
   const mode = event.deltaMode
+  if (!event.defaultPrevented && isWheelOfCard(surface, event)) return
   if (
     controller.wheel(
       graphScreenPoint(surface, event),
@@ -124,8 +156,10 @@ export function handleGraphWheel(
         }
       }
     )
-  )
+  ) {
+    keepWheel(surface, event, 'graph')
     event.preventDefault()
+  }
 }
 
 /** Editable and exclusive descendants retain their Escape key. */
@@ -178,6 +212,36 @@ export interface GraphDomInputOptions<N = unknown, E = unknown>
   readonly rightButtonPan?: boolean
 }
 
+const menuGuards = new WeakMap<HTMLElement, () => void>()
+
+/**
+ * Pressing the right button during a gesture opens no menu, neither that of the
+ * browser nor one of the app. Windows asks for the menu only when the button
+ * goes up, which can be after the gesture. So this stays until the next press.
+ */
+function guardMenu(surface: HTMLElement, pointerId?: number): void {
+  menuGuards.get(surface)?.()
+  menuGuards.delete(surface)
+  if (pointerId === undefined) return
+  let pressedRight = false
+  const isHeld = () => surface.hasPointerCapture?.(pointerId) === true
+  const move = (event: PointerEvent) => {
+    if (isHeld() && (event.buttons & 2) !== 0) pressedRight = true
+  }
+  const menu = (event: MouseEvent) => {
+    if (!isHeld() && !(pressedRight && event.button === 2)) return
+    pressedRight = false
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+  surface.addEventListener('pointermove', move, true)
+  surface.addEventListener('contextmenu', menu, true)
+  menuGuards.set(surface, () => {
+    surface.removeEventListener('pointermove', move, true)
+    surface.removeEventListener('contextmenu', menu, true)
+  })
+}
+
 // Editing can offer a normal viewer press and take it over after movement.
 // Both SDK packages see the original DOM event, including through React.
 const nodeBodyPressKey = Symbol.for('graphspotlight.editing.nodeBodyPress')
@@ -194,6 +258,7 @@ export function handleGraphPointerDown(
   preventDefault: () => void,
   focusOnPointerDown = true
 ): void {
+  guardMenu(surface)
   // On macOS the browser can report a primary pointer before contextmenu.
   if (
     input.pointerType === 'mouse' &&
@@ -203,6 +268,7 @@ export function handleGraphPointerDown(
     return
   if (!controller.pointerDown(input)) return
   pressed.set(surface, input.pointerId)
+  if (input.pointerType === 'mouse') guardMenu(surface, input.pointerId)
   const press = input.nativeEvent
     ? (Reflect.get(input.nativeEvent, nodeBodyPressKey) as
         { releaseViewerPress?: () => void } | undefined)

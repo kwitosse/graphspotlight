@@ -543,6 +543,10 @@ and React's `<Graph interactive={...}>`.
 - `wheelAction` defaults to `'zoom'`. `'pan'` moves the graph and `'page'` lets the
   page scroll. Pinching and Ctrl or Command with the wheel zoom in every mode.
   `'auto'` moves the graph for a trackpad and zooms for a mouse wheel, by a guess.
+  A list that can scroll inside an HTML card gets the wheel first.
+- `pinchZoomSensitivity` defaults to 0.01, so that the graph follows the fingers on a
+  trackpad. One event zooms by a factor of at most 1.28, because Ctrl with a mouse
+  wheel sends the same event in large steps.
 - `snapDrag` defaults to false. With `true` or options, dragged nodes line up with
   visible neighbors, keep equal gaps or land on a `grid`, and lines show why.
   Holding Ctrl or Command moves freely. `attachGraphInput` draws the lines; with

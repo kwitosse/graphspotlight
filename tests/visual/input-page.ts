@@ -16,6 +16,7 @@ export interface InputState {
   readonly selected: readonly unknown[]
   readonly a: { readonly x: number; readonly y: number } | null
   readonly scroll: number
+  readonly hovered: unknown
 }
 
 function mount(options: GraphInputPolicy | 'tools') {
@@ -62,7 +63,25 @@ function mount(options: GraphInputPolicy | 'tools') {
       zoom,
       selected: engine.getInteractionState().selectedNodeIds,
       a: engine.store.getNode('a')?.position ?? null,
-      scroll: window.scrollY
+      scroll: window.scrollY,
+      hovered: engine.getInteractionState().hoveredNodeId
+    }
+  }
+  window.moveGraph = {
+    node: (id, position) => void engine.updateNodePosition(id, position),
+    camera: (center) =>
+      engine
+        .animateViewport({ center, zoom: 1 }, { durationMs: 200 })
+        .finished.then(() => undefined),
+    layout: async (places) => {
+      const positions = places.map((place) => ({
+        ...place,
+        key: engine.store.getNode(place.id)!.key
+      }))
+      await engine.startLayout(
+        { name: 'fixed', run: () => ({ positions, bounds: null }) },
+        { fitToView: false, animate: { durationMs: 200 } }
+      ).finished
     }
   }
 }
@@ -71,6 +90,13 @@ declare global {
   interface Window {
     mountInput: typeof mount
     inputState: () => InputState
+    moveGraph: {
+      node(id: string, position: { x: number; y: number }): void
+      camera(center: { x: number; y: number }): Promise<void>
+      layout(
+        positions: readonly { id: string; position: { x: number; y: number } }[]
+      ): Promise<void>
+    }
   }
 }
 window.mountInput = mount
