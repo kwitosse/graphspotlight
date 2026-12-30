@@ -36,6 +36,7 @@ import {
   checkPackedReleaseBoundary,
   checkVersionedFamily,
   contentDigest,
+  movePublishedChangesets,
   parseCandidateArgs,
   parseChangeset,
   pendingChangesets,
@@ -123,6 +124,7 @@ try {
   }
 
   step(`versioning the fixed family with Changesets after ${published.version}`)
+  await movePublishedChangesets(path.join(wt, '.changeset'))
   run('pnpm', ['exec', 'changeset', 'version'], wt)
   const manifests = []
   for (const folder of (await readdir(path.join(wt, 'packages'))).sort()) {

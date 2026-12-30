@@ -1,5 +1,14 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   baseCandidateReadmePackages,
@@ -13,6 +22,7 @@ import {
   contentDigest,
   parseCandidateArgs,
   parseChangeset,
+  movePublishedChangesets,
   pendingChangesets,
   publishOrder,
   renderCandidateReadme,
@@ -516,6 +526,31 @@ describe('release candidate rehearsal', () => {
     expect(() => pendingChangesets(['second'], released)).toThrow(
       'Published changesets must be kept: first'
     )
+  })
+
+  it('moves published changesets before Changesets reads them', async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'graphora-changesets-'))
+    try {
+      for (const id of ['first', 'second'])
+        writeFileSync(path.join(directory, `${id}.md`), id)
+      writeFileSync(
+        path.join(directory, 'pre.json'),
+        JSON.stringify({ mode: 'pre', tag: 'alpha', changesets: ['first'] })
+      )
+      await movePublishedChangesets(directory)
+      expect(readdirSync(directory).sort()).toEqual([
+        'pre',
+        'pre.json',
+        'second.md'
+      ])
+      expect(readdirSync(path.join(directory, 'pre'))).toEqual(['first.md'])
+      // Without `changesets`, Changesets has nothing left to move.
+      expect(
+        JSON.parse(readFileSync(path.join(directory, 'pre.json'), 'utf8'))
+      ).toEqual({ mode: 'pre', tag: 'alpha' })
+    } finally {
+      rmSync(directory, { recursive: true })
+    }
   })
 
   it('accepts changesets that ship in no package', () => {
