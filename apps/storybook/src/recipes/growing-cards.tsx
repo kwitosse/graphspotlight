@@ -20,7 +20,9 @@ const graph = {
       'Mix flour and water first.',
       'Wait 20 minutes, then add salt.',
       'Knead for 8 minutes.',
-      'Stop when it no longer sticks.'
+      'Stop when it no longer sticks.',
+      'Cover it with a cloth.',
+      'Let it rest for an hour.'
     ),
     step('Roast the nuts', 'Stir them often.', 'Let them cool down.'),
     step('Shape the loaves', 'Weigh 800 g each.', 'Leave them to rise.'),
@@ -38,7 +40,7 @@ const graph = {
 }
 const layout = createHierarchicalLayout<Step>({
   direction: 'TB',
-  rankSpacing: 70
+  rankSpacing: 40
 })
 const renderNode: GraphNodeRender<Step> = ({ label, data }) => (
   <details
