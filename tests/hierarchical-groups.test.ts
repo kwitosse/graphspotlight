@@ -245,7 +245,9 @@ describe('hierarchical layout with open groups', () => {
           .getLayoutArtifacts()
           .edgeRoutes?.map(({ key, points }) => [key, points])
       )
-      for (const edge of engine.viewSnapshot().edges) {
+      const { edges } = engine.viewSnapshot()
+      let back = 0
+      for (const edge of edges) {
         if (edge.sourceKey === edge.targetKey) continue
         const source = centers.get(edge.sourceKey)!
         const target = centers.get(edge.targetKey)!
@@ -256,7 +258,8 @@ describe('hierarchical layout with open groups', () => {
             LR: target.x - source.x,
             RL: source.x - target.x
           }[direction]
-          expect(forward, `seed ${seed}`).toBeGreaterThan(0)
+          // Only edges between groups in a circle may lead back.
+          if (forward <= 0) back += 1
         }
         const points = routes.get(edge.key) ?? [source, target]
         for (const [key, box] of nodes)
@@ -278,6 +281,7 @@ describe('hierarchical layout with open groups', () => {
                   throw new Error(`seed ${seed}: ${edge.key} crosses ${key}`)
               }
       }
+      expect(back, `seed ${seed}`).toBeLessThanOrEqual(edges.length / 10)
       engine.destroy()
     }
   }, 60_000)
@@ -380,6 +384,86 @@ describe('hierarchical layout with open groups', () => {
         engine.destroy()
       }
     expect(foreign).toBeGreaterThan(40_000)
+  }, 60_000)
+
+  /** Turns some edges between groups round, so that groups form circles. */
+  const inCircles = (seed: number, share: number) => {
+    const { graph, groups } = steps(seed, 15)
+    const next = random(seed * 6007 + 1)
+    const groupOf = (id: unknown) => Math.floor(Number(String(id).slice(1)) / 8)
+    const edges = graph.edges!.map((edge) =>
+      groupOf(edge.source) !== groupOf(edge.target) && next() < share
+        ? { ...edge, source: edge.target, target: edge.source }
+        : edge
+    )
+    return { graph: { ...graph, edges }, groups }
+  }
+  const placesOf = (engine: GraphEngine) =>
+    new Map(
+      engine.viewSnapshot().nodes.map(({ key, position }) => [key, position!])
+    )
+  const leadingBack = (engine: GraphEngine): string[] => {
+    const places = placesOf(engine)
+    return engine
+      .viewSnapshot()
+      .edges.filter(
+        ({ sourceKey, targetKey }) =>
+          places.get(sourceKey)!.y >= places.get(targetKey)!.y
+      )
+      .map(({ key }) => key)
+  }
+
+  it('turns a few edges round, so that groups in a circle get an order', async () => {
+    let turned = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      const { graph, groups } = inCircles(seed, 0.15)
+      const engine = await arrange(graph, groups, createHierarchicalLayout())
+      expect(problems(engine), `seed ${seed}`).toEqual([])
+      const { boxes } = picture(engine)
+      const { edges } = engine.viewSnapshot()
+      const passes = edges.filter((edge) =>
+        boxes.some(
+          (box) =>
+            !box.nodeKeys.includes(edge.sourceKey) &&
+            !box.nodeKeys.includes(edge.targetKey) &&
+            passesBox(lineOf(engine, edge), box)
+        )
+      )
+      expect(passes, `seed ${seed}`).toEqual([])
+      const back = leadingBack(engine).length
+      expect(back, `seed ${seed}`).toBeLessThanOrEqual(edges.length / 10)
+      turned += back
+      engine.destroy()
+    }
+    expect(turned).toBeGreaterThan(20)
+  }, 60_000)
+
+  it('keeps the edges that lead back when the graph changes', async () => {
+    const layout = createHierarchicalLayout({ keepOrder: true })
+    for (let seed = 1; seed <= 6; seed++) {
+      const { graph, groups } = inCircles(seed, 0.15)
+      const engine = await arrange(graph, groups, layout)
+      const before = leadingBack(engine)
+      expect(before.length, `seed ${seed}`).toBeGreaterThan(0)
+      engine.store.addNode({ id: 'new' })
+      for (const [source, target] of [
+        ['n100', 'new'],
+        ['new', 'n20']
+      ])
+        engine.store.addEdge({
+          id: `${source}-${target}`,
+          source: source!,
+          target: target!,
+          directed: true
+        })
+      await engine.startLayout(layout).finished
+      const after = new Set(leadingBack(engine))
+      expect(
+        before.filter((key) => !after.has(key)),
+        `seed ${seed}`
+      ).toEqual([])
+      engine.destroy()
+    }
   }, 60_000)
 
   it('ends a group before the next one begins, unless they form a circle', async () => {
