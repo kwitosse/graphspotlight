@@ -25,8 +25,7 @@ import type {
   GraphNodeDragGroupState
 } from '@graphspotlight/renderer'
 import { zoomViewportByWheel } from './pan-zoom.js'
-import { underPointer } from './input-target.js'
-import { isGraphKeyTarget } from './item-list.js'
+import { isGraphKeyTarget, underPointer } from './input-target.js'
 import { sameLabelHit } from './label-hit.js'
 import { selectItem, toggleSelection } from './selection.js'
 import {

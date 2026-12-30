@@ -14,6 +14,7 @@ import {
   type GraphInputHost,
   type GraphInputPolicy
 } from './pointer-controller.js'
+import { LIST_ATTRIBUTE } from './input-target.js'
 import type { FollowKey, ListPlace } from './item-list-paths.js'
 import { createSelectionState, type SelectionState } from './selection.js'
 
@@ -131,7 +132,6 @@ export interface GraphItemListHandle<NodeData = unknown, EdgeData = unknown> {
   update(options?: boolean | GraphItemListOptions<NodeData, EdgeData>): void
 }
 
-export const LIST_ATTRIBUTE = 'data-graphspotlight-item-list'
 /** Rows in the document at once, so that large graphs stay cheap. */
 const MAX_ROWS = 100
 const REFRESH_MS = 100
@@ -150,22 +150,6 @@ type Paths = typeof import('./item-list-paths.js')
 let paths: Paths | undefined
 
 let nextListId = 0
-
-/**
- * True when a key press belongs to the graph: its surface or its item list.
- *
- * @internal
- */
-export function isGraphKeyTarget(
-  surface: HTMLElement,
-  target: EventTarget | null
-): boolean {
-  if (target === surface) return true
-  const element = target as Element | null
-  return (
-    element?.parentElement === surface && element.hasAttribute(LIST_ATTRIBUTE)
-  )
-}
 
 /**
  * True when buttons, a minimap or a panel of the page lie over this part of the

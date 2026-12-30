@@ -28,6 +28,24 @@ export function isGraphInputTarget(
   )
 }
 
+export const LIST_ATTRIBUTE = 'data-graphspotlight-item-list'
+
+/**
+ * True when a key press belongs to the graph: its surface or its item list.
+ *
+ * @internal
+ */
+export function isGraphKeyTarget(
+  surface: HTMLElement,
+  target: EventTarget | null
+): boolean {
+  if (target === surface) return true
+  const element = target as Element | null
+  return (
+    element?.parentElement === surface && element.hasAttribute(LIST_ATTRIBUTE)
+  )
+}
+
 /**
  * What lies under a pointer that has not moved since `event`: a point of the
  * graph, something that covers the graph, or a layer that keeps the hover, such

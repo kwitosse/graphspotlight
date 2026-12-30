@@ -18,8 +18,11 @@ import {
   CARD_ATTRIBUTE,
   focusFromPointer
 } from '@graphspotlight/renderer/internal'
-import { isGraphInputTarget, scrollerInside } from './input-target.js'
-import { isGraphKeyTarget } from './item-list.js'
+import {
+  isGraphInputTarget,
+  isGraphKeyTarget,
+  scrollerInside
+} from './input-target.js'
 import type { createRegionGesture } from './region-gesture.js'
 import {
   createGraphHoverEffects,
