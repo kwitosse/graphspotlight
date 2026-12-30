@@ -40,6 +40,7 @@ PAGES = {
     "templates/index.html",
     "react/agent-replay/index.html",
     "react/fraud-investigation/index.html",
+    "react/graphify-viewer/index.html",
     "react/npm-explorer/index.html",
     "react/dbt-lineage/index.html",
     "react/npm-time-machine/index.html",
@@ -138,6 +139,7 @@ PAGES = {
     "docs/guides/explore-step-by-step.html",
     "docs/guides/explore.html",
     "docs/guides/fraud-investigation.html",
+    "docs/guides/graphify-viewer.html",
     "docs/guides/geographic-infrastructure.html",
     "docs/guides/gexf-exchange.html",
     "docs/guides/gpu.html",
@@ -211,6 +213,10 @@ OVERRIDES = {
     "react/npm-explorer/index.html": (
         "npm Dependency Explorer: See What a Package Installs | GraphSpotlight",
         "Type an npm package to see everything it installs, why each package is there, how much it adds, and which ones are deprecated or installed twice.",
+    ),
+    "react/graphify-viewer/index.html": (
+        "graphify Viewer: Explore a Large graph.json | GraphSpotlight",
+        "Open the graph.json of your graphify project in the browser. Explore thousands of functions and files by folder, search and filter. Nothing is uploaded.",
     ),
     "react/dbt-lineage/index.html": (
         "dbt Lineage Explorer: Open Your manifest.json | GraphSpotlight",

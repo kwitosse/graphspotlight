@@ -1,6 +1,7 @@
 import { equalAttributes } from './graph-comparison.js'
 import { invalidGraph } from './errors.js'
 import { isValidGraphId, normalizeGraphId } from './ids.js'
+import { labelText } from './normalize.js'
 import type { GraphStore } from './graph-store.js'
 import type {
   GraphBatchMutationResult,
@@ -124,7 +125,7 @@ export function reconcileGraph<N = unknown, E = unknown>(
       continue
     }
     const start = operations.length
-    if (old.label !== node.label)
+    if (old.label !== labelText(node.label))
       operations.push({
         type: 'update-node-label',
         id: old.id,
@@ -166,7 +167,7 @@ export function reconcileGraph<N = unknown, E = unknown>(
       continue
     }
     const start = operations.length
-    if (old.label !== edge.label)
+    if (old.label !== labelText(edge.label))
       operations.push({
         type: 'update-edge-label',
         id: old.id,

@@ -63,3 +63,47 @@ for (const pixelRatio of [1, 2])
     expect(await difference(await picture(other), moved)).toBeLessThan(LIMIT)
     await Promise.all([page.close(), other.close()])
   })
+
+test('one long name does not turn the textures off', async ({ browser }) => {
+  const page = await open(browser, 1)
+  const difference = (one: string, two: string) =>
+    page.evaluate(([a, b]) => window.visual.compare(a, b), [one, two] as const)
+  await page.evaluate(() => window.manyLabels.draw(1, { x: 0, y: 0 }, true))
+  const text = await picture(page)
+  await page.waitForTimeout(500)
+  await page.evaluate(() => window.manyLabels.repaint())
+  await page.waitForTimeout(100)
+  const mixed = await picture(page)
+  expect(await difference(text, mixed)).toBeLessThan(LIMIT)
+
+  // Only the long ones, and names that lie on them, are still text.
+  await page.evaluate(() => window.manyLabels.hideText())
+  const textures = await picture(page)
+  expect(await difference(mixed, textures)).toBeGreaterThan(0)
+  const empty = await open(browser, 1)
+  expect(await difference(await picture(empty), textures)).toBeGreaterThan(
+    2 * (await difference(mixed, textures))
+  )
+  await Promise.all([page.close(), empty.close()])
+})
+
+test('names stay at their nodes on a very large canvas', async ({
+  browser
+}) => {
+  const page = await open(browser, 2)
+  // More pixels than the browser gives a WebGL canvas.
+  await page.addStyleTag({
+    content: '#graph{width:3000px!important;height:3000px!important}'
+  })
+  await page.evaluate(() => window.manyLabels.draw(2))
+  const text = await picture(page)
+  await page.waitForTimeout(1500)
+  await page.evaluate(() => window.manyLabels.repaint())
+  await page.waitForTimeout(500)
+  const difference = await page.evaluate(
+    ([a, b]) => window.visual.compare(a, b),
+    [text, await picture(page)] as const
+  )
+  expect(difference).toBeLessThan(LIMIT)
+  await page.close()
+})

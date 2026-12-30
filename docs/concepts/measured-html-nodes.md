@@ -129,6 +129,13 @@ unmount wrapper that queues `root.unmount()` in a microtask.
 
 ## Image export
 
+The cards of `renderNode` in React, and of the same feature in Vue, Svelte and
+Angular, are elements of the page. An exported PNG, SVG or PDF shows a box of the
+same size in their place, in the color of the node and with its `label`, or its
+`id` without one. A recorded video leaves them out.
+
+The rest of this section is about an HTML layer that you add yourself.
+
 Bitmap export includes the Canvas rectangle fallback and reports the active HTML
 layer ID in `omittedLayerIds`. HTML content is never silently rasterized, so a
 DOM card's text/form/image is not claimed to appear in the exported bitmap.

@@ -244,9 +244,9 @@ export function normalizeDocument(
     nodes.push(
       Object.freeze({
         id: key,
-        ...(node.label === undefined
+        ...(node.label == null
           ? {}
-          : { label: normalizeToken(node.label) }),
+          : { label: normalizeToken(String(node.label)) }),
         ...within({ itemId: key }, () => copyVisuals(node, 'node', fields)),
         data: within({ itemId: key }, () => copyValues(node.data, 'node'))
       })
@@ -308,9 +308,9 @@ export function normalizeDocument(
         source,
         target,
         directed,
-        ...(edge.label === undefined
+        ...(edge.label == null
           ? {}
-          : { label: normalizeToken(edge.label) }),
+          : { label: normalizeToken(String(edge.label)) }),
         ...within({ itemId: key }, () => copyVisuals(edge, 'edge', fields)),
         data: within({ itemId: key }, () => copyValues(edge.data, 'edge'))
       })

@@ -47,6 +47,7 @@ import {
   selectImageExportSnapshot,
   type ResolvedImageExportOptions
 } from './image-export.js'
+import { largeGraphTools } from './large-graphs.js'
 import { drawEdgeMarker } from './item-painter.js'
 import { resolveRenderLabelLayouts } from './label-rendering.js'
 import { PresentationEnvironment } from './presentation-environment.js'
@@ -405,7 +406,12 @@ export class OnDemandCanvasGraphRenderer<
     scope: GraphImageExportOptions['scope'],
     run: (snapshot: RenderSnapshot<NodeData, EdgeData> | null) => Result
   ): Result {
-    const live = this.lastSnapshot
+    const last = this.lastSnapshot
+    const live =
+      (last &&
+        this.visuals.hasResolvers() &&
+        largeGraphTools()?.withCardPictures(last, this.visuals)) ||
+      last
     const full =
       live && scope && scope !== 'viewport' ? withFullDetail(live) : live
     if (full === live) return run(live)
@@ -460,6 +466,7 @@ export class OnDemandCanvasGraphRenderer<
       .map((layer) => layer.id)
     const legacy =
       !this.resizePending &&
+      current === this.lastSnapshot &&
       config.scope === 'viewport' &&
       config.padding === 0 &&
       options.pixelRatio === undefined &&
