@@ -5,6 +5,7 @@ import { ScreenBoxes } from './packed-edges.js'
 import {
   createEdgeShaper,
   isZoomDependentEdge,
+  largestSizeZoom,
   type EdgePathGeometry
 } from './edge-geometry.js'
 import { arePreparedRecords } from './immutable-snapshot.js'
@@ -60,10 +61,11 @@ export class CameraScene<NodeData, EdgeData> {
     /** What was removed since. */
     shift: SnapshotShift
     bounds?: ScreenBoxes
-    zoomDependent?: readonly number[]
+    zoomDependent?: ZoomDependentPlaces
     /** Zoom-dependent shapes for the latest other camera. */
     reshaped?: {
       readonly viewport: ViewportState
+      readonly places: readonly number[]
       readonly shapes: ReadonlyMap<number, EdgePathGeometry>
     }
     /** Shapes of the edges that changed since, for the latest camera. */
@@ -155,16 +157,24 @@ export class CameraScene<NodeData, EdgeData> {
       return null
     let reshaped = NONE
     if (scale !== 1) {
-      const places = (base.zoomDependent ??= zoomDependentPlaces(
+      const dependent = (base.zoomDependent ??= zoomDependentPlaces(
         base.snapshot,
         base.scene
       ))
+      const places =
+        Math.max(from.zoom, to.zoom) > dependent.heldFrom
+          ? dependent.held
+          : dependent.always
       // With few unchanged edges, one full pass is cheaper than two partial ones.
       if (places.length * 2 > snapshot.edges.length) return null
       if (places.length > 0) {
-        if (!base.reshaped || !sameCamera(base.reshaped.viewport, to))
+        if (
+          base.reshaped?.places !== places ||
+          !sameCamera(base.reshaped.viewport, to)
+        )
           base.reshaped = {
             viewport: to,
+            places,
             shapes: shapesAt({ ...base.snapshot, viewport: to }, places)
           }
         reshaped = base.reshaped.shapes
@@ -254,15 +264,35 @@ function shapesAt(
   return shapes
 }
 
+interface ZoomDependentPlaces {
+  readonly always: readonly number[]
+  /** The same and all edges at nodes with a largest size. */
+  readonly held: readonly number[]
+  /** From this zoom on, the largest size holds back at least one node. */
+  readonly heldFrom: number
+}
+
 function zoomDependentPlaces(
   snapshot: RenderSnapshot,
   { geometries }: SpatialScene
-): readonly number[] {
-  const places: number[] = []
+): ZoomDependentPlaces {
+  const always: number[] = []
+  const held: number[] = []
+  let heldFrom = Infinity
+  const { endsAt } = createEdgeShaper(snapshot)
+  const isLimited = snapshot.nodes.some(
+    (node) => largestSizeZoom(node) < Infinity
+  )
   eachInOrder(recordChanges(snapshot.edges), (edge, place) => {
-    if (isZoomDependentEdge(edge, geometries.kindAt(place))) places.push(place)
+    const zoom = isLimited
+      ? Math.min(...endsAt(place).map(largestSizeZoom))
+      : Infinity
+    heldFrom = Math.min(heldFrom, zoom)
+    const isAlways = isZoomDependentEdge(edge, geometries.kindAt(place))
+    if (isAlways) always.push(place)
+    if (isAlways || zoom < Infinity) held.push(place)
   })
-  return places
+  return { always, held, heldFrom }
 }
 
 /** The scene lists its edges in their painted order. */

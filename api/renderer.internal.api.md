@@ -327,6 +327,12 @@ function denseEdgeStep(edgeCount: number): number;
 // drawLabels @hidden
 function drawLabels(context: CanvasRenderingContext2D, labels: Iterable<PositionedRenderLabel>, behind: (label: PositionedRenderLabel) => string): void;
 
+// drawingView
+function drawingView<N, E>(snapshot: RenderSnapshot<N, E>, node: RenderNode<N>, viewport?: import("./viewport.js").ViewportState): RenderSnapshot<N, E>;
+
+// drawnNode
+function drawnNode<Node extends RenderNode>(node: Node, zoom: number): Node;
+
 // edgeAnchorInView @hidden
 function edgeAnchorInView(snapshot: RenderSnapshot, id: GraphItemRef['id']): GraphItemAnchor | undefined;
 
@@ -444,6 +450,12 @@ function itemLabels(item: GraphItemRef, labels: readonly PositionedRenderLabel[]
 // largeGraphTools
 function largeGraphTools(): LargeGraphTools | undefined;
 
+// largestNodeSize
+function largestNodeSize({ boundary, style }: Pick<RenderNode, 'boundary' | 'style'>): number;
+
+// largestSizeZoom
+function largestSizeZoom(node: RenderNode | undefined): number;
+
 // loadLargeGraphTools
 function loadLargeGraphTools(): Promise<void>;
 
@@ -468,6 +480,9 @@ function nodeExtent(node: Pick<RenderNode, 'boundary' | 'radius' | 'size' | 'sty
 
 // nodeImageUrl
 function nodeImageUrl({ image }: ResolvedNodeStyle): string | null;
+
+// nodeZoom
+function nodeZoom(node: Pick<RenderNode, 'boundary' | 'radius' | 'size' | 'style'>, zoom: number): number;
 
 // normalizeDisplayDetailOptions @hidden
 function normalizeDisplayDetailOptions(options?: DisplayDetailOptions): Readonly<Required<DisplayDetailOptions>>;

@@ -187,6 +187,28 @@ Fitting, labels, picking and exports use the drawn size.
 A small node also reacts to a pointer up to 6 pixels from its center, before any
 edge that runs there.
 
+## Large nodes
+
+Nodes grow with the zoom. Where they cover each other, zooming in then does not
+pull them apart. With a `maxSize` in a node style or style rule they stop growing
+at that many CSS pixels, and zooming in further only adds space between them:
+
+```ts
+engine.setStyleRules({
+  nodes: [{ id: 'largest-size', appearance: { node: { maxSize: 32 } } }]
+})
+```
+
+Edges end at the drawn border. Names, icons, badges, picking, fitting and exports
+use the drawn size too, and a drawing of your own keeps its line widths. Nodes of
+different sizes look alike once all of them reach the same limit. If size carries
+a meaning, give each node a limit in proportion to its size, for example twice
+its `radius * 2`.
+
+Nodes with a size of their own keep growing with their content: cards, `fitLabel`
+and nodes with a width and height. If `minSize` is larger than `maxSize`,
+`minSize` wins.
+
 ## Picking
 
 `renderer.pick(point, snapshot?)` returns a typed node, edge, canvas, miss, or

@@ -119,7 +119,7 @@ describe('WebGL scene', () => {
       })
       const { nodes } = buildWebGLScene(current(), colors)
       engine.destroy()
-      return nodes[NODE_INSTANCE_FLOATS - 1]
+      return nodes[NODE_INSTANCE_FLOATS - 2]
     }
     expect(sizeOf({})).toBe(4)
     expect(sizeOf({ minSize: 9 })).toBe(9)

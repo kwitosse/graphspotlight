@@ -18,7 +18,7 @@ import {
 import type { SharedSnapshot } from './kept-drawings.js'
 import { largeGraphTools, MIN_REUSED_ITEMS } from './large-graphs.js'
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
-import { nodeContains, nodeExtent } from './node-shapes.js'
+import { nodeContains, nodeExtent, nodeZoom } from './node-shapes.js'
 import { worldToScreen, type ScreenPoint, type WorldPoint } from './viewport.js'
 import {
   inViewport,
@@ -230,6 +230,34 @@ export interface ResolvedCanvasVisuals<N, E> {
   readonly moving: readonly ScreenBounds[]
 }
 
+/**
+ * The view for the drawing of an app. A node that its largest size holds back
+ * is drawn as if people had zoomed in less, so that lines keep their width.
+ */
+export function drawingView<N, E>(
+  snapshot: RenderSnapshot<N, E>,
+  node: RenderNode<N>,
+  viewport = snapshot.viewport
+): RenderSnapshot<N, E> {
+  const zoom = nodeZoom(node, viewport.zoom)
+  if (node.style.maxSize === undefined || zoom >= viewport.zoom) return snapshot
+  const { x, y } = worldToScreen(viewport, node.position)
+  // Not a copy, because reading an entry of a shared snapshot has an effect.
+  return Object.create(snapshot, {
+    viewport: {
+      enumerable: true,
+      value: Object.freeze({
+        ...viewport,
+        zoom,
+        center: {
+          x: node.position.x - (x - viewport.width / 2) / zoom,
+          y: node.position.y - (y - viewport.height / 2) / zoom
+        }
+      })
+    }
+  }) as RenderSnapshot<N, E>
+}
+
 /** The clock before motion starts. */
 export const STILL: CanvasVisualFrame = Object.freeze({ timeMs: 0 })
 
@@ -412,7 +440,8 @@ export class CanvasVisualRuntime<N, E> {
       const definition = captureDefinition(chosen)
       const bounds = checkedBounds(this.call(() => definition.bounds(node)))
       const center = worldToScreen(snapshot.viewport, node.position)
-      const zoom = snapshot.viewport.zoom
+      const view = drawingView(seen, node, snapshot.viewport)
+      const { zoom } = view.viewport
       const screenBounds = Object.freeze({
         minX: center.x + bounds.minX * zoom,
         minY: center.y + bounds.minY * zoom,
@@ -420,14 +449,14 @@ export class CanvasVisualRuntime<N, E> {
         maxY: center.y + bounds.maxY * zoom
       })
       if (chosen.animated) moving.push(screenBounds)
-      const bodyPaint = this.call(() => chosen.body?.({ node, snapshot: seen }))
+      const bodyPaint = this.call(() => chosen.body?.({ node, snapshot: view }))
       const replacesBody =
         !bodyPaint &&
         (node.boundary !== 'rectangle' || chosen.measuredBody === 'replace')
       nodes.set(node.key, {
         definition,
         imageSvgLayers: imageVisualLayersFor(chosen),
-        context: Object.freeze({ node, snapshot: seen, bounds, invalidate }),
+        context: Object.freeze({ node, snapshot: view, bounds, invalidate }),
         replacesBody,
         exceedsBody: !replacesBody && exceedsBody(node, bounds),
         ...(bodyPaint && { bodyPaint }),

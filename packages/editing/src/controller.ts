@@ -15,7 +15,7 @@ import {
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
-import { createEdgeAutoPan } from '@graphspotlight/renderer/internal'
+import { createEdgeAutoPan, drawnNode } from '@graphspotlight/renderer/internal'
 import {
   commitEdgeEdit,
   planCreateEdge,
@@ -1190,7 +1190,9 @@ export function createEdgeEditing<N = unknown, E = unknown>(
           nodeKey: node.key,
           portId: port.id,
           direction: port.direction,
-          point: layer.worldToScreen(portPosition(node, port, model))
+          point: layer.worldToScreen(
+            portPosition(drawnNode(node, layer.viewport.zoom), port, model)
+          )
         })
       }
     }

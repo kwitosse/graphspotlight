@@ -139,6 +139,7 @@ import {
 import { warnUndrawableColor } from './color-warning.js'
 import {
   createEdgeShaper,
+  largestSizeZoom,
   distanceToEdgePath,
   renderNodesByKey,
   resolveEdgeGeometries,
@@ -1397,6 +1398,7 @@ export class SlimCanvasGraphRenderer<
         )
       const zoomBreaks = new Set<number>()
       if (native) {
+        for (const zoom of largestSizeZooms(snapshot)) zoomBreaks.add(zoom)
         this.addFitStrokeZoomBreaks(snapshot, zoomBreaks)
         addWorldLabelFitZoomBreaks(snapshot, this.labelOptions, zoomBreaks)
       }
@@ -1475,6 +1477,8 @@ export class SlimCanvasGraphRenderer<
       )
     )
       return false
+    // Each of these sizes splits the search, which measures the scene again.
+    if (largestSizeZooms(snapshot).size > MAX_FIT_SIZES) return false
     const pairs = new Set<string>()
     for (const edge of snapshot.edges) {
       if (
@@ -1846,21 +1850,21 @@ export class SlimCanvasGraphRenderer<
       const node =
         findPickedNode(nodeCandidates, worldPoint, (node, { x, y }) => {
           const custom = visuals?.nodes.get(node.key)
-          // Built-in bodies can be drawn larger than the zoom makes them.
-          const scale = zoom / nodeZoom(node, zoom)
-          const point = { x: x * scale, y: y * scale }
+          // Bodies can be drawn smaller or larger than the zoom makes them. The
+          // drawing of an app has no smallest size.
+          const drawn = nodeZoom(node, zoom)
+          const scale = zoom / drawn
+          const point =
+            custom && drawn > zoom ? { x, y } : { x: x * scale, y: y * scale }
+          const bodyPoint = { x: x * scale, y: y * scale }
           return (
-            this.visuals.containsNode(
-              custom,
-              node,
-              custom ? { x, y } : point
-            ) ||
+            this.visuals.containsNode(custom, node, point) ||
             (custom !== undefined &&
               !custom.replacesBody &&
-              nodeContains(node, point)) ||
+              nodeContains(node, bodyPoint)) ||
             (node.style.badges !== undefined &&
               showsNodeVisuals(snapshot, node.id) &&
-              badgesContain(node, point))
+              badgesContain(node, bodyPoint))
           )
         }) ?? findNearestNode(nodeCandidates, worldPoint, zoom)
 
@@ -2294,7 +2298,9 @@ export class SlimCanvasGraphRenderer<
           snapshot,
           node,
           center,
-          custom?.replacesBody ? zoom : nodeZoom(node, zoom),
+          custom?.replacesBody
+            ? custom.context.snapshot.viewport.zoom
+            : nodeZoom(node, zoom),
           custom === undefined
         )
       )
@@ -2400,7 +2406,16 @@ function interactionStrokeNodeIds(interaction: RenderSnapshot['interaction']) {
   ])
 }
 
-/** Nodes that stay in exact proportion to the zoom, as a fit needs them. */
+const MAX_FIT_SIZES = 8
+
+/** Where nodes stop to grow, so that their sides bend there. */
+function largestSizeZooms({ nodes }: RenderSnapshot): Set<number> {
+  const zooms = new Set(nodes.map(largestSizeZoom))
+  zooms.delete(Infinity)
+  return zooms
+}
+
+/** Nodes that no smallest size enlarges, as a fit needs them. */
 function withExactSize<NodeData, EdgeData>(
   snapshot: RenderSnapshot<NodeData, EdgeData>
 ): RenderSnapshot<NodeData, EdgeData> {
@@ -2423,7 +2438,9 @@ function fitNodeBodySpan(
     maxY = -Infinity
   for (const node of snapshot.nodes) {
     if (!(node.style.visible && node.style.opacity > 0)) continue
-    const { x, y } = nodeExtent(node)
+    // Without a proportion to the zoom, only the center is sure to be there.
+    const { x, y } =
+      largestSizeZoom(node) < Infinity ? { x: 0, y: 0 } : nodeExtent(node)
     const dx = node.position.x - origin.x
     const dy = node.position.y - origin.y
     minX = Math.min(minX, dx - x)

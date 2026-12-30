@@ -4,6 +4,7 @@ import {
   type RenderSnapshot,
   type ScreenPoint
 } from '@graphspotlight/renderer'
+import { nodeZoom } from '@graphspotlight/renderer/internal'
 
 interface Size {
   readonly width: number
@@ -38,8 +39,8 @@ export function placesAround(
       ? [
           {
             ...worldToScreen(viewport, node.position),
-            width: node.size.width * viewport.zoom,
-            height: node.size.height * viewport.zoom
+            width: node.size.width * nodeZoom(node, viewport.zoom),
+            height: node.size.height * nodeZoom(node, viewport.zoom)
           }
         ]
       : []

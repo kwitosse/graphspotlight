@@ -14,6 +14,7 @@ import {
   edgePathToSvgPath,
   flattenEdgePath,
   isZoomDependentEdge,
+  largestSizeZoom,
   OWN_LINE_STROKE,
   screenToWorld,
   worldToScreen
@@ -596,9 +597,11 @@ function createHost<EdgeData>(
             target,
             lane,
             lanes,
-            zoom: isZoomDependentEdge(record, geometry.kind)
-              ? viewport.zoom
-              : null
+            zoom:
+              isZoomDependentEdge(record, geometry.kind) ||
+              [source, target].some((node) => largestSizeZoom(node) < Infinity)
+                ? viewport.zoom
+                : null
           }
           if (at) {
             next.set(key, {

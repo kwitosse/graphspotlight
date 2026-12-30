@@ -837,6 +837,7 @@ function mergeNodeStyle<TBase extends NodeStyleInput>(
     assignSize(result, input, 'strokeWidth')
     assignSize(result, input, 'radius')
     assignSize(result, input, 'minSize')
+    assignSize(result, input, 'maxSize')
     assignSize(result, input, 'haloWidth')
     assignNumber(result, input, 'opacity')
     assignBoolean(result, input, 'visible')

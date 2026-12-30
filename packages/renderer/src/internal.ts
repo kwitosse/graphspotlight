@@ -42,6 +42,7 @@ export {
 export {
   createEdgeShaper,
   isZoomDependentEdge,
+  largestSizeZoom,
   renderNodesByKey,
   selfLoopExtents
 } from './edge-geometry.js'
@@ -66,6 +67,7 @@ export {
   outsideLabelFrame,
   type OutsideLabelFrame
 } from './outside-labels.js'
+export { drawingView } from './custom-visuals.js'
 export type { CardVisual } from './card-contents.js'
 export type { SleepingCards } from './sleeping-cards.js'
 export type { RuleResults, RuleTools } from './rule-memory.js'
@@ -87,7 +89,10 @@ export {
 export { CARD_ATTRIBUTE, PANEL_ATTRIBUTE, isCardTarget } from './node-card.js'
 export {
   DEFAULT_MIN_NODE_SIZE,
+  drawnNode,
   FULL_OUTLINE_SIZE,
+  largestNodeSize,
+  nodeZoom,
   sameNodeBody
 } from './node-shapes.js'
 export {

@@ -391,6 +391,14 @@ export interface ResolvedNodeStyle {
    */
   readonly minSize?: number
   /**
+   * Largest width or height, whichever is larger, in CSS pixels when the graph
+   * is zoomed in. From there on, zooming in only adds space between nodes.
+   * `minSize` wins if it is larger. Nodes with a size of their own keep growing
+   * with their content: cards, `fitLabel` and nodes with a width and height.
+   * Omitted: no limit.
+   */
+  readonly maxSize?: number
+  /**
    * Icon on the body: `server`, `document`, `image`, or SVG path data on a
    * 24 x 24 grid, such as an icon of `@mdi/js`. `none` removes an icon that a
    * theme or rule sets.

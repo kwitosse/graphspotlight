@@ -13,6 +13,7 @@ import {
 } from '@graphspotlight/renderer'
 import {
   DEFAULT_MIN_NODE_SIZE,
+  largestNodeSize,
   HALO_OPACITY,
   markerTriangles,
   strokedEdgeGeometry
@@ -27,7 +28,7 @@ import type { ColorResolver, RgbaColor } from './color.js'
  *
  * @internal
  */
-export const NODE_INSTANCE_FLOATS = 15
+export const NODE_INSTANCE_FLOATS = 16
 /**
  * Floats per edge vertex: position(2) premultiplied color(4).
  *
@@ -247,6 +248,13 @@ export function writeNodeInstances(
   return count
 }
 
+/** The largest size as the shader reads it: 0 if there is none. */
+export function maxSizeOf(node: RenderNode, minSize: number): number {
+  const largest = largestNodeSize(node)
+  // A node without any size left would look like one without a limit.
+  return largest < Infinity ? Math.max(largest, minSize, 1e-3) : 0
+}
+
 /** Instances of a node: none if it is not drawn, and one more for a glow. */
 export function nodeInstanceCount(node: RenderNode): number {
   const { style } = node
@@ -273,6 +281,7 @@ export function writeNodeInstance(
   const stroke = colors(style.stroke)
   const strokeWidth = Math.max(0, style.strokeWidth)
   const minSize = style.minSize ?? DEFAULT_MIN_NODE_SIZE
+  const maxSize = maxSizeOf(node, minSize)
   let i = slot * NODE_INSTANCE_FLOATS
   const write = (width: number, fill: RgbaColor, opacity: number) => {
     out[i++] = node.position.x * scale + offsetX
@@ -290,6 +299,7 @@ export function writeNodeInstance(
     out[i++] = stroke[2]
     out[i++] = stroke[3] * opacity
     out[i++] = style.haloWidth! > 0 ? -minSize : minSize
+    out[i++] = maxSize
   }
   if (count === 2)
     write(

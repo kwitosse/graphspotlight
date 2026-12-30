@@ -5,13 +5,18 @@ import { labelBoxesOverlap, type LabelRectangle } from './label-placement.js'
 /**
  * World x and y, font size, largest block width and height in multiples of the
  * font size. Then of the node: reach below its center, stroke, smallest scale,
- * the width that its outline depends on, and size.
+ * the width that its outline depends on, size, and largest scale.
  */
-export const LABEL_FIELDS = 10
+export const LABEL_FIELDS = 11
 /** Where the size of the node is among them. */
 export const SIZE_FIELD = 9
 
 type Fields = Float64Array<ArrayBufferLike>
+
+/** `nodeZoom` for the numbers of a label. */
+export function fieldZoom(values: Fields, at: number, zoom: number): number {
+  return Math.min(Math.max(zoom, values[at + 7]), values[at + 10])
+}
 
 /** Resolved label options that decide where a node label starts. */
 export interface LabelFonts {
@@ -71,7 +76,7 @@ function labelGap(fonts: LabelFonts, font: number): number {
 
 /** Distance from a node's center to its lower border, see `nodeOutlineWidth`. */
 function borderBelow(values: Fields, at: number, zoom: number): number {
-  const scale = Math.max(zoom, values[at + 7])
+  const scale = fieldZoom(values, at, zoom)
   const outline = Math.min(1, (values[at + 8] * scale) / FULL_OUTLINE_SIZE)
   return values[at + 5] * scale + (values[at + 6] * outline) / 2
 }

@@ -133,7 +133,8 @@ export const FULL_OUTLINE_SIZE = 6
 
 /**
  * The scale from graph units to CSS pixels at which a node is drawn. It is the
- * zoom, or more if the node would be smaller than its smallest size.
+ * zoom, unless the node would be smaller than its smallest or larger than its
+ * largest size.
  */
 export function nodeZoom(
   node: Pick<RenderNode, 'boundary' | 'style' | 'radius' | 'size'>,
@@ -141,8 +142,46 @@ export function nodeZoom(
 ): number {
   const { x, y } = nodeExtent(node)
   const size = 2 * Math.max(x, y)
+  if (!(size > 0)) return zoom
   const smallest = node.style.minSize ?? DEFAULT_MIN_NODE_SIZE
-  return size > 0 && size * zoom < smallest ? smallest / size : zoom
+  if (size * zoom < smallest) return smallest / size
+  const largest = largestNodeSize(node)
+  return size * zoom > largest ? Math.max(largest, smallest) / size : zoom
+}
+
+/**
+ * Largest width of a node on screen in CSS pixels, or endless. A node with a
+ * size of its own has content that grows with the zoom, so it has no limit.
+ */
+export function largestNodeSize({
+  boundary,
+  style
+}: Pick<RenderNode, 'boundary' | 'style'>): number {
+  return style.maxSize !== undefined && boundary !== 'rectangle'
+    ? style.maxSize
+    : Infinity
+}
+
+/**
+ * The node with the size that it is drawn with while its largest size holds it
+ * back, in graph units of this zoom. Otherwise the node itself.
+ */
+export function drawnNode<Node extends RenderNode>(
+  node: Node,
+  zoom: number
+): Node {
+  if (node.style.maxSize === undefined) return node
+  const share = nodeZoom(node, zoom) / zoom
+  return share < 1
+    ? {
+        ...node,
+        radius: node.radius * share,
+        size: {
+          width: node.size.width * share,
+          height: node.size.height * share
+        }
+      }
+    : node
 }
 
 /**
@@ -178,7 +217,11 @@ export function nodeScreenReach(node: RenderNode, zoom: number): ScreenPoint {
  * @hidden
  */
 export function sameNodeBody(a: RenderNode, b: RenderNode): boolean {
-  if (paintedNodeShape(a) !== paintedNodeShape(b)) return false
+  if (
+    paintedNodeShape(a) !== paintedNodeShape(b) ||
+    largestNodeSize(a) !== largestNodeSize(b)
+  )
+    return false
   const before = nodeExtent(a),
     after = nodeExtent(b)
   return before.x === after.x && before.y === after.y

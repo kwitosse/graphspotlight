@@ -16,7 +16,7 @@ import type {
   GraphSvgPrimitive
 } from './svg-primitives.js'
 import { resolveEdgeGeometries } from './edge-geometry.js'
-import { nodeExtent } from './node-shapes.js'
+import { nodeExtent, nodeZoom } from './node-shapes.js'
 import { parseOpaqueColor, readableInk } from './opaque-color.js'
 import {
   layoutLabelText,
@@ -644,7 +644,7 @@ function resolve(
     )
       return { status: 'owner-hidden', point: null }
     if (node) {
-      const { zoom } = snapshot.viewport
+      const zoom = nodeZoom(node, snapshot.viewport.zoom)
       const extent = nodeExtent(node)
       return {
         status: 'visible',

@@ -44,7 +44,11 @@ function withNodeBox<Result>(
   const longest = isPart ? nodes[at + 12] : Math.max(halfX, halfY)
   const minSize = nodes[at + 14]
   const least = minSize > 0 ? minSize * crowd : -minSize
-  const size = scale * Math.max(1, least / 2 / Math.max(1e-6, longest * scale))
+  const most = nodes[at + 15]
+  const half = Math.max(1e-6, longest * scale)
+  const size =
+    scale *
+    Math.min(Math.max(1, least / 2 / half), most > 0 ? most / 2 / half : 1e9)
   const x = nodes[at] * scale + offsetX + (isPart ? nodes[at + 10] * size : 0)
   const y =
     nodes[at + 1] * scale + offsetY + (isPart ? nodes[at + 11] * size : 0)

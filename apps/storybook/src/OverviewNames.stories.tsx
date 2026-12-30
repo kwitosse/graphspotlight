@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Chrome, Source } from './Chrome'
 import { mountPodcast } from './recipes/cluster-names'
+import { mountCrowdedNodes } from './recipes/crowded-nodes'
+import crowdSource from './recipes/crowded-nodes?raw'
 import clusterSource from './recipes/cluster-names?raw'
 import {
   mountOverviewNames,
@@ -131,6 +133,60 @@ export const ClusterNames = {
           aria-label="Podcast episodes by topic"
         />
         <Source source={clusterSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const CrowdedNodes = {
+  name: 'Zoom into a crowd of nodes',
+  render: function CrowdedNodes() {
+    const surface = useRef<HTMLDivElement>(null)
+    const demo = useRef<ReturnType<typeof mountCrowdedNodes>>()
+    const [limited, setLimited] = useState(true)
+    useEffect(() => {
+      if (!surface.current) return
+      const mounted = mountCrowdedNodes(surface.current, 24)
+      mounted.closeUp()
+      demo.current = mounted
+      return () => mounted.destroy()
+    }, [])
+    return (
+      <Chrome>
+        <h1>Zoom into a crowd of nodes</h1>
+        <p>
+          With a largest size, nodes stop growing at some point. Zooming in then
+          only adds space, so nodes that cover each other come apart. The survey
+          is invented.
+        </p>
+        <div className="catalog-controls">
+          <label>
+            <input
+              type="checkbox"
+              checked={limited}
+              onChange={(event) => {
+                setLimited(event.currentTarget.checked)
+                demo.current?.limit(
+                  event.currentTarget.checked ? 24 : undefined
+                )
+              }}
+            />{' '}
+            At most 24 px
+          </label>
+          <button type="button" onClick={() => demo.current?.closeUp()}>
+            Zoom in on Price
+          </button>
+          <button type="button" onClick={() => demo.current?.overview()}>
+            Show all answers
+          </button>
+        </div>
+        <div
+          ref={surface}
+          className="catalog-preview catalog-canvas"
+          role="region"
+          aria-label="Survey answers"
+        />
+        <Source source={crowdSource} />
       </Chrome>
     )
   }

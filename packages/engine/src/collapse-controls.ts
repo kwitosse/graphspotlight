@@ -4,7 +4,7 @@ import type {
   HtmlGraphLayer,
   RenderNode
 } from '@graphspotlight/renderer'
-import { nodeBodyExtent } from '@graphspotlight/renderer/internal'
+import { nodeBodyExtent, nodeZoom } from '@graphspotlight/renderer/internal'
 import { TARGET_PIXELS, type CollapseControl } from './collapse-control.js'
 import { groupRectangles } from './group-boxes.js'
 import { groupViewNodeId } from './grouped-view.js'
@@ -25,7 +25,7 @@ export function nodeCorner<N, E>(
   layer: GraphLayerContext<N, E>,
   node: RenderNode<N>
 ): Pick<CollapseControl<unknown>, 'x' | 'y' | 'node'> | null {
-  const { zoom } = layer.viewport
+  const zoom = nodeZoom(node, layer.viewport.zoom)
   const extent = nodeBodyExtent(node)
   if (
     !node.style.visible ||
