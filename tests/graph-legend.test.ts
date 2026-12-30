@@ -131,6 +131,50 @@ describe('attachGraphLegend', () => {
     expect(element.outerHTML).toBe('<div></div>')
   })
 
+  /** A graph of 350 by 460 pixels, where the open legend takes this much. */
+  function attachOnPhone(width: number, height: number) {
+    host = document.createElement('div')
+    Object.defineProperties(host, {
+      clientWidth: { value: 350 },
+      clientHeight: { value: 460 }
+    })
+    document.body.append(host)
+    const size = (value: number) =>
+      function (this: HTMLElement) {
+        return this.style.display === 'none' ? 0 : value
+      }
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
+      size(width)
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      size(height)
+    )
+    attach()
+  }
+
+  it('starts closed where it would cover much of a phone', () => {
+    attachOnPhone(140, 230)
+    const [toggle] = buttons(element)
+    const isShown = () => entry(element, 'app').parentElement!.parentElement!
+    expect(toggle.textContent).toBe('Legend▾')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(isShown().style.display).toBe('none')
+    toggle.click()
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(isShown().style.display).toBe('block')
+    // New entries do not close it again.
+    legend.update({ ...byKind, label: 'Kinds' })
+    expect(toggle.textContent).toBe('Kinds▴')
+    expect(isShown().style.display).toBe('block')
+    legend()
+    expect(element.outerHTML).toBe('<div></div>')
+  })
+
+  it('stays open on a phone when it is small', () => {
+    attachOnPhone(120, 90)
+    expect(buttons(element)).toHaveLength(3)
+  })
+
   it('highlights the items of an entry while the pointer is on it', () => {
     attach()
     engine.setInteractionState({ highlightedNodeIds: ['old'] })

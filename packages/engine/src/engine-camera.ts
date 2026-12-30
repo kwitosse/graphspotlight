@@ -47,7 +47,8 @@ import type {
 import type { LayoutResult } from '@graphspotlight/layouts'
 import {
   createPresentationSnapshot,
-  createRenderSnapshot
+  createRenderSnapshot,
+  outsideLabel
 } from './engine-render-snapshot.js'
 
 /** Keeps a few small nodes from filling the view. */
@@ -555,7 +556,7 @@ export function sceneExtentItems<NodeData, EdgeData>(
     const center = own?.position ?? node.position
     let label = labels.get(node.key)
     if (label?.style.placement === 'outside') {
-      if (own) label = { ...label, outward: own.outward }
+      if (own) label = outsideLabel(label, own, runtime.viewport.width)
       if (isOutside(label)) {
         items.push({
           key: node.key,

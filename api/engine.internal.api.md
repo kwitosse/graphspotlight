@@ -327,6 +327,9 @@ function fitIcon(place: HTMLElement): void;
 // getGraphLayers @internal
 function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
 
+// graphSurface
+const graphSurface: <N, E>(engine: GraphEngine<N, E>) => HTMLElement | null;
+
 // groupBoxAt
 function groupBoxAt<N, E>(engine: GraphEngine<N, E>, point: {
     readonly x: number;

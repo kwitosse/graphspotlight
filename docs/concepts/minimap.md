@@ -31,6 +31,8 @@ const overview = installGraphExtension(
 )
 ```
 
+Without `width` and `height`, the overview is 200 by 140 pixels, or 180 by 120 with
+`compact`. On a phone, it takes at most about a third of the width of the graph.
 Choose a corner, dimensions and margin, or supply an application-owned external
 `container`. Keep its label meaningful in your application. Arrow keys pan,
 Shift pans farther, +/- zoom and Home centers the graph. Clicking outside the

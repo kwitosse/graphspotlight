@@ -98,6 +98,7 @@ export {
 // For the packages with controls of their own.
 export {
   create,
+  graphSurface,
   keepAttributes,
   matches,
   moveCamera,

@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:bcb4fb32df4c8bb14a192bc34bc13703ee7c06771457d7d843f5a2ff398b7750",
+    "revision": "sha256:88e303bdbbdcd170b731ce15d44baee17e1741e257db9cdbe8f2632253d0deb7",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -116,8 +116,8 @@
       "id": "graph-library/docs/concepts/style-scales.md",
       "title": "Style scales and legends",
       "category": "concepts",
-      "bytes": 5849,
-      "sha256": "686eaa0037b801be9acb069ae87668ba0d3750702418de67ad65bb3febbccd88",
+      "bytes": 5956,
+      "sha256": "2498757da95bb493435af8bce48585bfec9c61edce3083b4e637d375de3894d7",
       "exclusions": {
         "external": 0,
         "unsupported": 0,

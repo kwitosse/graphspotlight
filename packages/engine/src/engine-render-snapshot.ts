@@ -1,6 +1,7 @@
 import { ownNodeSize } from './node-size.js'
 import type { EngineState } from './engine-state.js'
 import type { GraphEdge, GraphId, GraphNode } from '@graphspotlight/core'
+import type { LayoutNodePosition } from '@graphspotlight/layouts'
 import type {
   EdgeStyleInput,
   NodeStyleInput,
@@ -68,6 +69,8 @@ const origin = Object.freeze({ x: 0, y: 0 })
 const NO_PROVENANCE = Object.freeze([])
 /** Making the records of a smaller graph again takes about a millisecond. */
 const MIN_KEPT_ITEMS = 1_000
+/** As wide as a phone, in CSS pixels. */
+const NARROW_VIEW = 480
 
 export function createPresentationSnapshot<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>,
@@ -141,6 +144,11 @@ export function createRenderSnapshot<NodeData, EdgeData>(
     },
     runtime.displayDecision
   )
+  // Names next to bars break elsewhere when a phone turns.
+  const { width } = runtime.viewport
+  const last = runtime.renderSnapshotCache?.viewport?.width
+  if (last !== width && Math.min(last!, width) < NARROW_VIEW)
+    runtime.renderSnapshotCache = null
   if (
     runtime.renderSnapshotCache?.view === snapshot &&
     runtime.renderSnapshotCache.interaction === runtime.interaction &&
@@ -374,8 +382,40 @@ function withOutward<NodeData, EdgeData>(
 ): RenderLabel {
   if (label.style.placement !== 'outside' || label.ownerType !== 'node')
     return label
-  const outward = runtime.arranged.get(label.ownerKey)?.outward
-  return outward === undefined ? label : { ...label, outward }
+  return outsideLabel(
+    label,
+    runtime.arranged.get(label.ownerKey),
+    runtime.viewport.width
+  )
+}
+
+/**
+ * The label with its direction from the layout. Next to the bars of a flow it
+ * breaks into lines in a narrow view, so that the bands keep most of the width.
+ */
+export function outsideLabel(
+  label: RenderLabel,
+  place: Pick<LayoutNodePosition, 'outward' | 'nodeSize'> | undefined,
+  viewWidth: number
+): RenderLabel {
+  const outward = place?.outward
+  if (outward === undefined) return label
+  const { style, text } = label
+  if (
+    !place!.nodeSize ||
+    viewWidth >= NARROW_VIEW ||
+    // Only names to the left or right take width from the bands.
+    Math.abs(Math.cos(outward)) !== 1 ||
+    style.maxWidth
+  )
+    return { ...label, outward }
+  // At least the longest word, about half of the text, and never too wide.
+  const longest = Math.max(
+    text.length / 2,
+    ...text.split(' ').map((word) => word.length)
+  )
+  const maxWidth = Math.min(viewWidth * 0.22, longest * style.fontSize * 0.65)
+  return { ...label, outward, style: { ...style, maxWidth } }
 }
 
 function cacheRenderSnapshot<NodeData, EdgeData>(

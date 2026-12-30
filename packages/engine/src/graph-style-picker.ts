@@ -24,6 +24,7 @@ import {
   type LegendHandle
 } from './graph-legend.js'
 import { createMenuRow, fieldId } from './menu-row.js'
+import { createPanelFold } from './panel-fold.js'
 import { createTimeFormat } from './timeline-times.js'
 import { extentOf, toNumber } from './value-range.js'
 
@@ -199,7 +200,9 @@ export function attachPicker<NodeData, EdgeData>(
   type Part = ReturnType<typeof createPart>
   const color = createPart((colorBy) => choose({ ...choice, colorBy }))
   const size = createPart((sizeBy) => choose({ ...choice, sizeBy }))
-  element.append(color.row, color.legend, size.row, size.legend)
+  const fold = isEmbedded ? null : createPanelFold(element, engine)
+  const body = fold?.body ?? element
+  body.append(color.row, color.legend, size.row, size.legend)
 
   function report(error: unknown): void {
     if (options.onError) options.onError(error)
@@ -547,6 +550,7 @@ export function attachPicker<NodeData, EdgeData>(
       drawLegend(color, colorReading, colorScale)
       // The colors already say what an answer means, in less space.
       drawLegend(size, isEmbedded ? null : sizeReading, sizeScale)
+      fold?.update(options.labels?.group ?? 'Appearance')
     } catch (error) {
       report(error)
     }
@@ -616,6 +620,7 @@ export function attachPicker<NodeData, EdgeData>(
       part.row.remove()
       part.legend.remove()
     }
+    fold?.dispose()
     restore()
     if (!active) return
     active = false

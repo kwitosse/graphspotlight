@@ -1,6 +1,6 @@
 import type { Point } from '@graphspotlight/core'
 import type { GraphExtension, GraphEngine } from '@graphspotlight/engine'
-import { keepFitsClearOf } from '@graphspotlight/engine/internal'
+import { graphSurface, keepFitsClearOf } from '@graphspotlight/engine/internal'
 import type {
   GraphLayer,
   GraphLayerHandle,
@@ -34,8 +34,9 @@ let instructionSequence = 0
 /** With more nodes and edges than this, a new graph is drawn a frame later. */
 const MANY_ITEMS = 2000
 
-const DEFAULT_WIDTH = 200
-const DEFAULT_HEIGHT = 140
+/** The largest part of the width of a graph that an overview on it takes. */
+const LARGEST_SHARE = 0.35
+const SMALLEST_WIDTH = 100
 /** Padding and border of the panel, both sides together. */
 const PANEL_FRAME = 14
 
@@ -66,7 +67,8 @@ export interface MinimapPluginOptions<
   /**
    * Show only the overview. Leaves out the zoom buttons, keeps the status text
    * for screen readers, and takes its colors from the graph's theme unless
-   * `appearance.palette` is set. Defaults to false.
+   * `appearance.palette` is set. It is 180 by 120 pixels instead of 200 by 140
+   * unless you set a size. Defaults to false.
    */
   readonly compact?: boolean
   /** Called after people move or zoom the camera with the overview. */
@@ -108,8 +110,8 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
   )
     throw new Error('Invalid minimap placement.')
   const config = {
-    width: options.width ?? 200,
-    height: options.height ?? 140,
+    width: options.width ?? (options.compact ? 180 : 200),
+    height: options.height ?? (options.compact ? 120 : 140),
     padding: options.padding ?? 12,
     bounds:
       options.bounds === undefined
@@ -127,6 +129,23 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
     2 * config.padding >= Math.min(config.width, config.height)
   )
     throw new Error('Invalid minimap dimensions.')
+  /** Without a size of its own, an overview on a narrow graph is smaller. */
+  const sizeOn = (engine: GraphEngine<N, E>) => {
+    const surface = graphSurface(engine)
+    const room =
+      options.width === undefined &&
+      options.height === undefined &&
+      surface &&
+      (!container || surface.contains(container))
+        ? Math.round(engine.getViewport().width * LARGEST_SHARE)
+        : 0
+    if (room === 0 || room >= config.width) return config
+    const width = Math.max(SMALLEST_WIDTH, room)
+    return {
+      width,
+      height: Math.round((width * config.height) / config.width)
+    }
+  }
   let appearance = captureAppearance(options.appearance ?? {})
   const mounted = new Set<() => void>()
   const invalidate = () => {
@@ -144,7 +163,9 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
       // The panel appears with the first frame. Its place is kept free until
       // then, so the first fit is right and the graph is not drawn twice.
       let panel: HTMLElement | null =
-        container && options.compact ? placeholder(container, config) : null
+        container && options.compact
+          ? placeholder(container, sizeOn(scope.engine))
+          : null
       scope.onCleanup(() => panel?.remove())
       const layer = createLayer(
         scope.engine,
@@ -154,6 +175,7 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
         corner,
         margin,
         config,
+        () => sizeOn(scope.engine),
         () => appearance,
         mounted,
         options.compact === true,
@@ -172,7 +194,7 @@ export function createMinimapPlugin<N = unknown, E = unknown>(
 
 function placeholder(
   container: HTMLElement,
-  { width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT }: MinimapModelOptions
+  { width, height }: { readonly width: number; readonly height: number }
 ): HTMLElement {
   const element = container.ownerDocument.createElement('div')
   element.style.cssText = `visibility:hidden;width:${width + PANEL_FRAME}px;height:${height + PANEL_FRAME}px;`
@@ -188,6 +210,7 @@ function createLayer<N, E>(
   corner: string,
   margin: number,
   config: MinimapModelOptions,
+  getSize: () => { readonly width: number; readonly height: number },
   getAppearance: () => MinimapAppearance<N, E>,
   mounted: Set<() => void>,
   compact: boolean,
@@ -481,24 +504,14 @@ function createLayer<N, E>(
         waiting = layer
       }
       const paint = (layer: GraphLayerContext<N, E>): void => {
-        const width = Math.max(
-          1,
-          Math.min(
-            config.width ?? DEFAULT_WIDTH,
-            container === undefined
-              ? layer.viewport.width - margin * 2 - 12
-              : (config.width ?? DEFAULT_WIDTH)
-          )
-        )
-        const height = Math.max(
-          1,
-          Math.min(
-            config.height ?? DEFAULT_HEIGHT,
-            container === undefined
-              ? layer.viewport.height - margin * 2 - 12 - footer
-              : (config.height ?? DEFAULT_HEIGHT)
-          )
-        )
+        let { width, height } = getSize()
+        if (container === undefined) {
+          const { viewport } = layer
+          width = Math.min(width, viewport.width - margin * 2 - 12)
+          height = Math.min(height, viewport.height - margin * 2 - 12 - footer)
+        }
+        width = Math.max(1, width)
+        height = Math.max(1, height)
         const { snapshot } = layer
         if (
           scene?.nodes !== snapshot.nodes ||

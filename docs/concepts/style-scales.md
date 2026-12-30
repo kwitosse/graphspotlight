@@ -120,6 +120,9 @@ view and an exported image do not contain the legend, but the image leaves out w
 is hidden. To place the legend outside the graph, pass the view from `onReady` as
 `view`.
 
+On a phone, a legend that would cover much of the graph starts as a button with its
+name. A tap opens it.
+
 Vue has `GraphLegend`, Svelte `GraphLegend` and Angular `graphspotlight-legend`
 with the same inputs. Without a component, give the engine an empty element:
 

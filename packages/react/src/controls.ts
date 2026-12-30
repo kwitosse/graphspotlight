@@ -361,9 +361,12 @@ export interface GraphMinimapProps<
   readonly position?: GraphPanelPosition
   /** Only needed outside `Graph`: the view passed to `onReady`. */
   readonly view?: GraphRef<NodeData, EdgeData> | null
-  /** Defaults to 180. */
+  /**
+   * Defaults to 180. On a phone, it is at most about a third of the width of
+   * the graph, unless you set `width` or `height`.
+   */
   readonly width?: number
-  /** Defaults to 120. */
+  /** Defaults to 120, or less on a phone. */
   readonly height?: number
   /** Accessible name. Defaults to `Graph overview`. */
   readonly label?: string
@@ -396,8 +399,8 @@ const DEFAULT_APPEARANCE: MinimapAppearance = { nodeMode: 'graph' }
 export function GraphMinimap<NodeData = unknown, EdgeData = unknown>({
   view: viewProp,
   position = 'bottom-right',
-  width = 180,
-  height = 120,
+  width,
+  height,
   label,
   appearance = DEFAULT_APPEARANCE as MinimapAppearance<NodeData, EdgeData>,
   className,

@@ -89,6 +89,9 @@ class Element extends EventTarget {
   appendChild(child: Element) {
     this.append(child)
   }
+  contains(other: Element): boolean {
+    return all(this).includes(other)
+  }
   remove() {
     if (this.parent !== null)
       this.parent.children.splice(this.parent.children.indexOf(this), 1)
@@ -230,6 +233,27 @@ function setup(
   }
 }
 describe('scoped minimap plugin', () => {
+  it('takes at most about a third of the width of a phone', () => {
+    const { engine, canvas } = setup()
+    expect([canvas().style.width, canvas().style.height]).toEqual([
+      '200px',
+      '140px'
+    ])
+    engine.setViewport({ width: 350, height: 460 })
+    engine.render()
+    expect([canvas().style.width, canvas().style.height]).toEqual([
+      '122px',
+      '85px'
+    ])
+  })
+
+  it('keeps its size next to the graph', () => {
+    const { engine, canvas } = setup(true)
+    engine.setViewport({ width: 350, height: 460 })
+    engine.render()
+    expect(canvas().style.width).toBe('200px')
+  })
+
   it('disposes the old handle and attaches a new engine in the same app container', () => {
     const old = setup(true)
     const container = old.externalContainer!
@@ -575,7 +599,7 @@ describe('scoped minimap plugin', () => {
     expect(surface.hasPointerCapture(1)).toBe(false)
     engine.resize({ width: 320, height: 240 })
     engine.render()
-    expect(surface.width).toBe(200)
+    expect(surface.width).toBe(112)
     expect(engine.snapshot().version).toBe(version)
     handle.dispose()
     expect(all(host).some((element) => element.tagName === 'canvas')).toBe(

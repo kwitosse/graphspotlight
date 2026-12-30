@@ -1889,8 +1889,8 @@ class GraphMergedEdgesComponent {
 class GraphMinimapComponent {
     readonly position: import("@angular/core").InputSignal<GraphPanelPosition>;
     readonly engine: import("@angular/core").InputSignal<GraphEngine<any, any> | null | undefined>;
-    readonly width: import("@angular/core").InputSignal<number>;
-    readonly height: import("@angular/core").InputSignal<number>;
+    readonly width: import("@angular/core").InputSignal<number | undefined>;
+    readonly height: import("@angular/core").InputSignal<number | undefined>;
     readonly label: import("@angular/core").InputSignal<string | undefined>;
     readonly appearance: import("@angular/core").InputSignal<MinimapAppearance<any, any>>;
     constructor();
