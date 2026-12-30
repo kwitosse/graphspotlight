@@ -7,6 +7,7 @@ import type {
   GraphAttributes,
   GraphEdge,
   GraphId,
+  GraphLabel,
   GraphNode,
   Point,
   RawEdge,
@@ -52,6 +53,13 @@ export function edgeEndsOf(
   return known?.nodes === nodes ? known.ends : undefined
 }
 
+/** The text that an item shows, or undefined without a label. */
+export function labelText(
+  label: GraphLabel | undefined
+): string | undefined {
+  return label == null ? undefined : String(label)
+}
+
 function readonlyPoint(point: Point): Point {
   return Object.freeze({ x: point.x, y: point.y })
 }
@@ -76,7 +84,7 @@ export function createGraphNode<NodeData = unknown>(
     id: rawNode.id,
     key,
     data: rawNode.data,
-    label: rawNode.label,
+    label: labelText(rawNode.label),
     attributes: copyAttributes(rawNode.attributes),
     position,
     needsLayout: position === null,
@@ -118,7 +126,7 @@ export function createGraphEdge<EdgeData = unknown>(
     sourceKey,
     targetKey,
     data: rawEdge.data,
-    label: rawEdge.label,
+    label: labelText(rawEdge.label),
     directed: rawEdge.directed ?? true,
     attributes: copyAttributes(rawEdge.attributes),
     generatedId,
@@ -231,7 +239,7 @@ export function matchesRawGraph<NodeData, EdgeData>(
       const raw = graph.nodes[index]
       return (
         Object.is(node.id, raw?.id) &&
-        node.label === raw.label &&
+        node.label === labelText(raw.label) &&
         Object.is(node.data, raw.data) &&
         Object.is(node.position?.x, raw.position?.x) &&
         Object.is(node.position?.y, raw.position?.y) &&
@@ -244,7 +252,7 @@ export function matchesRawGraph<NodeData, EdgeData>(
         Object.is(edge.source, raw?.source) &&
         Object.is(edge.generatedId ? undefined : edge.id, raw.id) &&
         Object.is(edge.target, raw.target) &&
-        edge.label === raw.label &&
+        edge.label === labelText(raw.label) &&
         edge.directed === (raw.directed ?? true) &&
         Object.is(edge.data, raw.data) &&
         matchesAttributes(edge.attributes, raw.attributes)

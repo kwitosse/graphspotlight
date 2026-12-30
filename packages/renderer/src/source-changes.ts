@@ -4,6 +4,7 @@ import {
   type GraphBatchOperation,
   type GraphEdge,
   type GraphId,
+  type GraphLabel,
   type GraphNode,
   type GraphSnapshot,
   type Point,
@@ -13,6 +14,10 @@ import {
 } from '@graphspotlight/core'
 import { markCheckedGraph } from './large-graphs.js'
 import { areFewChanges } from './record-changes.js'
+
+/** The same rule as in Core: a number is text, and null is no label. */
+export const labelText = (label: GraphLabel | undefined) =>
+  label == null ? undefined : String(label)
 
 /** Core reports these operations as a load. An older Core reports a batch. */
 const loadAsBatch = Symbol.for('@graphspotlight/internal/load-as-batch')
@@ -198,7 +203,7 @@ export function listChanges<N, E>(
     }
     if (!node.position) return null
     const { id } = node
-    if (node.label !== raw.label)
+    if (node.label !== labelText(raw.label))
       operations.push({ type: 'update-node-label', id, label: raw.label })
     if (!Object.is(node.data, raw.data))
       operations.push({ type: 'update-node-data', id, data: raw.data as N })
@@ -229,7 +234,7 @@ export function listChanges<N, E>(
     }
     if (!hasSameEnds(edge, raw)) return null
     const { id } = edge
-    if (edge.label !== raw.label)
+    if (edge.label !== labelText(raw.label))
       operations.push({ type: 'update-edge-label', id, label: raw.label })
     if (!Object.is(edge.data, raw.data))
       operations.push({ type: 'update-edge-data', id, data: raw.data as E })
@@ -311,7 +316,7 @@ function hasSameContent(
   raw: RawNode | RawEdge
 ): boolean {
   return (
-    item.label === raw.label &&
+    item.label === labelText(raw.label) &&
     Object.is(item.data, raw.data) &&
     isSameAttributes(item.attributes, raw.attributes)
   )

@@ -149,7 +149,7 @@ export function serializeGexf(
     for (const node of document.graph.nodes) {
       open('node', {
         id: String(node.id),
-        ...(node.label === undefined ? {} : { label: node.label })
+        ...(node.label == null ? {} : { label: String(node.label) })
       })
       values(node.data, 'node')
       viz(node, 'node')
@@ -164,7 +164,7 @@ export function serializeGexf(
         source: String(edge.source),
         target: String(edge.target),
         type: edge.directed ? 'directed' : 'undirected',
-        ...(edge.label === undefined ? {} : { label: edge.label }),
+        ...(edge.label == null ? {} : { label: String(edge.label) }),
         ...(metadata.kind === undefined ? {} : { kind: metadata.kind }),
         ...(metadata.weight === undefined
           ? {}

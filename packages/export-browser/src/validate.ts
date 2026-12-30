@@ -117,7 +117,7 @@ export function validateExportRequest(
       invalid(
         'Per-item style attributes are unsupported; use bounded job style options'
       )
-    const length = item.label?.length ?? 0
+    const length = String(item.label ?? '').length
     if (length > L.labelUnitsEach)
       invalid('Graph label exceeds per-label text bound')
     units += length

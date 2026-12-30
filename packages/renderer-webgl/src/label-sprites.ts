@@ -17,6 +17,8 @@ const PAGE = 2048
 const PAGES = 4
 /** Height of the canvas that the text is painted on before it is uploaded. */
 const STRIP = 512
+/** With more labels as text, a frame would take too long to sort them out. */
+const MAX_TEXTS = 200
 /** Left, top, page column, page row, width and height, in device pixels. */
 const FIELDS = 6
 const BYTES = FIELDS * 2
@@ -133,15 +135,17 @@ export class LabelSprites {
   }
 
   /**
-   * Paints all labels over the canvas. Returns false, and paints none, while
-   * many pictures are missing. They follow over the next frames, or as soon as
-   * the camera rests, so that it moves smoothly the next time.
+   * Paints the labels over the canvas. Returns those that are left to paint as
+   * text above it: labels too large for a picture, and later ones that lie over
+   * them. Returns null, and paints none, while many pictures are missing. They
+   * follow over the next frames, or as soon as the camera rests, so that it
+   * moves smoothly the next time.
    */
   paint(
     labels: readonly PositionedRenderLabel[],
     ratio: number,
     backgroundColor: string
-  ): boolean {
+  ): PositionedRenderLabel[] | null {
     clearTimeout(this.timer)
     const { gl } = this
     const look = `${ratio} ${backgroundColor}`
@@ -153,11 +157,18 @@ export class LabelSprites {
       this.data = new Int16Array(Math.ceil(labels.length * 1.5) * FIELDS)
     const { data } = this
     const missing: PositionedRenderLabel[] = []
+    const texts: PositionedRenderLabel[] = []
     let used = 0
     let at = 0
     for (const label of labels) {
       const sprite = this.spriteOf(label)
-      if (!sprite) missing.push(label)
+      if (
+        (!sprite && isTooLarge(label, ratio)) ||
+        texts.some((text) => overlap(text, label))
+      ) {
+        texts.push(label)
+        if (texts.length > MAX_TEXTS) return null
+      } else if (!sprite) missing.push(label)
       else {
         used += sprite.width * sprite.height
         at = place(data, at, label, sprite, ratio)
@@ -166,12 +177,14 @@ export class LabelSprites {
     if (missing.length > 0) {
       if (!this.addSeen(missing, ratio, backgroundColor, used)) {
         this.addWhenResting(labels, ratio, backgroundColor)
-        return false
+        return null
       }
       // The new ones belong between the others, in the order of the labels.
       at = 0
+      const isText = new Set(texts)
       for (const label of labels)
-        at = place(data, at, label, this.spriteOf(label)!, ratio)
+        if (!isText.has(label))
+          at = place(data, at, label, this.spriteOf(label)!, ratio)
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
@@ -179,11 +192,8 @@ export class LabelSprites {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     const { program, uniforms } = this.program
     gl.useProgram(program)
-    gl.uniform2f(
-      uniforms.uPixels,
-      gl.drawingBufferWidth,
-      gl.drawingBufferHeight
-    )
+    // The browser can give a very large canvas fewer pixels than it asks for.
+    gl.uniform2f(uniforms.uPixels, gl.canvas.width, gl.canvas.height)
     gl.uniform1iv(
       uniforms.uPages,
       Array.from({ length: PAGES }, (_, page) => page)
@@ -195,7 +205,7 @@ export class LabelSprites {
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, at / FIELDS)
     gl.bindVertexArray(null)
     this.bindPages(null)
-    return true
+    return texts
   }
 
   /** Forgets all pictures, for example because a font has loaded. */
@@ -273,7 +283,9 @@ export class LabelSprites {
   ): void {
     this.timer = setTimeout(() => {
       if (this.gl.isContextLost()) return
-      const missing = labels.filter((label) => !this.spriteOf(label))
+      const missing = labels.filter(
+        (label) => !this.spriteOf(label) && !isTooLarge(label, ratio)
+      )
       const next = missing.slice(0, MAX_NEW)
       if (
         this.add(next, ratio, backgroundColor, Infinity) &&
@@ -283,7 +295,7 @@ export class LabelSprites {
     }, delay)
   }
 
-  /** Returns false if one is too large, or there is no room for all. */
+  /** Returns false if there is no room for all. */
   private add(
     added: readonly PositionedRenderLabel[],
     ratio: number,
@@ -299,8 +311,6 @@ export class LabelSprites {
     ]
       .map((label) => ({ label, ...pictureSize(label, ratio) }))
       .sort((a, b) => b.height - a.height)
-    if (sizes.some(({ width, height }) => width > PAGE || height > STRIP))
-      return false
     for (const { label, width, height } of sizes) {
       if (this.x + width > PAGE || height > this.rowHeight) {
         this.y += this.rowHeight
@@ -445,6 +455,20 @@ function pictureSize(
   // picture and the page.
   const even = (size: number) => 2 * Math.ceil(((size + margin) * ratio) / 2)
   return { width: even(width), height: even(height) }
+}
+
+function isTooLarge(label: PositionedRenderLabel, ratio: number): boolean {
+  const { width, height } = pictureSize(label, ratio)
+  return width > PAGE || height > STRIP
+}
+
+function overlap(a: PositionedRenderLabel, b: PositionedRenderLabel): boolean {
+  const one = pictureSize(a, 1)
+  const two = pictureSize(b, 1)
+  return (
+    Math.abs(a.screenPoint.x - b.screenPoint.x) * 2 < one.width + two.width &&
+    Math.abs(a.screenPoint.y - b.screenPoint.y) * 2 < one.height + two.height
+  )
 }
 
 function place(

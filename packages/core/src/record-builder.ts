@@ -1,6 +1,7 @@
 import type {
   GraphAttributes,
   GraphId,
+  GraphLabel,
   Point,
   RawEdge,
   RawGraph,
@@ -17,7 +18,7 @@ export type RecordAccessor<RecordValue, Result> = (
 export interface RawNodeRecordMapper<NodeRecord, NodeData = NodeRecord> {
   readonly id: RecordAccessor<NodeRecord, GraphId>
   readonly data?: RecordAccessor<NodeRecord, NodeData | undefined>
-  readonly label?: RecordAccessor<NodeRecord, string | undefined>
+  readonly label?: RecordAccessor<NodeRecord, GraphLabel | undefined>
   readonly position?: RecordAccessor<NodeRecord, Point | undefined>
   readonly attributes?: RecordAccessor<NodeRecord, GraphAttributes | undefined>
 }
@@ -28,7 +29,7 @@ export interface RawEdgeRecordMapper<EdgeRecord, EdgeData = EdgeRecord> {
   readonly source: RecordAccessor<EdgeRecord, GraphId>
   readonly target: RecordAccessor<EdgeRecord, GraphId>
   readonly data?: RecordAccessor<EdgeRecord, EdgeData | undefined>
-  readonly label?: RecordAccessor<EdgeRecord, string | undefined>
+  readonly label?: RecordAccessor<EdgeRecord, GraphLabel | undefined>
   readonly directed?: RecordAccessor<EdgeRecord, boolean | undefined>
   readonly attributes?: RecordAccessor<EdgeRecord, GraphAttributes | undefined>
 }

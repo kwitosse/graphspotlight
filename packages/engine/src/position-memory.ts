@@ -3,6 +3,7 @@ import {
   validateRawGraph,
   type GraphAttributeValue,
   type GraphId,
+  type GraphLabel,
   type GraphNode,
   type GraphSnapshot,
   type Point,
@@ -250,7 +251,7 @@ export function createGraphPositionMemory(
             const membership = membershipOf?.(key)
             rooms.set(key, {
               size,
-              label: label ? labelRoom(label) : undefined,
+              label: labelRoom(label),
               groups: membership?.groups,
               unseen: hidden.has(key) || membership?.closedGroupId !== undefined
             })
@@ -309,7 +310,7 @@ export function createGraphPositionMemory(
                   size:
                     getSourceNodeSize(attributes) ??
                     measured.get(normalizedKey(id)),
-                  label: label ? labelRoom(label) : undefined
+                  label: labelRoom(label)
                 }
               }
             : []
@@ -905,7 +906,9 @@ function isWithin(small: NodeSize | undefined, large: NodeSize | undefined) {
 }
 
 /** Room for a label in the default style below its node. */
-function labelRoom(text: string): NodeSize {
+function labelRoom(label: GraphLabel | undefined): NodeSize | undefined {
+  const text = String(label ?? '')
+  if (!text) return undefined
   const style = DEFAULT_RENDER_THEME.label
   const lines = text.split('\n')
   const longest = lines.reduce((a, b) => (b.length > a.length ? b : a))

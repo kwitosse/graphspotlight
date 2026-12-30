@@ -15,6 +15,7 @@ import {
 import type {
   GraphAttributeValue,
   GraphId,
+  GraphLabel,
   Point,
   RawEdge,
   RawGraph,
@@ -97,6 +98,10 @@ function isGraphAttributeValue(
   }
 }
 
+export function isLabel(label: unknown): label is GraphLabel | undefined {
+  return label == null || typeof label === 'string' || typeof label === 'number'
+}
+
 function validateOptionalLabel(
   label: unknown,
   issues: GraphIssue[],
@@ -104,10 +109,10 @@ function validateOptionalLabel(
   itemId: GraphId | undefined,
   index: number
 ): void {
-  if (label === undefined || typeof label === 'string') return
+  if (isLabel(label)) return
   issues.push({
     code: itemType === 'node' ? 'INVALID_NODE' : 'INVALID_EDGE',
-    message: `${itemType === 'node' ? 'Node' : 'Edge'} at index ${index} must have a string label when label is provided.`,
+    message: `${itemType === 'node' ? 'Node' : 'Edge'} label must be text, a number or null, at index ${index}.`,
     itemType,
     itemId,
     field: 'label'

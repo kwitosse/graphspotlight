@@ -23,6 +23,8 @@ const MIN_REDUCTION = 0.1
 /** Neighbors merge when their link has this share of the strongest one. */
 const STRONG_LINK = 0.25
 const LINKS_PER_TURN = 100_000
+/** Room for a node without a size, as a share of the length of a link. */
+const POINT_ROOM = 0.1
 
 interface Level {
   readonly count: number
@@ -98,7 +100,7 @@ export function* arrangeByMerging(
     // A part that is small already was never merged.
     const larger = levels.pop()
     if (!larger) break
-    ;[atX, atY] = spreadOut(larger, atX, atY, level.radius, random)
+    ;[atX, atY] = spreadOut(larger, atX, atY, level, linkGap, random)
     yield
     if (levels.length === 0) break
     level = larger
@@ -275,7 +277,8 @@ function spreadOut(
   { count, offsets, targets, weights, parents }: Level,
   parentX: Float64Array,
   parentY: Float64Array,
-  parentRadius: Float64Array,
+  { radius, mass }: Level,
+  linkGap: number,
   random: () => number
 ): [x: Float64Array, y: Float64Array] {
   const x = new Float64Array(count)
@@ -291,8 +294,9 @@ function spreadOut(
       sumY += parentY[parent]! * weights[at]!
       sum += weights[at]!
     }
-    // Nodes with equal neighbors would share one place without some noise.
-    const noise = parentRadius[own]!
+    // Nodes with equal neighbors would share one place without some noise, and
+    // no force parts nodes in one place. Points have no radius to take it from.
+    const noise = radius[own]! || POINT_ROOM * linkGap * Math.sqrt(mass[own]!)
     x[node] = (parentX[own]! + sumX / sum) / 2 + (random() - 0.5) * noise
     y[node] = (parentY[own]! + sumY / sum) / 2 + (random() - 0.5) * noise
   }

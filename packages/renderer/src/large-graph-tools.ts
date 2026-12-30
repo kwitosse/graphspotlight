@@ -1,6 +1,6 @@
 /**
- * Shortcuts that only pay off in large graphs. `large-graphs.ts` loads this
- * file, so import it nowhere else.
+ * Shortcuts that only pay off in large graphs, and what graphs with cards need
+ * later. `large-graphs.ts` loads this file, so import it nowhere else.
  */
 export { labelIndexOf } from './label-index.js'
 export { sortManyByWeight } from './many-label-order.js'
@@ -15,7 +15,8 @@ export {
   drawsTheSame,
   hasNames,
   isCard,
-  onlyCardContentsChanged
+  onlyCardContentsChanged,
+  withCardPictures
 } from './card-contents.js'
 export { askRules } from './rule-memory.js'
 export { nextCards } from './card-steps.js'

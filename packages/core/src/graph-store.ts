@@ -21,6 +21,7 @@ import {
   createGraphNode,
   createGraphStoreState,
   edgeEndsOf,
+  labelText,
   matchesRawGraph,
   normalizeRawGraph,
   type GraphStoreState
@@ -57,7 +58,7 @@ import type {
   Unsubscribe
 } from './types.js'
 import { takePreparedState } from './prepare-graph.js'
-import { missingEdgeEndMessage } from './validate.js'
+import { isLabel, missingEdgeEndMessage } from './validate.js'
 
 // Shared only by the Core batch implementation and the SDK's edit history.
 const captureBatchCommit = Symbol.for(
@@ -198,10 +199,10 @@ function validateLabel(
   itemType: 'node' | 'edge',
   itemId: GraphId | undefined
 ): void {
-  if (label !== undefined && typeof label !== 'string')
+  if (!isLabel(label))
     throwInvalid(
       itemType,
-      `${itemType === 'node' ? 'Node' : 'Edge'} label must be a string or undefined.`,
+      `${itemType === 'node' ? 'Node' : 'Edge'} label must be text, a number or null.`,
       'label',
       itemId
     )
@@ -944,7 +945,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         case 'update-node-label': {
           const node = requiredNode(operation.id)
           validateLabel(operation.label, 'node', node.id)
-          draftNodes.replace(setField(copyNode(node), 'label', operation.label))
+          draftNodes.replace(setField(copyNode(node), 'label', labelText(operation.label)))
           affectNode(node)
           reasons.add('node:update')
           break
@@ -952,7 +953,7 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         case 'update-edge-label': {
           const edge = requiredEdge(operation.id)
           validateLabel(operation.label, 'edge', edge.id)
-          draftEdges.replace(setField(copyEdge(edge), 'label', operation.label))
+          draftEdges.replace(setField(copyEdge(edge), 'label', labelText(operation.label)))
           affectEdge(edge)
           reasons.add('edge:update')
           break

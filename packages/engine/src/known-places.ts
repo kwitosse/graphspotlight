@@ -1,6 +1,7 @@
 import {
   getSourceNodeSize,
   type GraphId,
+  type GraphLabel,
   type Point,
   type RawEdge,
   type RawGraphInput,
@@ -24,7 +25,7 @@ export interface KnownPlacesTools {
   /** Nodes that got a place here since the last capture. */
   readonly rewritten: Set<string>
   readonly measured: ReadonlyMap<string, NodeSize>
-  labelRoom(text: string): NodeSize
+  labelRoom(label: GraphLabel | undefined): NodeSize | undefined
   roundSide(average: number): number
   createOccupied(side: number): OccupiedPlaces
 }
@@ -42,7 +43,7 @@ interface Slot {
   order: number
   /** Undefined until the node has a place. */
   point: Point | undefined
-  label: string | undefined
+  label: GraphLabel | undefined
   room: NodeRoom
   /** Where it stands in the grid. */
   place?: Place | undefined
@@ -248,7 +249,7 @@ export function createKnownPlaces(tools: KnownPlacesTools): KnownPlaces {
         slot.room.size?.height !== size?.height
       if (hasNewRoom) {
         slot.label = label
-        slot.room = { size, label: label ? tools.labelRoom(label) : undefined }
+        slot.room = { size, label: tools.labelRoom(label) }
         rooms.set(key, slot.room)
         slots.set(key, slot)
         slot.isRead = true
