@@ -207,7 +207,7 @@ import {
   did, and `GraphDescription` shows the graph in words. `GraphTable` shows nodes and
   edges in a table next to the graph, and `GraphChanges` what changed between two
   versions. `GraphAnalysis` offers questions such as which
-  nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and work through them. `GraphEventTimeline` shows when each edge
+  nodes connect the others, and shows the answer in the graph. `GraphPatternFinder` finds more places like some nodes, or shapes such as triangles. `GraphNotes` lets people write notes and work through them. `GraphSavedViews` saves how the graph looks under a name and opens it again. `GraphEventTimeline` shows when each edge
   [happened](../guides/timeline.md#see-every-event-next-to-the-graph). `GraphPopover` shows your own content at a node or edge, and
   `GraphLoading` a sign while the first layout runs. See
   [search, filter and inspect](../guides/explore.md).

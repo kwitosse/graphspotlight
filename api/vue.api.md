@@ -1639,7 +1639,7 @@ interface GraphHistoryExpose {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -2022,6 +2022,13 @@ const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes
     position: GraphPanelPosition;
     width: number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphNamedView
+interface GraphNamedView {
+    readonly id: string;
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
+}
 
 // GraphNeighborRequest
 interface GraphNeighborRequest<NodeData = unknown> {
@@ -2770,6 +2777,105 @@ interface GraphRowPath {
 interface GraphRowTarget {
     readonly nodeId: GraphId;
     readonly rowId: string;
+}
+
+// GraphSavedViews @experimental
+const GraphSavedViews: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultViewId: {
+        type: StringConstructor;
+    };
+    defaultViews: {
+        type: PropType<readonly GraphNamedView[]>;
+    };
+    labels: {
+        type: PropType<GraphSavedViewsTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    positions: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    readOnly: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>, () => VNode<import("vue").RendererNode, import("vue").RendererElement, {
+    [key: string]: any;
+}>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    viewsChange: (_views: readonly GraphNamedView[]) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    defaultOpen: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    defaultViewId: {
+        type: StringConstructor;
+    };
+    defaultViews: {
+        type: PropType<readonly GraphNamedView[]>;
+    };
+    labels: {
+        type: PropType<GraphSavedViewsTexts>;
+    };
+    position: {
+        default: string;
+        type: PropType<Placement>;
+    };
+    positions: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    readOnly: {
+        default: boolean;
+        type: BooleanConstructor;
+    };
+    view: {
+        type: PropType<GraphExpose<any, any> | null>;
+    };
+}>> & Readonly<{
+    onViewsChange?: ((_views: readonly GraphNamedView[]) => any) | undefined;
+}>, {
+    defaultOpen: boolean;
+    position: Placement;
+    positions: boolean;
+    readOnly: boolean;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+// GraphSavedViewsExpose @experimental
+interface GraphSavedViewsExpose {
+    save(name?: string): GraphNamedView | null;
+    open(id: string): boolean;
+    getViews(): readonly GraphNamedView[];
+    setViews(views: readonly GraphNamedView[]): void;
+}
+
+// GraphSavedViewsTexts
+interface GraphSavedViewsTexts {
+    readonly title?: string;
+    readonly save?: string;
+    readonly name?: string;
+    readonly newName?: (number: number) => string;
+    readonly confirm?: string;
+    readonly cancel?: string;
+    readonly update?: string;
+    readonly rename?: string;
+    readonly remove?: string;
+    readonly opened?: (name: string) => string;
+    readonly saved?: (name: string) => string;
+    readonly removed?: (name: string) => string;
+    readonly undo?: string;
+    readonly back?: string;
+    readonly empty?: string;
 }
 
 // GraphSearch @experimental

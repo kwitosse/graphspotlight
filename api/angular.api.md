@@ -1460,7 +1460,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1810,6 +1810,13 @@ class GraphMinimapComponent {
             "required": false;
         };
     }, {}, never, never, true, never>;
+}
+
+// GraphNamedView
+interface GraphNamedView {
+    readonly id: string;
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
 }
 
 // GraphNeighborRequest
@@ -2450,6 +2457,88 @@ interface GraphRowPath {
 interface GraphRowTarget {
     readonly nodeId: GraphId;
     readonly rowId: string;
+}
+
+// GraphSavedViewsComponent @experimental
+class GraphSavedViewsComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly defaultViews: import("@angular/core").InputSignal<readonly GraphNamedView[] | undefined>;
+    readonly defaultViewId: import("@angular/core").InputSignal<string | undefined>;
+    readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
+    readonly readOnly: import("@angular/core").InputSignal<boolean>;
+    readonly positions: import("@angular/core").InputSignal<boolean>;
+    readonly labels: import("@angular/core").InputSignal<GraphSavedViewsTexts | undefined>;
+    readonly viewsChange: import("@angular/core").OutputEmitterRef<readonly GraphNamedView[]>;
+    constructor();
+    save(name?: string): GraphNamedView | null;
+    open(id: string): boolean;
+    getViews(): readonly GraphNamedView[];
+    setViews(views: readonly GraphNamedView[]): void;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphSavedViewsComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphSavedViewsComponent, "graphspotlight-saved-views", never, {
+        "defaultOpen": {
+            "alias": "defaultOpen";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultViewId": {
+            "alias": "defaultViewId";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultViews": {
+            "alias": "defaultViews";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+        "positions": {
+            "alias": "positions";
+            "isSignal": true;
+            "required": false;
+        };
+        "readOnly": {
+            "alias": "readOnly";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "viewsChange": "viewsChange";
+    }, never, never, true, never>;
+}
+
+// GraphSavedViewsTexts
+interface GraphSavedViewsTexts {
+    readonly title?: string;
+    readonly save?: string;
+    readonly name?: string;
+    readonly newName?: (number: number) => string;
+    readonly confirm?: string;
+    readonly cancel?: string;
+    readonly update?: string;
+    readonly rename?: string;
+    readonly remove?: string;
+    readonly opened?: (name: string) => string;
+    readonly saved?: (name: string) => string;
+    readonly removed?: (name: string) => string;
+    readonly undo?: string;
+    readonly back?: string;
+    readonly empty?: string;
 }
 
 // GraphSearchComponent @experimental

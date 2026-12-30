@@ -12,6 +12,8 @@ import type { AnalysisPart } from './graph-analysis.js'
 import type { PathPart } from './graph-path-finder.js'
 import type { PatternPart } from './graph-pattern-finder.js'
 import type { GraphHiddenItems } from './hidden-items.js'
+import type { OpenedView } from './graph-saved-views.js'
+import { isSameValue, type ViewValues } from './view-values.js'
 
 /**
  * What a person can change while exploring. `groups` are closed groups and
@@ -19,8 +21,9 @@ import type { GraphHiddenItems } from './hidden-items.js'
  * what they grouped the nodes, `filter` also covers a legend and a timeline,
  * `merged` are the lines of a `GraphMergedEdges` that show each edge, `focus`
  * is a neighborhood, `changes` is the choice of a version, `analysis` is the
- * question that a `GraphAnalysis` answers, and `pattern` is what a
- * `GraphPatternFinder` searches for.
+ * question that a `GraphAnalysis` answers, `pattern` is what a
+ * `GraphPatternFinder` searches for, and `view` is the view that someone opened
+ * in `GraphSavedViews`.
  */
 export type GraphHistoryPart =
   | 'groups'
@@ -33,6 +36,7 @@ export type GraphHistoryPart =
   | 'pattern'
   | 'changes'
   | 'analysis'
+  | 'view'
   | 'hidden'
   | 'selection'
   | 'camera'
@@ -49,8 +53,8 @@ export interface GraphHistoryChange {
   /**
    * Names of the first groups, nodes, edges or values, at most 10. For a path,
    * its two ends. For `changes`, the version: `before`, `both` or `after`. For
-   * an analysis, the question. For a pattern, its nodes or the shape. For the
-   * camera, nothing.
+   * an analysis, the question. For a pattern, its nodes or the shape. For a
+   * saved view, its name. For the camera, nothing.
    */
   readonly names: readonly string[]
   /** How many groups, nodes, edges or values changed. */
@@ -65,7 +69,7 @@ type Selection = Pick<
 >
 
 /** Values of the parts by their name, without the camera. */
-export type HistoryValues = Readonly<Record<string, unknown>>
+export type HistoryValues = ViewValues
 
 /** Which part of a history the value of a control belongs to. */
 export function partOf(name: string): GraphHistoryPart {
@@ -75,9 +79,6 @@ export function partOf(name: string): GraphHistoryPart {
   if (kind === 'legend' || kind === 'time') return 'filter'
   return kind as GraphHistoryPart
 }
-
-export const isSameValue = (a: unknown, b: unknown) =>
-  a === b || JSON.stringify(a) === JSON.stringify(b)
 
 /** Whether a person only goes through what one search has found. */
 export const isSameSearch = (name: string, a: unknown, b: unknown) =>
@@ -292,6 +293,10 @@ export function describeChange<N, E>(
     const { question } = now ?? (before as NonNullable<AnalysisPart>)
     return list(now ? 'on' : 'off', [question], String)
   }
+  if (kind === 'view') {
+    const opened = after as OpenedView | null
+    return list(opened ? 'on' : 'off', opened ? [opened.name] : [], String)
+  }
   if (kind === 'hidden') {
     const toList = ({ nodeIds, edgeIds }: GraphHiddenItems) => [
       ...nodeIds.map((id) => `n${id}`),
@@ -359,6 +364,8 @@ export function stepName({
       return first ? `Version: ${first}` : 'Changed how unchanged items look'
     case 'analysis':
       return action === 'off' ? 'Closed the analysis' : first
+    case 'view':
+      return first ? `Opened the view ${first}` : 'Left the view'
     case 'hidden':
       return `${action === 'off' ? 'Showed' : 'Hid'} ${what('items')}`
     case 'selection':

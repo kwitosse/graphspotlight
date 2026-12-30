@@ -76,6 +76,10 @@
   Do not write your own path search. For back and forward through opened groups, filters
   and moves of the view, put `GraphHistory` inside. Angular has
   `graphspotlight-path-finder` and `graphspotlight-history`.
+- To let people save how the graph looks under a name and open it again, put
+  `GraphSavedViews defaultViews={stored} onViewsChange={store}` inside `Graph`. The views
+  are plain JSON. `defaultViewId` opens one from a link. Do not store the camera or the
+  filter yourself. Angular has `graphspotlight-saved-views`.
 - To load the neighbors of a node when someone opens it, put
   `GraphExpand load={async ({ node, signal }) => ({ nodes, edges })}` inside `Graph`. It
   has the buttons, the double click, paging with `next`, closing and errors. Do not merge

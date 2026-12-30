@@ -1306,7 +1306,7 @@ interface GraphHistoryOptions extends GraphItemControlOptions {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1567,6 +1567,13 @@ interface GraphMoveTexts {
     readonly move?: string;
     readonly moveHint?: string;
     readonly moved?: (offset: Point) => string;
+}
+
+// GraphNamedView
+interface GraphNamedView {
+    readonly id: string;
+    readonly name: string;
+    readonly view: Readonly<Record<string, unknown>>;
 }
 
 // GraphNeighborRequest
@@ -2022,6 +2029,47 @@ interface GraphRowPath {
 interface GraphRowTarget {
     readonly nodeId: GraphId;
     readonly rowId: string;
+}
+
+// GraphSavedViewsHandle
+interface GraphSavedViewsHandle {
+    (): void;
+    update(options: GraphSavedViewsOptions): void;
+    save(name?: string): GraphNamedView | null;
+    open(id: string): boolean;
+    getViews(): readonly GraphNamedView[];
+    setViews(views: readonly GraphNamedView[]): void;
+}
+
+// GraphSavedViewsOptions
+interface GraphSavedViewsOptions extends GraphItemControlOptions {
+    readonly defaultViews?: readonly GraphNamedView[];
+    readonly defaultViewId?: string;
+    readonly defaultOpen?: boolean;
+    readonly readOnly?: boolean;
+    readonly positions?: boolean;
+    readonly labels?: GraphSavedViewsTexts;
+    readonly onViewsChange?: (views: readonly GraphNamedView[]) => void;
+    readonly onError?: (error: unknown) => void;
+}
+
+// GraphSavedViewsTexts
+interface GraphSavedViewsTexts {
+    readonly title?: string;
+    readonly save?: string;
+    readonly name?: string;
+    readonly newName?: (number: number) => string;
+    readonly confirm?: string;
+    readonly cancel?: string;
+    readonly update?: string;
+    readonly rename?: string;
+    readonly remove?: string;
+    readonly opened?: (name: string) => string;
+    readonly saved?: (name: string) => string;
+    readonly removed?: (name: string) => string;
+    readonly undo?: string;
+    readonly back?: string;
+    readonly empty?: string;
 }
 
 // GraphSearchControlOptions
@@ -3200,6 +3248,9 @@ function attachGraphPatternFinder<NodeData, EdgeData>(element: HTMLElement, engi
 
 // attachGraphPopover
 function attachGraphPopover<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphPopoverOptions<NodeData, EdgeData>): GraphPopoverHandle<NodeData, EdgeData>;
+
+// attachGraphSavedViews
+function attachGraphSavedViews<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphSavedViewsOptions): GraphSavedViewsHandle;
 
 // attachGraphSearch
 function attachGraphSearch<NodeData, EdgeData>(element: HTMLElement, engine: GraphEngine<NodeData, EdgeData>, initialOptions?: GraphSearchControlOptions<NodeData, EdgeData>): GraphSearchHandle<NodeData, EdgeData>;

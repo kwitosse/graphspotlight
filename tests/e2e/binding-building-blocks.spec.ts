@@ -718,3 +718,27 @@ for (const framework of ['vue', 'svelte', 'angular'])
     await expect(panel).toContainText('Web · Ana')
     expect(errors).toEqual([])
   })
+
+for (const framework of ['vue', 'svelte', 'angular'])
+  test(`${framework} saved views`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`/${framework}/building-blocks/`)
+    const graph = page.locator('[aria-label="Services with views"]')
+    const panel = graph.getByRole('group', { name: 'Team views', exact: true })
+    await expect(graph.locator('canvas').first()).toBeVisible()
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Save the morning' }).click()
+      await expect(page.getByLabel('Saved views')).toHaveText('Morning', {
+        timeout: 500
+      })
+    }).toPass()
+    await panel.getByRole('button', { name: '+ Save view' }).click()
+    await panel.getByLabel('Name').fill('Evening')
+    await panel.getByLabel('Name').press('Enter')
+    await expect(page.getByLabel('Saved views')).toHaveText('Morning, Evening')
+    await expect(panel.locator('[aria-current]')).toHaveText('Evening')
+    await page.getByRole('button', { name: 'Open the first view' }).click()
+    await expect(panel.locator('[aria-current]')).toHaveText('Morning')
+    expect(errors).toEqual([])
+  })

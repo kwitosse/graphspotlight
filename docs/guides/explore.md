@@ -20,6 +20,7 @@ you need:
 | `GraphHiddenNote`    | See how many nodes they have hidden, undo it or show all      |
 | `GraphPathFinder`    | Pick two or more nodes and see how they are connected         |
 | `GraphHistory`       | Go back and forward through everything they did               |
+| `GraphSavedViews`    | Save how the graph looks under a name and open it again       |
 | `GraphDescription`   | Read the graph in a few sentences                             |
 | `GraphTable`         | Sort, compare and copy nodes and edges next to the graph      |
 | `GraphAnalysis`      | Ask which nodes connect the others, belong together or more   |
@@ -97,7 +98,7 @@ components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-neighborhood`, `graphspotlight-expand`, `graphspotlight-style-picker`,
 `graphspotlight-group-picker`, `graphspotlight-merged-edges`,
 `graphspotlight-hidden-note`, `graphspotlight-path-finder`,
-`graphspotlight-history`, `graphspotlight-changes`, `graphspotlight-notes`,
+`graphspotlight-history`, `graphspotlight-saved-views`, `graphspotlight-changes`, `graphspotlight-notes`,
 `graphspotlight-analysis`, `graphspotlight-pattern-finder`, `graphspotlight-table`,
 `graphspotlight-description` and `graphspotlight-loading`.
 
@@ -1245,6 +1246,79 @@ A graph can have one of these panels. For the places alone, use
 <a href="../../storybook/?path=/story/react-building-blocks--find-pattern" target="_self">Try
 it in Storybook</a>.
 
+## Saved views
+
+`GraphSavedViews` lets people save how the graph looks under a name, and come back to it
+with one press. Your app stores the views:
+
+```tsx
+import {
+  Graph,
+  GraphFilter,
+  GraphSavedViews,
+  type GraphNamedView
+} from '@graphspotlight/react'
+
+const shop = {
+  nodes: [
+    { id: 'web', label: 'Web', data: { team: 'Shop' } },
+    { id: 'orders', label: 'Orders', data: { team: 'Shop' } },
+    { id: 'bank', label: 'Bank', data: { team: 'Money' } }
+  ],
+  edges: [
+    { source: 'web', target: 'orders' },
+    { source: 'orders', target: 'bank' }
+  ]
+}
+const stored: GraphNamedView[] = JSON.parse(
+  localStorage.getItem('shop views') ?? '[]'
+)
+
+export function Shop() {
+  return (
+    <Graph graph={shop} style={{ height: 480 }}>
+      <GraphFilter
+        facets={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}
+      />
+      <GraphSavedViews
+        defaultViews={stored}
+        onViewsChange={(views) =>
+          localStorage.setItem('shop views', JSON.stringify(views))
+        }
+      />
+    </Graph>
+  )
+}
+```
+
+A view holds closed groups, hidden items, the selection, the places of the nodes, pins and
+the camera. It also holds what people chose in the other parts on this page, such as a
+filter, a path or an analysis. It does not hold your data:
+
+- New nodes stay where they are, and what is gone is left out.
+- A view from a large screen shows the same part of the graph on a small one.
+- A color or size that someone chose in `GraphStylePicker` is not part of a view.
+
+The chosen view has **Update**, **Rename** and **Delete**. After a view opens, **Go back**
+shows the graph as it was before. With `GraphHistory`, opening a view is one step.
+
+| Option          | What it does                                                            |
+| --------------- | ----------------------------------------------------------------------- |
+| `defaultViews`  | The views to start with                                                 |
+| `defaultViewId` | Opens this view once the graph is there, for example from a link        |
+| `onViewsChange` | Reports all views after each change, as plain JSON                      |
+| `readOnly`      | People can open views, but not change them                              |
+| `positions`     | With `false`, nodes stay where they are, and a new view is much smaller |
+| `defaultOpen`   | Shows the list from the start                                           |
+| `labels`        | Translates the texts                                                    |
+
+A ref has `save(name)`, `open(id)`, `getViews()` and `setViews(views)`, for example for
+views that come from your server later. With the places, a view of 1,000 nodes takes about
+25 KB. To store a view without this list and with your own filters, see
+[save and restore a view](../concepts/saved-views.md).
+<a href="../../storybook/?path=/story/react-building-blocks--saved-views" target="_self">Try
+the saved views in Storybook</a>.
+
 ## Notes
 
 `GraphNotes` shows notes in the graph and lists all of them. People write notes at a node,
@@ -1752,7 +1826,7 @@ React</a>.
 ## Place them yourself
 
 `GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphGroupPicker`, `GraphHiddenNote`, `GraphPathFinder`,
-`GraphHistory`, `GraphChanges`, `GraphNotes`, `GraphDescription`, `GraphAnalysis` and `GraphPatternFinder` take a corner as
+`GraphHistory`, `GraphSavedViews`, `GraphChanges`, `GraphNotes`, `GraphDescription`, `GraphAnalysis` and `GraphPatternFinder` take a corner as
 `position`. Parts in the same corner move below each other, in the order in which you
 write them. An open list covers what is below it.
 
@@ -1790,6 +1864,7 @@ import {
   attachGraphPathFinder,
   attachGraphPatternFinder,
   attachGraphPopover,
+  attachGraphSavedViews,
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable
@@ -1810,6 +1885,7 @@ const analysisElement = document.querySelector<HTMLElement>('#analysis')!
 const notesElement = document.querySelector<HTMLElement>('#notes')!
 const patternElement = document.querySelector<HTMLElement>('#pattern')!
 const historyElement = document.querySelector<HTMLElement>('#history')!
+const viewsElement = document.querySelector<HTMLElement>('#views')!
 
 const removeSearch = attachGraphSearch(searchElement, engine)
 attachGraphFilter(filterElement, engine, {
@@ -1826,6 +1902,7 @@ attachGraphGroupPicker(groupElement, engine, {
 attachGraphMergedEdges(engine)
 attachGraphPathFinder(pathElement, engine)
 attachGraphHistory(historyElement, engine)
+attachGraphSavedViews(viewsElement, engine)
 attachGraphTable(tableElement, engine)
 // Everything that changes from now on.
 attachGraphChanges(changesElement, engine, { before: engine.snapshot() })

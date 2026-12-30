@@ -5,6 +5,10 @@ description: Store camera, positions, groups, selection and filters of a graph a
 
 # Save And Revisit An Exploration
 
+For a ready-made list in which people save, name and open views, put
+[`GraphSavedViews`](../guides/explore.md#saved-views) inside `Graph`. This page is about
+the functions below it, for an app with its own controls and filters.
+
 Saved views retain camera, runtime positions, pinned nodes, hidden items,
 grouping/collapse,
 selection/focus, filter configuration and an application layout choice. They do not contain source

@@ -182,6 +182,13 @@ export type {
   GraphChangesTexts,
   GraphChangesVersion
 } from './graph-changes.js'
+export { attachGraphSavedViews } from './graph-saved-views.js'
+export type {
+  GraphNamedView,
+  GraphSavedViewsHandle,
+  GraphSavedViewsOptions,
+  GraphSavedViewsTexts
+} from './graph-saved-views.js'
 export { attachGraphNotes } from './graph-notes.js'
 export type {
   GraphNotesHandle,

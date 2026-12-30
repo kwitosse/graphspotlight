@@ -18,11 +18,9 @@ import {
   UNSEEN_STYLE
 } from './graph-items.js'
 import type { PathPart } from './graph-path-finder.js'
-import type { GraphHiddenItems } from './hidden-items.js'
 import {
   describeChange,
   isSameSearch,
-  isSameValue,
   partOf,
   stepName,
   type GraphHistoryChange,
@@ -30,6 +28,12 @@ import {
   type HistoryValues
 } from './history-steps.js'
 import { getViewParts } from './view-parts.js'
+import {
+  applyViewValues,
+  isGraphReady,
+  isLayoutRunning,
+  isSameValue
+} from './view-values.js'
 
 export type { GraphHistoryChange, GraphHistoryPart }
 
@@ -131,7 +135,6 @@ export function attachGraphHistory<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
   initialOptions: GraphHistoryOptions = {}
 ): GraphHistoryHandle {
-  const state = engine['state']
   const document = element.ownerDocument
   const restoreElement = keepAttributes(element, [
     'style',
@@ -192,13 +195,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
     const { center, zoom } = engine.getViewport()
     return { center, zoom }
   }
-  const isBusy = () => engine.getDiagnostics().runtime.activeLayouts > 0
-  /** Before the first layout, there is nothing to come back to. */
-  const isReady = () =>
-    state.concealment === null &&
-    engine.getViewState().status === 'current' &&
-    engine.snapshot().nodes.length > 0 &&
-    !isBusy()
+  const isBusy = () => isLayoutRunning(engine)
 
   const toStep = (change: GraphHistoryChange): GraphHistoryStep => ({
     name: options.labels?.step?.(change) ?? stepName(change),
@@ -237,7 +234,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
   function look(): void {
     if (!active) return
     if (current < 0) {
-      if (!isReady()) return
+      if (!isGraphReady(engine)) return
       known = readValues()
       return add(
         { part: 'start', action: 'change', names: [], count: 0 },
@@ -268,13 +265,18 @@ export function attachGraphHistory<NodeData, EdgeData>(
       }))
     }
     // A control that appears or goes away is no step of a person.
-    const name = Object.keys(now).find(
+    const news = Object.keys(now).filter(
       (name) =>
         name in known &&
         !isSameValue(known[name], now[name]) &&
         // An app that keeps the value itself can answer a step late.
         !isSameValue(now[name], steps[current]!.view[name])
     )
+    // Opening a saved view changes several parts, some of them a frame later.
+    const isOpening =
+      news.includes('view') ||
+      (growing === 'view' && isFresh && news.length > 0)
+    const name = isOpening ? 'view' : news[0]
     if (returning || !name) {
       known = now
       return
@@ -366,7 +368,7 @@ export function attachGraphHistory<NodeData, EdgeData>(
     } & HistoryValues
     returning = target ?? readCamera()
     try {
-      apply(values)
+      applyViewValues(engine, values, readValues(), options)
     } catch (error) {
       if (!options.onError) throw error
       options.onError(error)
@@ -375,38 +377,6 @@ export function attachGraphHistory<NodeData, EdgeData>(
     rest()
     changed()
     return true
-  }
-
-  function apply(values: HistoryValues): void {
-    const now = readValues()
-    const isNew = (name: string) =>
-      name in values && !isSameValue(values[name], now[name])
-    for (const [name, part] of getViewParts(engine))
-      if (isNew(name)) part.write(values[name])
-    if (isNew('hidden'))
-      engine.setHiddenItems(values.hidden as GraphHiddenItems)
-    if (isNew('selection')) {
-      const { selectedNodeIds, selectedEdgeIds } =
-        values.selection as GraphItemSelection
-      const { nodes, edges } = engine.viewSnapshot()
-      // The data can have lost some of them.
-      const selection: GraphItemSelection = {
-        selectedNodeIds: present(selectedNodeIds, [
-          ...engine.snapshot().nodes,
-          ...nodes
-        ]),
-        selectedEdgeIds: present(selectedEdgeIds, [
-          ...engine.snapshot().edges,
-          ...edges
-        ])
-      }
-      if (options.onSelectionChange) options.onSelectionChange(selection)
-      else
-        engine.setInteractionState({
-          ...engine.getInteractionState(),
-          ...selection
-        })
-    }
   }
 
   const getState = (): GraphHistoryState => ({ steps, current })
@@ -652,14 +622,6 @@ export function attachGraphHistory<NodeData, EdgeData>(
       }
     }
   )
-}
-
-function present<Id extends string | number>(
-  ids: readonly Id[],
-  items: readonly { readonly key: string }[]
-): readonly Id[] {
-  const keys = new Set(items.map(({ key }) => key))
-  return ids.filter((id) => keys.has(String(id)))
 }
 
 function validate({ maxSteps = 50 }: GraphHistoryOptions): void {

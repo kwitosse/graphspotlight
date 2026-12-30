@@ -46,7 +46,9 @@ import type {
   GraphChangesOptions,
   GraphChangesVersion,
   GraphPathFinderChange,
+  GraphNamedView,
   GraphNotesOptions,
+  GraphSavedViewsOptions,
   GraphPathFinderOptions,
   GraphPatternFinderChange,
   GraphPatternFinderOptions,
@@ -858,6 +860,46 @@ export interface GraphTableProps extends Omit<
   readonly class?: string
   /** Fills its parent. Without a height there, it is about ten rows high. */
   readonly style?: string
+}
+
+/** @experimental */
+export interface GraphSavedViewsProps
+  extends
+    Omit<GraphPanelProps, 'position' | 'children'>,
+    Omit<
+      GraphSavedViewsOptions,
+      keyof GraphItemControlOptions | 'onViewsChange' | 'onError'
+    > {
+  /**
+   * Defaults to `top-left`. `static` leaves it where you put it, for example in a
+   * `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static'
+  /** Only needed outside `Graph`: the engine passed to `onready`. */
+  readonly engine?: GraphEngine | null
+  /** The views after each change. Store them here. */
+  readonly onviewsChange?: (views: readonly GraphNamedView[]) => void
+}
+
+/**
+ * What `bind:this` on a `GraphSavedViews` gives.
+ *
+ * @experimental
+ */
+export interface GraphSavedViewsExports {
+  /**
+   * Saves what the graph shows now. Without a name, it gets one such as `View 3`.
+   * Null before the first layout is ready.
+   */
+  save(name?: string): GraphNamedView | null
+  /**
+   * Shows the graph as it was in this view. Returns false when there is no such
+   * view.
+   */
+  open(id: string): boolean
+  getViews(): readonly GraphNamedView[]
+  /** Replaces all views, for example with those from your server. */
+  setViews(views: readonly GraphNamedView[]): void
 }
 
 /** @experimental */

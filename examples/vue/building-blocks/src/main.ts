@@ -55,6 +55,7 @@ import {
   GraphEdgeLine,
   GraphMergedEdges,
   GraphNotes,
+  GraphSavedViews,
   GraphGrid,
   GraphMinimap,
   GraphPanel,
@@ -78,7 +79,9 @@ import {
   type GraphAnalysisChange,
   createGraphAnnotations,
   type GraphAnalysisExpose,
+  type GraphNamedView,
   type GraphNotesExpose,
+  type GraphSavedViewsExpose,
   type GraphEventTimelineExpose,
   type GraphExpose,
   type GraphFilterExpose,
@@ -984,6 +987,43 @@ const NotesGraph = defineComponent(() => {
   ]
 })
 
+const viewTexts = { title: 'Team views' }
+const ViewsGraph = defineComponent(() => {
+  const control = shallowRef<GraphSavedViewsExpose | null>(null)
+  const saved = shallowRef('None')
+  const openFirst = () => {
+    const [first] = control.value?.getViews() ?? []
+    if (first) control.value?.open(first.id)
+  }
+  return () => [
+    h('h2', 'Save views'),
+    h(
+      Graph,
+      {
+        graph: services,
+        ariaLabel: 'Services with views',
+        class: 'graph',
+        style: 'height: 26rem'
+      },
+      () =>
+        h(GraphSavedViews, {
+          ref: control,
+          defaultOpen: true,
+          labels: viewTexts,
+          onViewsChange: (views: readonly GraphNamedView[]) =>
+            (saved.value = views.map(({ name }) => name).join(', '))
+        })
+    ),
+    h(
+      'button',
+      { type: 'button', onClick: () => control.value?.save('Morning') },
+      'Save the morning'
+    ),
+    h('button', { type: 'button', onClick: openFirst }, 'Open the first view'),
+    h('output', { 'aria-label': 'Saved views' }, saved.value)
+  ]
+})
+
 const ChangesGraph = defineComponent(() => {
   const control = shallowRef<GraphChangesExpose | null>(null)
   const found = shallowRef('None')
@@ -1511,6 +1551,7 @@ createApp(() => [
   h(PathGraph),
   h(ChangesGraph),
   h(NotesGraph),
+  h(ViewsGraph),
   h(QuestionGraph),
   h(PatternGraph),
   h(PinnedGraph),

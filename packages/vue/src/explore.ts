@@ -29,6 +29,7 @@ import {
   attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
+  attachGraphSavedViews,
   attachGraphPathFinder,
   attachGraphPatternFinder,
   attachGraphPopover,
@@ -87,8 +88,12 @@ import {
   type GraphNeighborhoodOptions,
   type GraphPathFinderChange,
   type GraphPathFinderHandle,
+  type GraphNamedView,
   type GraphNotesHandle,
   type GraphNotesOptions,
+  type GraphSavedViewsHandle,
+  type GraphSavedViewsOptions,
+  type GraphSavedViewsTexts,
   type GraphPathFinderOptions,
   type GraphPathFinderTexts,
   type GraphPatternFinderChange,
@@ -1198,6 +1203,87 @@ export const GraphNotes = /* @__PURE__ */ defineComponent({
       goTo: (id) => current()?.goTo(id),
       add: (anchor) => current()?.add(anchor)
     } satisfies GraphNotesExpose)
+    return () => placed(host, props.position, props.view)
+  }
+})
+
+/**
+ * Imperative handle exposed through a template ref.
+ *
+ * @experimental
+ */
+export interface GraphSavedViewsExpose {
+  /**
+   * Saves what the graph shows now. Without a name, it gets one such as `View 3`.
+   * Null before the first layout is ready.
+   */
+  save(name?: string): GraphNamedView | null
+  /**
+   * Shows the graph as it was in this view. Returns false when there is no such
+   * view.
+   */
+  open(id: string): boolean
+  getViews(): readonly GraphNamedView[]
+  /** Replaces all views, for example with those from your server. */
+  setViews(views: readonly GraphNamedView[]): void
+}
+
+/**
+ * A list of views that people save under a name and open again: closed groups,
+ * filters, hidden items, the selection, the places of the nodes and the camera.
+ * Your app stores them on `viewsChange`. Put it in the slot of `Graph`. Works
+ * with every renderer.
+ *
+ * @experimental
+ */
+export const GraphSavedViews = /* @__PURE__ */ defineComponent({
+  name: 'GraphSavedViews',
+  props: {
+    ...viewProp,
+    /** `static` leaves it where you put it, for example in a `GraphPanel`. */
+    position: { type: String as PropType<Placement>, default: 'top-left' },
+    /** The views to start with, for example those that you stored. Read once. */
+    defaultViews: { type: Array as PropType<readonly GraphNamedView[]> },
+    /** Opens this view once the graph is there. Read once. */
+    defaultViewId: { type: String },
+    /** Shows the list from the start. */
+    defaultOpen: { type: Boolean, default: false },
+    /** People can open views, but not change them. */
+    readOnly: { type: Boolean, default: false },
+    /** Opening a view puts nodes back where they were. */
+    positions: { type: Boolean, default: true },
+    /** Translate the texts. */
+    labels: { type: Object as PropType<GraphSavedViewsTexts> }
+  },
+  emits: {
+    /** The views after each change. Store them here. */
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    viewsChange: (_views: readonly GraphNamedView[]) => true
+  },
+  setup(props, { emit, expose }) {
+    const { host, current } = useControl<
+      GraphSavedViewsOptions,
+      GraphSavedViewsHandle
+    >(
+      props,
+      () => ({
+        defaultViews: props.defaultViews,
+        defaultViewId: props.defaultViewId,
+        defaultOpen: props.defaultOpen,
+        readOnly: props.readOnly,
+        positions: props.positions,
+        labels: props.labels,
+        onViewsChange: (views) => emit('viewsChange', views)
+      }),
+      (engine, options, element) =>
+        attachGraphSavedViews(element, engine, options)
+    )
+    expose({
+      save: (name) => current()?.save(name) ?? null,
+      open: (id) => current()?.open(id) ?? false,
+      getViews: () => current()?.getViews() ?? [],
+      setViews: (views) => current()?.setViews(views)
+    } satisfies GraphSavedViewsExpose)
     return () => placed(host, props.position, props.view)
   }
 })

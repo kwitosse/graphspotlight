@@ -39,6 +39,7 @@ import {
   GraphMinimapComponent,
   GraphNeighborhoodComponent,
   GraphNotesComponent,
+  GraphSavedViewsComponent,
   GraphPanelComponent,
   GraphChangesComponent,
   GraphPathFinderComponent,
@@ -68,6 +69,7 @@ import {
   type GraphLegendScale,
   type GraphLegendSection,
   type GraphPanelPosition,
+  type GraphNamedView,
   type GraphNeighborRequest,
   type GraphNeighbors,
   type GraphChangeSet,
@@ -365,6 +367,7 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     CenterButton,
     GraphAnalysisComponent,
     GraphNotesComponent,
+    GraphSavedViewsComponent,
     GraphComponent,
     GraphContextMenuComponent,
     GraphControlsComponent,
@@ -830,6 +833,25 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
     </button>
     <output aria-label="Notes">{{ noted() }}</output>
 
+    <h2>Save views</h2>
+    <div class="graph">
+      <graphspotlight-graph [graph]="services" ariaLabel="Services with views">
+        <graphspotlight-saved-views
+          #views
+          [defaultOpen]="true"
+          [labels]="{ title: 'Team views' }"
+          (viewsChange)="saved.set(namesOf($event))"
+        />
+      </graphspotlight-graph>
+    </div>
+    <button type="button" (click)="views.save('Morning')">
+      Save the morning
+    </button>
+    <button type="button" (click)="openFirst(views)">
+      Open the first view
+    </button>
+    <output aria-label="Saved views">{{ saved() }}</output>
+
     <h2>Ask about the graph</h2>
     <div class="graph">
       <graphspotlight-graph [graph]="team" ariaLabel="Teams with questions">
@@ -1025,6 +1047,13 @@ class Example {
   readonly noteTypes = [{ id: 'risk', name: 'Risk', color: '#b91c1c' }]
   readonly writtenIn = (time: number) => String(new Date(time).getUTCFullYear())
   readonly noted = signal(2)
+  readonly saved = signal('None')
+  readonly namesOf = (views: readonly GraphNamedView[]) =>
+    views.map(({ name }) => name).join(', ')
+  readonly openFirst = (views: GraphSavedViewsComponent) => {
+    const [first] = views.getViews()
+    if (first) views.open(first.id)
+  }
   readonly goToFirst = (notes: GraphNotesComponent) => notes.goTo('slow')
   readonly writeAboutShop = (notes: GraphNotesComponent) =>
     notes.add({ type: 'node', id: 'web' })

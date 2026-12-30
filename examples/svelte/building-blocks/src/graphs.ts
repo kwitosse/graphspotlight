@@ -40,6 +40,7 @@ import {
   GraphMinimap,
   GraphNeighborhood,
   GraphNotes,
+  GraphSavedViews,
   GraphPanel,
   GraphChanges,
   GraphPathFinder,
@@ -100,6 +101,8 @@ import {
   createGraphAnnotations,
   type GraphAnalysisExports,
   type GraphNotesExports,
+  type GraphSavedViewsExports,
+  type GraphSavedViewsProps,
   type GraphNotesProps,
   type GraphAnalysisProps,
   type GraphPatternFinderExports,
@@ -139,6 +142,7 @@ export const parts = {
   GraphMinimap,
   GraphNeighborhood,
   GraphNotes,
+  GraphSavedViews,
   GraphPanel,
   GraphEdgeContent,
   GraphEdgeLine,
@@ -1190,6 +1194,21 @@ export const teamNotes: GraphNotesProps = {
   openGroups: true,
   formatTime: (time) => String(new Date(time).getUTCFullYear()),
   labels: { title: 'Team notes' }
+}
+export const viewedGraph: GraphProps = {
+  graph: services,
+  ariaLabel: 'Services with views'
+}
+export const teamViews = (report: Report): GraphSavedViewsProps => ({
+  defaultOpen: true,
+  labels: { title: 'Team views' },
+  onviewsChange: (views) => report(views.map(({ name }) => name).join(', '))
+})
+export const saveMorning = (views: GraphSavedViewsExports) =>
+  views.save('Morning')
+export const openFirst = (views: GraphSavedViewsExports) => {
+  const [first] = views.getViews()
+  if (first) views.open(first.id)
 }
 const createdOnce = createGraphAnnotations()
 /** Notes to read, next to another graph. */

@@ -82,6 +82,10 @@ import changesSource from './recipes/graph-changes?raw'
 import { mountBicycle } from './recipes/engine-notes'
 import engineNotesSource from './recipes/engine-notes?raw'
 import { ConcertPlan, ConcertPlanInGerman } from './recipes/graph-notes'
+import { BakeryViews, BakeryViewsInGerman } from './recipes/saved-views'
+import savedViewsSource from './recipes/saved-views?raw'
+import { mountHarbor } from './recipes/engine-saved-views'
+import engineSavedViewsSource from './recipes/engine-saved-views?raw'
 import notesSource from './recipes/graph-notes?raw'
 import { mountOrchestra } from './recipes/engine-table'
 import engineTableSource from './recipes/engine-table?raw'
@@ -823,6 +827,67 @@ export const NotesWithoutReact = {
         </button>{' '}
         <output aria-label="State">{state}</output>
         <Source source={engineNotesSource} />
+      </Chrome>
+    )
+  }
+}
+
+export const SavedViews = {
+  name: 'Save views and open them again',
+  render: () => (
+    <Chrome>
+      <h1>Save views and open them again</h1>
+      <p>
+        Close a room, switch a kind off, drag nodes and zoom in. Then choose
+        Save view and give it a name. A press on the name brings all of this
+        back, and Go back leads to where you were. This page keeps the views in
+        your browser. The bakery is invented.
+      </p>
+      <BakeryViews />
+      <h2>In German, next to the graph</h2>
+      <p>These views leave nodes where they are.</p>
+      <BakeryViewsInGerman />
+      <Source source={savedViewsSource} />
+    </Chrome>
+  )
+}
+
+export const SavedViewsWithoutReact = {
+  name: 'Saved views without React',
+  render: function SavedViewsWithoutReact() {
+    const surface = useRef<HTMLDivElement>(null)
+    const panel = useRef<HTMLDivElement>(null)
+    const harbor = useRef<ReturnType<typeof mountHarbor>>()
+    const [state, setState] = useState('0 views')
+    useEffect(() => {
+      const mounted = mountHarbor(surface.current!, panel.current!, setState)
+      harbor.current = mounted
+      return mounted.destroy
+    }, [])
+    return (
+      <Chrome>
+        <h1>Saved views without React</h1>
+        <p>
+          Save a few views, then publish them. Visitors can open them, but not
+          change them.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+          <div
+            ref={surface}
+            role="group"
+            aria-label="Harbor"
+            tabIndex={0}
+            style={{ position: 'relative', flex: '1 1 320px', height: 420 }}
+          />
+          <div style={{ flex: '0 1 256px' }}>
+            <div ref={panel} />
+          </div>
+        </div>
+        <button type="button" onClick={() => harbor.current?.publish()}>
+          Publish
+        </button>{' '}
+        <output aria-label="State">{state}</output>
+        <Source source={engineSavedViewsSource} />
       </Chrome>
     )
   }
