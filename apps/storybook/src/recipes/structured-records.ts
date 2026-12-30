@@ -2,6 +2,7 @@ import {
   createGraphStore,
   validateRawGraph,
   type GraphId,
+  type GraphLabel,
   type RawEdge,
   type RawGraph,
   type RawNode
@@ -19,7 +20,7 @@ interface Port {
 
 interface NodeRecord {
   readonly id?: GraphId
-  readonly label?: string
+  readonly label?: GraphLabel
   readonly ports?: readonly Port[]
 }
 
@@ -144,8 +145,9 @@ function checkRecord(record: unknown, path: string): void {
     fail('INVALID_VALUE', path, 'Expected a record.')
 }
 
-function checkLabel(label: string | undefined, path: string) {
-  if (label !== undefined && (typeof label !== 'string' || label.length > 160))
+function checkLabel(label: GraphLabel | undefined, path: string) {
+  if (label == null || typeof label === 'number') return
+  if (typeof label !== 'string' || label.length > 160)
     fail('INVALID_VALUE', path + '.label', 'Use at most 160 characters.')
 }
 

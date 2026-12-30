@@ -54,9 +54,7 @@ export function edgeEndsOf(
 }
 
 /** The text that an item shows, or undefined without a label. */
-export function labelText(
-  label: GraphLabel | undefined
-): string | undefined {
+export function labelText(label: GraphLabel | undefined): string | undefined {
   return label == null ? undefined : String(label)
 }
 

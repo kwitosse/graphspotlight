@@ -91,7 +91,33 @@ async function hiddenTab(
   return { inView, zoom, camera: center }
 }
 
+/** Pixels with color in the middle of each node of the picture of the view. */
+async function inkOfNodes(): Promise<number[]> {
+  const image = new Image()
+  image.src = api.png('viewport')
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('2d')!
+  const { center, zoom, width, height } = ref.current!.getViewport()!
+  canvas.width = width
+  canvas.height = height
+  context.drawImage(image, 0, 0, width, height)
+  return ref
+    .current!.getEngine()!
+    .snapshot()
+    .nodes.map(({ position: p }) => {
+      const { data } = context.getImageData(
+        (p!.x - center.x) * zoom + width / 2 - 60,
+        (p!.y - center.y) * zoom + height / 2 - 12,
+        120,
+        24
+      )
+      return data.filter((value, at) => at % 4 === 1 && value < 140).length
+    })
+}
+
 const api = {
+  inkOfNodes,
   cards,
   hiddenTab,
   png: (scope: 'viewport' | 'graph') =>

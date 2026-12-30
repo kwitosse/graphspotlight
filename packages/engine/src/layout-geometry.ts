@@ -98,9 +98,7 @@ export function validateGeometryForSnapshot<NodeData, EdgeData>(
     )
   }
   if (!sameViewIdentity(frozen.provenance.view, view)) {
-    throw new Error(
-      'Layout geometry is of another graph view.'
-    )
+    throw new Error('Layout geometry is of another graph view.')
   }
 
   const nodes = new Map(snapshot.nodes.map((node) => [node.key, node]))

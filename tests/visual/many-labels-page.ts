@@ -23,7 +23,12 @@ const ROWS = 60
 const host = document.querySelector<HTMLElement>('#graph')!
 let engine: GraphEngine
 
-function draw(pixelRatio: number, center = { x: 0, y: 0 }): void {
+/** `hasLongNames` adds a name and a slanted label too large for a texture. */
+function draw(
+  pixelRatio: number,
+  center = { x: 0, y: 0 },
+  hasLongNames = false
+): void {
   const at = (index: number) => ({
     x: ((index % COLUMNS) - COLUMNS / 2 + 0.5) * 48,
     y: (Math.floor(index / COLUMNS) - ROWS / 2 + 0.5) * 36
@@ -55,8 +60,36 @@ function draw(pixelRatio: number, center = { x: 0, y: 0 }): void {
     label: words[index % words.length],
     attributes: { [STYLE]: { label: { rotation: 'along-edge' as const } } }
   }))
+  const long = {
+    nodes: [
+      { id: 'long', position: { x: 0, y: -200 }, label: 'Long '.repeat(500) },
+      { id: 'top', position: { x: -300, y: -500 } },
+      { id: 'bottom', position: { x: 300, y: 500 } }
+    ].map((node) => ({
+      ...node,
+      attributes: { [STYLE]: { radius: 2, label: { maxWidth: 9000 } } }
+    })),
+    edges: [
+      {
+        id: 'slanted',
+        source: 'top',
+        target: 'bottom',
+        label: 'Slanted '.repeat(18),
+        attributes: {
+          [STYLE]: {
+            label: { rotation: 'along-edge' as const, maxWidth: 9000 }
+          }
+        }
+      }
+    ]
+  }
   engine = createGraphEngine({
-    graph: { nodes, edges },
+    graph: hasLongNames
+      ? {
+          nodes: [...nodes, ...long.nodes],
+          edges: [...edges, ...long.edges]
+        }
+      : { nodes, edges },
     renderer: new WebGLGraphRenderer({
       pixelRatio: () => pixelRatio,
       labels: { mode: 'all' }

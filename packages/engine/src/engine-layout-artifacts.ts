@@ -175,9 +175,7 @@ export function setLayoutGeometry<NodeData, EdgeData>(
           supplied.size.width !== measurement.width ||
           supplied.size.height !== measurement.height)
       )
-        throw new Error(
-          'Installed geometry must keep the measured node sizes.'
-        )
+        throw new Error('Installed geometry must keep the measured node sizes.')
     }
   }
   runtime.layoutGeometry = nextGeometry

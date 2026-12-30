@@ -945,7 +945,9 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         case 'update-node-label': {
           const node = requiredNode(operation.id)
           validateLabel(operation.label, 'node', node.id)
-          draftNodes.replace(setField(copyNode(node), 'label', labelText(operation.label)))
+          draftNodes.replace(
+            setField(copyNode(node), 'label', labelText(operation.label))
+          )
           affectNode(node)
           reasons.add('node:update')
           break
@@ -953,7 +955,9 @@ export class GraphStore<NodeData = unknown, EdgeData = unknown>
         case 'update-edge-label': {
           const edge = requiredEdge(operation.id)
           validateLabel(operation.label, 'edge', edge.id)
-          draftEdges.replace(setField(copyEdge(edge), 'label', labelText(operation.label)))
+          draftEdges.replace(
+            setField(copyEdge(edge), 'label', labelText(operation.label))
+          )
           affectEdge(edge)
           reasons.add('edge:update')
           break

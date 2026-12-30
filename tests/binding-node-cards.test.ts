@@ -25,6 +25,8 @@ import {
   GraphRowDirective
 } from '@graphspotlight/angular'
 import type { GraphEngine } from '@graphspotlight/engine'
+import type { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import { loadLargeGraphTools } from '@graphspotlight/renderer/internal'
 import {
   Graph,
   GraphRow,
@@ -250,6 +252,15 @@ describe.each([
     engine().updateNodePosition('orders', { x: 5, y: 6 })
     await settle()
     expect(card('Orders').style.transform).toContain('translate(5px,6px)')
+  })
+
+  it('stands in a file as a box of its size with its name', async () => {
+    const { engine } = await mountGraph()
+    await loadLargeGraphTools()
+    const renderer = engine()['state'].renderer as CanvasGraphRenderer
+    const { svg } = renderer.exportSvg({ scope: 'graph' })
+    for (const name of ['Gateway', 'Orders', 'Database'])
+      expect(svg).toContain(`>${name}<`)
   })
 
   it('leaves room for new nodes and keeps the known sizes', async () => {

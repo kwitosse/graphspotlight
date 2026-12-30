@@ -352,7 +352,7 @@ export function mountUtcTimeLanes(host: HTMLElement) {
   engine.mount(chart)
 
   const names = new Map<GraphId, string>(
-    graph.nodes.map((node) => [node.id, node.label ?? String(node.id)])
+    graph.nodes.map((node) => [node.id, String(node.label ?? node.id)])
   )
   const edgeButtons = new Map<GraphId, HTMLButtonElement>()
   const selected = () => engine.getInteractionState().selectedEdgeIds[0]

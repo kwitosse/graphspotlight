@@ -264,8 +264,7 @@ export class EngineState<NodeData, EdgeData> {
   blendedView: object | null = null
   /** The fit of the last layout, while the host has no room for it. */
   fitWhenSized:
-    | (GraphEngineFitOptions & { readonly when?: () => boolean })
-    | null = null
+    (GraphEngineFitOptions & { readonly when?: () => boolean }) | null = null
   /** Tells a framework binding that a layout moved the camera. */
   onLayoutFit: ((viewport: ViewportState) => void) | null = null
   readonly fitViewportTargets = new WeakSet<object>()

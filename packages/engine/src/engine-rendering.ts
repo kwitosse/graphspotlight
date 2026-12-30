@@ -694,17 +694,13 @@ export function renderNow<NodeData, EdgeData>(
     ) {
       const demand = capability.needsFrame()
       if (typeof demand !== 'boolean')
-        throw new TypeError(
-          'needsFrame must return true or false.'
-        )
+        throw new TypeError('needsFrame must return true or false.')
       if (demand) {
         if (
           runtime.renderScheduler === defaultRenderScheduler &&
           typeof globalThis.requestAnimationFrame !== 'function'
         )
-          throw new Error(
-            'Renderer frames need a browser or a scheduler.'
-          )
+          throw new Error('Renderer frames need a browser or a scheduler.')
         scheduleRenderIfMounted(runtime, 'renderer-frame')
       }
     }

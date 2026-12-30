@@ -691,7 +691,8 @@ type GraphSlots = SlotsType<{
    * graph measures the content, keeps the cards apart in the layout and ends the
    * edges at their border. Drag, click and hover work on the whole card except
    * on its buttons, links and fields. Closed groups stay drawn nodes. An
-   * exported image shows the edges without the cards. Needs the Canvas renderer.
+   * exported image shows a box with the name of the node in place of a card.
+   * Needs the Canvas renderer.
    */
   node: GraphNodeContent<any>
 }>

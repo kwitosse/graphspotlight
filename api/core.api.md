@@ -107,11 +107,11 @@ type GraphBatchOperation<NodeData = unknown, EdgeData = unknown> = {
     readonly type: 'add-edge';
 } | {
     readonly id: GraphId;
-    readonly label: string | undefined;
+    readonly label: GraphLabel | undefined;
     readonly type: 'update-edge-label';
 } | {
     readonly id: GraphId;
-    readonly label: string | undefined;
+    readonly label: GraphLabel | undefined;
     readonly type: 'update-node-label';
 } | {
     readonly id: GraphId;
@@ -255,6 +255,9 @@ interface GraphIssue {
     itemId?: GraphId;
     field?: string;
 }
+
+// GraphLabel
+type GraphLabel = number | string | null;
 
 // GraphLoadedEvent
 interface GraphLoadedEvent extends GraphEventBase {
@@ -549,7 +552,7 @@ interface RawEdge<EdgeData = unknown> {
     source: GraphId;
     target: GraphId;
     data?: EdgeData;
-    label?: string;
+    label?: GraphLabel;
     directed?: boolean;
     attributes?: GraphAttributes;
 }
@@ -560,7 +563,7 @@ interface RawEdgeRecordMapper<EdgeRecord, EdgeData = EdgeRecord> {
     readonly source: RecordAccessor<EdgeRecord, GraphId>;
     readonly target: RecordAccessor<EdgeRecord, GraphId>;
     readonly data?: RecordAccessor<EdgeRecord, EdgeData | undefined>;
-    readonly label?: RecordAccessor<EdgeRecord, string | undefined>;
+    readonly label?: RecordAccessor<EdgeRecord, GraphLabel | undefined>;
     readonly directed?: RecordAccessor<EdgeRecord, boolean | undefined>;
     readonly attributes?: RecordAccessor<EdgeRecord, GraphAttributes | undefined>;
 }
@@ -589,7 +592,7 @@ interface RawGraphRecordsInput<NodeRecord, EdgeRecord = never, NodeData = NodeRe
 interface RawNode<NodeData = unknown> {
     id: GraphId;
     data?: NodeData;
-    label?: string;
+    label?: GraphLabel;
     position?: Point;
     attributes?: GraphAttributes;
 }
@@ -598,7 +601,7 @@ interface RawNode<NodeData = unknown> {
 interface RawNodeRecordMapper<NodeRecord, NodeData = NodeRecord> {
     readonly id: RecordAccessor<NodeRecord, GraphId>;
     readonly data?: RecordAccessor<NodeRecord, NodeData | undefined>;
-    readonly label?: RecordAccessor<NodeRecord, string | undefined>;
+    readonly label?: RecordAccessor<NodeRecord, GraphLabel | undefined>;
     readonly position?: RecordAccessor<NodeRecord, Point | undefined>;
     readonly attributes?: RecordAccessor<NodeRecord, GraphAttributes | undefined>;
 }

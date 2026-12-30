@@ -1156,7 +1156,8 @@ const renderNode: GraphNodeRender<Service> = ({ label, data, selected }) => (
   updates in place and nothing moves.
 - The layout knows the size of the cards, and the camera frames them. You need no
   `rendererFactory`, layer, size or `fitToViewOnLayout`.
-- A closed group stays a drawn node. An exported image has no cards.
+- A closed group stays a drawn node. An exported image, SVG
+  or PDF shows a box with the name of the node in place of each card.
 - To lead lines to single rows, such as the columns of a table, wrap each row in
   `<GraphRow id="customer_id">` and give the edge
   `attributes: { sourceRow: 'customer_id', targetRow: 'id' }`. A click on a row

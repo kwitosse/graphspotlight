@@ -148,6 +148,13 @@ export class LabelSprites {
   ): PositionedRenderLabel[] | null {
     clearTimeout(this.timer)
     const { gl } = this
+    // The browser gives a very large canvas fewer pixels than it asks for. That
+    // moves the pictures off their nodes and tears holes into thin letters.
+    if (
+      gl.drawingBufferWidth < gl.canvas.width ||
+      gl.drawingBufferHeight < gl.canvas.height
+    )
+      return null
     const look = `${ratio} ${backgroundColor}`
     if (this.look !== look) {
       this.look = look
@@ -192,8 +199,11 @@ export class LabelSprites {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     const { program, uniforms } = this.program
     gl.useProgram(program)
-    // The browser can give a very large canvas fewer pixels than it asks for.
-    gl.uniform2f(uniforms.uPixels, gl.canvas.width, gl.canvas.height)
+    gl.uniform2f(
+      uniforms.uPixels,
+      gl.drawingBufferWidth,
+      gl.drawingBufferHeight
+    )
     gl.uniform1iv(
       uniforms.uPages,
       Array.from({ length: PAGES }, (_, page) => page)

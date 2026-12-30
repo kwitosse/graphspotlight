@@ -475,8 +475,8 @@ describe('faults found by random sequences', () => {
     const store = createGraphStore({ nodes: [{ id: 'a' }] })
     const version = store.getVersion()
     for (const values of [
-      { label: 5 },
-      { label: null },
+      { label: true },
+      { label: { text: 'a' } },
       { attributes: null },
       { attributes: 'red' }
     ] as object[]) {
