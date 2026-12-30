@@ -8,6 +8,7 @@ import type {
   RenderNode,
   NodeBadge,
   ResolvedEdgeStyle,
+  ResolvedLabelStyle,
   ResolvedNodeStyle,
   RenderEdge,
   ViewportState,
@@ -1201,8 +1202,36 @@ export function createNodeLabel<NodeData>(
     position: node.position,
     ...(fit && typeof fit === 'object' && isFittedSize(node.size)
       ? { style: fittedLabelStyle(style, fit), scalesWithZoom: true }
-      : { style })
+      : {
+          style:
+            node.label.length > LONG_NAME ? wrapped(style, node.label) : style
+        })
   }
+}
+
+/** Names up to this length stay on one line. */
+const LONG_NAME = 48
+const wrappedStyles = new WeakMap<ResolvedLabelStyle, ResolvedLabelStyle>()
+
+/** Lets a very long name continue below, unless its style or text says how. */
+function wrapped(style: ResolvedLabelStyle, text: string): ResolvedLabelStyle {
+  if (
+    (style.maxWidth ?? style.maxLines) !== undefined ||
+    (style.placement ?? 'below') !== 'below' ||
+    text.includes('\n')
+  )
+    return style
+  let result = wrappedStyles.get(style)
+  if (!result)
+    wrappedStyles.set(
+      style,
+      (result = Object.freeze({
+        ...style,
+        maxWidth: style.fontSize * 18,
+        maxLines: 3
+      }))
+    )
+  return result
 }
 
 export function createEdgeLabel<EdgeData>(
