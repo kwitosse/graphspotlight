@@ -182,14 +182,21 @@ const TOPICS = [
   ['Memory after loading', 'memory', 'memory']
 ]
 
-/** Areas that were measured again later are listed in `environment.again`. */
-const measuredAgain = ({ again = {} }) =>
-  Object.entries(again)
+/** Areas of another run than the main one are listed in `environment.again`. */
+function otherRuns({ again = {} }) {
+  const runs = new Map()
+  for (const [area, { date, commit }] of Object.entries(again)) {
+    if (!AREAS[area]) continue
+    const run = `${date.split('T')[0]} at commit \`${commit.slice(0, 8)}\``
+    runs.set(run, [...(runs.get(run) ?? []), AREAS[area]])
+  }
+  return [...runs]
     .map(
-      ([area, { date, commit }]) =>
-        ` The tests of ${AREAS[area]} were measured again on ${date.split('T')[0]} at commit \`${commit.slice(0, 8)}\`.`
+      ([run, areas]) =>
+        ` The tests of ${new Intl.ListFormat('en').format(areas)} ran on ${run}.`
     )
     .join('')
+}
 
 export async function writePage({ environment, metrics, records }, source) {
   const cases = (area) => [
@@ -252,7 +259,7 @@ The authors of GraphSpotlight wrote the tests and ran them. Repeat them with
 your own data before you decide.
 
 Measured on ${date} with the source at commit \`${environment.commit.slice(0, 8)}\`, which
-can be newer than the version on npm.${measuredAgain(environment)}
+can be newer than the version on npm.${otherRuns(environment)}
 
 ## Who is ahead
 
@@ -283,7 +290,8 @@ difference in the tables below, and at the kind of graph you have.
   not show frame rates, and they are unfair to WebGL in the first image. There
   is [one older run on a Mac](#on-a-computer-with-a-graphics-card).
 - **One computer, one run.** It is a virtual machine in the cloud. Times can differ
-  by a quarter between runs. Values such as crossings are the same each time.
+  by a quarter between runs. Values such as crossings are the same each time, except
+  for Cytoscape.js and fCoSE, whose pictures differ a little each time.
 - **We work with these graphs.** We used them to find and fix slow parts of
   GraphSpotlight. The other libraries run with
   [the settings we chose](https://github.com/kwitosse/graphspotlight/blob/main/benchmarks/sota/tasks/layout-libraries.mjs),
@@ -291,8 +299,8 @@ difference in the tables below, and at the kind of graph you have.
 - **Different tasks.** ForceAtlas2, G6, \`neato\` and \`stress\` do not remove overlapping nodes
   from organic layouts in these settings. After each change, GraphSpotlight can hand
   out a snapshot that never changes, which graphology does not.
-- **WebGL at 10,000 nodes.** Without a graphics card, Sigma.js, cosmos.gl and our own
-  WebGL renderer can be too slow here to finish. With one they draw this many nodes easily.
+- **Large graphs in WebGL.** Without a graphics card, Sigma.js is too slow here to finish
+  with 10,000 nodes, and cosmos.gl with 100,000. With one they draw this many nodes easily.
 - **Not measured.** yFiles, Ogma, GoJS and other commercial libraries, because we
   have no license that allows it. libavoid, because of its license.
 
