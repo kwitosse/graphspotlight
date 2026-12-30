@@ -12,8 +12,11 @@ export interface CollapseControl<Id> {
   readonly x: number
   readonly y: number
   readonly align: 'start' | 'center'
-  /** Of a button at a node: it can move to the other side of the center. */
-  readonly node?: { readonly id: GraphId; readonly x: number } | undefined
+  /**
+   * Of a button at a node. With `x`, the center of the node, the button can go
+   * to its other side and gives way to names. Without it, the button stays.
+   */
+  readonly node?: { readonly id: GraphId; readonly x?: number }
   /** What the button shows. In a crowd, there is only room for the sign. */
   readonly shown?: string
 }

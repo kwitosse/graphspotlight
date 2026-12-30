@@ -121,7 +121,7 @@ function avoidNames<Id>(
   isActive: boolean
 ): CollapseControl<Id> | null {
   const { x, y, text, node } = control
-  if (!node) return { ...control, shown: text }
+  if (node?.x === undefined) return { ...control, shown: text }
   const sides = node.x === x ? [x] : [x, 2 * node.x - x]
   const sign = text.slice(0, 1)
   for (const shown of [text, sign])
@@ -130,16 +130,15 @@ function avoidNames<Id>(
       if (!taken.some((other) => overlap(other, box)))
         return { ...control, x: side, shown }
     }
-  // It says that something runs or went wrong.
-  const isNews = sign === '…' || sign === '!'
-  return isNews || isActive ? { ...control, shown: sign } : null
+  return isActive ? { ...control, shown: sign } : null
 }
 
 /** Which buttons show, and where, so that they leave the names readable. */
 export function placeControls<Id, N, E>(
   layer: GraphLayerContext<N, E>,
   all: readonly CollapseControl<Id>[],
-  isFocused: (key: string) => boolean
+  /** A button with the keyboard focus. The buttons of its node stay. */
+  focused: CollapseControl<Id> | undefined
 ): readonly CollapseControl<Id>[] {
   const { width, height } = layer.viewport
   const controls = all
@@ -156,7 +155,12 @@ export function placeControls<Id, N, E>(
   const taken = nameBoxes(layer)
   const { hoveredNodeId, focusedNodeId, selectedNodeIds } =
     layer.snapshot.interaction
-  const active = new Set([hoveredNodeId, focusedNodeId, ...selectedNodeIds])
+  const active = new Set([
+    hoveredNodeId,
+    focusedNodeId,
+    focused?.node?.id,
+    ...selectedNodeIds
+  ])
   const placed: CollapseControl<Id>[] = []
   for (const control of controls) {
     const next =
@@ -165,8 +169,7 @@ export function placeControls<Id, N, E>(
         : avoidNames(
             { ...control, ...makeRoom(control, fixed) },
             taken,
-            isFocused(control.key) ||
-              (control.node !== undefined && active.has(control.node.id))
+            active.has(control.node?.id ?? null)
           )
     if (!next) continue
     const { text, shown, title } = next

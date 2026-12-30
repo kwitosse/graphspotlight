@@ -473,7 +473,15 @@ export function attachGraphExpand<NodeData, EdgeData>(
       const corner = node && nodeCorner(layer, shown)
       if (!corner) continue
       const { id } = node
-      const base = { key: `${key}\0+`, ...corner, align: 'center' } as const
+      const left = countLeft(node)
+      const canClose = entry !== undefined && loaded.canClose(entry)
+      const base = {
+        key: `${key}\0+`,
+        ...corner,
+        // People use an open node, so its buttons stay, also over a name.
+        ...((canClose || now !== 'closed') && { node: { id } }),
+        align: 'center'
+      } as const
       const named = (label: string) => `${label}: ${nodeName(node)}`
       if (now === 'loading') {
         yield {
@@ -485,8 +493,6 @@ export function attachGraphExpand<NodeData, EdgeData>(
         }
         continue
       }
-      const left = countLeft(node)
-      const canClose = entry !== undefined && loaded.canClose(entry)
       const [plus, minus] =
         left !== 0 && canClose
           ? bothCorners(layer, shown, corner)
@@ -698,10 +704,9 @@ function bothCorners<N, E>(
   const { x } = layer.worldToScreen(node.position)
   // On top of a large circle, they stand side by side.
   const away = Math.max(corner.x - x, TARGET_PIXELS / 2 + 1)
-  // Neither side is free for the other button, so both stay.
   return [
-    { x: x + away, y: corner.y, node: undefined },
-    { x: x - away, y: corner.y, node: undefined }
+    { x: x + away, y: corner.y },
+    { x: x - away, y: corner.y }
   ] as const
 }
 

@@ -111,8 +111,8 @@ export function createCollapseControlLayer<Id, N, E>(
         for (const control of places?.placeControls(
           layer,
           controls,
-          // The button with the keyboard focus stays.
-          (key) => mounted.get(key)?.button === (activeElement ?? null)
+          [...mounted.values()].find(({ button }) => button === activeElement)
+            ?.control
         ) ?? controls.slice(0, 300)) {
           const { x, y, text, name, shown = text } = control
           const isStart = control.align === 'start'
