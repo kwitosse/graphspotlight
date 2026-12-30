@@ -6,10 +6,11 @@ const NODE_COLOR = '#2563eb'
 const EDGE_COLOR = '#94a3b8'
 
 const graphspotlight = (backend) => async (host, graph, camera, options) => {
-  const { createGraphEngine } = await import('@graphspotlight/engine')
-  const { createGraphRenderer } = await import('@graphspotlight/renderer-webgl')
-  const { GRAPHORA_STYLE_ATTRIBUTE: STYLE } =
-    await import('@graphspotlight/renderer')
+  const {
+    createGraphEngine,
+    createGraphRenderer,
+    GRAPHORA_STYLE_ATTRIBUTE: STYLE
+  } = await import('./used/graphspotlight.mjs')
   const node = { [STYLE]: { fill: NODE_COLOR, radius: 5, strokeWidth: 0 } }
   const edge = {
     [STYLE]: { stroke: EDGE_COLOR, strokeWidth: 0.6, arrow: { end: false } }
@@ -175,7 +176,7 @@ async function cytoscape(host, graph, camera, options) {
 }
 
 async function g6(host, graph, camera, options) {
-  const { Graph } = await import('@antv/g6')
+  const { Graph } = await import('./used/g6.mjs')
   const chart = new Graph({
     container: host,
     width: host.clientWidth,
@@ -231,7 +232,7 @@ async function reactFlow(host, graph, camera) {
   ] = await Promise.all([
     import('react'),
     import('react-dom/client'),
-    import('@xyflow/react'),
+    import('./used/react-flow.mjs'),
     import('@xyflow/react/dist/base.css')
   ])
   const h = React.createElement
@@ -313,10 +314,7 @@ async function reactFlow(host, graph, camera) {
 }
 
 async function visNetwork(host, graph, camera) {
-  const [{ Network }, { DataSet }] = await Promise.all([
-    import('vis-network'),
-    import('vis-data')
-  ])
+  const { DataSet, Network } = await import('./used/vis-network.mjs')
   const network = new Network(
     host,
     {
@@ -399,7 +397,7 @@ async function forceGraph(host, graph, camera) {
 
 /** Draws the given places, so its simulation on the graphics card is off. */
 async function cosmos(host, graph, camera) {
-  const { Graph } = await import('@cosmos.gl/graph')
+  const { Graph } = await import('./used/cosmos.mjs')
   let moved
   const chart = new Graph(host, {
     enableSimulation: false,
