@@ -1,6 +1,9 @@
 import type { LayoutResult } from '@graphspotlight/layouts'
 import type { ViewportState } from '@graphspotlight/renderer'
-import type { SceneExtentItem } from '@graphspotlight/renderer/internal'
+import {
+  PANEL_ATTRIBUTE,
+  type SceneExtentItem
+} from '@graphspotlight/renderer/internal'
 
 import {
   repeatLastFit,
@@ -48,7 +51,10 @@ export function keepFitsClearOf<NodeData, EdgeData>(
   let stopWaiting: (() => void) | undefined
   const appear = (): boolean => {
     const element = getElement()
-    if (element) arrangePanelsAround(element)
+    if (element) {
+      element.setAttribute(PANEL_ATTRIBUTE, '')
+      arrangePanelsAround(element)
+    }
     if (!shownArea(runtime, getElement)) return false
     stopWaiting?.()
     repeatLastFit(runtime)

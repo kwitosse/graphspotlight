@@ -103,6 +103,9 @@ function setup(
     controller,
     viewport: () => viewport,
     interaction: () => interaction,
+    set: (next: typeof interaction) => {
+      interaction = next
+    },
     writes,
     onClick,
     onDragEnd,
@@ -594,5 +597,31 @@ describe('shared pointer gestures', () => {
       input.controller.pointerDown({ ...touch(2, 100), pointerType: 'mouse' })
     ).toBe(false)
     input.controller.dispose()
+  })
+  it('ends the hover when the pointer jumps onto a panel, but not onto a card', () => {
+    const input = setup({}, node)
+    const at = (target?: object): GraphPointerInput => ({
+      ...touch(1, 200),
+      pointerType: 'mouse',
+      allowed: target === undefined,
+      nativeEvent: { target } as unknown as PointerEvent
+    })
+    const button = (inside: string) => ({
+      closest: (selector: string) => (selector === `[${inside}]` ? {} : null)
+    })
+    const panel = button('data-graphspotlight-panel')
+    const { controller, hover, interaction } = input
+    controller.pointerMove(at())
+    controller.pointerMove(at(button('data-graphspotlight-card')))
+    expect(interaction().hoveredNodeId).toBe('a')
+    controller.pointerMove(at(panel))
+    expect(interaction().hoveredNodeId).toBeNull()
+    expect(hover.mock.calls.at(-1)).toEqual([null])
+    // A list inside the panel can show its own item.
+    controller.pointerMove(at())
+    input.set({ ...interaction(), hoveredNodeId: 'b' })
+    controller.pointerMove(at(panel))
+    expect(interaction().hoveredNodeId).toBe('b')
+    controller.dispose()
   })
 })

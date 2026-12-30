@@ -138,7 +138,7 @@ export class RepaintArea {
     this.sums ??= this.sumRows()
     const rectangles = (this.rectangles ??= this.mergeTiles())
     if (rectangles.length > MAX_TESTED_RECTANGLES)
-      return this.visitLine(a, b, reach, this.isMarked)
+      return this.partsOf(a.x, a.y, b.x, b.y, reach).length > 0
     const { side } = this
     const dx = Math.abs(b.x - a.x),
       dy = Math.abs(b.y - a.y)
@@ -202,6 +202,8 @@ export class RepaintArea {
 
   private corners: Uint32Array | null = null
   private readonly parts: number[] = []
+  /** Ends and reach of the line that `parts` belongs to. */
+  private readonly lastLine = [0, 0, 0, 0, -1]
 
   /**
    * The parts of a line that can show in the marked tiles, as shares of its
@@ -214,8 +216,23 @@ export class RepaintArea {
     y2: number,
     reach: number
   ): readonly number[] {
-    const { columns, rows, side, parts } = this
+    const { columns, rows, side, parts, lastLine: last } = this
+    // A line is looked at before it is painted.
+    if (
+      this.corners &&
+      last[0] === x1 &&
+      last[1] === y1 &&
+      last[2] === x2 &&
+      last[3] === y2 &&
+      last[4] >= reach
+    )
+      return parts
     const corners = (this.corners ??= this.sumCorners())
+    last[0] = x1
+    last[1] = y1
+    last[2] = x2
+    last[3] = y2
+    last[4] = reach
     parts.length = 0
     const steps = Math.max(
       1,
@@ -223,24 +240,26 @@ export class RepaintArea {
     )
     const stepX = (x2 - x1) / steps,
       stepY = (y2 - y1) / steps
-    const left = Math.min(0, stepX) - reach,
-      right = Math.max(0, stepX) + reach,
-      top = Math.min(0, stepY) - reach,
-      bottom = Math.max(0, stepY) + reach
+    // In tiles, with the end one tile further.
+    const width = columns + 1
+    const left = (Math.min(0, stepX) - reach + x1) / side,
+      right = (Math.max(0, stepX) + reach + x1) / side + 1,
+      top = (Math.min(0, stepY) - reach + y1) / side,
+      bottom = (Math.max(0, stepY) + reach + y1) / side + 1
     let isOpen = false
     for (let step = 0; step < steps; step++) {
-      const x = x1 + stepX * step,
-        y = y1 + stepY * step
-      const from = Math.max(0, Math.floor((x + left) / side)),
-        to = Math.min(columns, Math.floor((x + right) / side) + 1),
-        first = Math.max(0, Math.floor((y + top) / side)) * (columns + 1),
-        last =
-          Math.min(rows, Math.floor((y + bottom) / side) + 1) * (columns + 1)
+      const x = (stepX * step) / side,
+        y = (stepY * step) / side
+      // Rounds down, because only places on the page are left.
+      const from = Math.max(0, x + left) | 0,
+        to = Math.min(columns, x + right) | 0,
+        first = (Math.max(0, y + top) | 0) * width,
+        end = (Math.min(rows, y + bottom) | 0) * width
       const isNear =
         from < to &&
-        first < last &&
-        corners[last + to] -
-          corners[last + from] -
+        first < end &&
+        corners[end + to] -
+          corners[end + from] -
           corners[first + to] +
           corners[first + from] >
           0
