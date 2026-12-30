@@ -150,9 +150,6 @@ apps that use them.
   parts.
 - **Messages:** errors about an unknown option name it and those that are allowed.
 
-**Fixed**
-
-
 **Faster**
 
 We measured these against alpha.8 on a computer without a graphics card:
