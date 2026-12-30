@@ -6,7 +6,7 @@ import {
   type LayerGroups,
   type LayerNode,
   type LayerWay
-} from './hierarchical-layers.js'
+} from './hierarchical-layer-nodes.js'
 
 /** A rank between two groups leaves room for the edges between them. */
 const APART = 2

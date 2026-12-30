@@ -7,48 +7,21 @@ import {
   BOX_GAP,
   findOwners,
   placeGroups,
-  type GroupOwners,
-  type GroupLayerOptions
+  type GroupOwners
 } from './hierarchical-group-layers.js'
 import type { OrderTree } from './hierarchical-group-order.js'
 import type { GroupBranch } from './hierarchical-groups.js'
+import {
+  createNode,
+  type EdgeLabel,
+  type LayerEdge,
+  type LayerGroups,
+  type LayerNode,
+  type LayerWay
+} from './hierarchical-layer-nodes.js'
 import { guessPlaces, type GroupSearchStep } from './hierarchical-order.js'
 import { isDue, type Work } from './slices.js'
 import type { LayoutPadding } from './types.js'
-
-/** A node of the picture, or a place that an edge takes on its way. */
-export interface LayerNode {
-  readonly key: string
-  width: number
-  height: number
-  rank: number
-  order: number
-  x: number
-  y: number
-  /** Set for the places of an edge. `orderRanks` reads it. */
-  readonly edgeObj?: LayerEdge
-  readonly isDummy: boolean
-  readonly room?: LayoutPadding | undefined
-}
-
-export interface EdgeLabel {
-  readonly weight: number
-  readonly width?: number
-  readonly height?: number
-  points?: readonly Point[]
-}
-
-export interface LayerEdge {
-  readonly v: string
-  readonly w: string
-  readonly source: LayerNode
-  readonly target: LayerNode
-  readonly weight: number
-  readonly minlen: number
-  /** The edge of the input, which gets the points. */
-  readonly label?: EdgeLabel
-  readonly isReversed?: boolean
-}
 
 export interface LayerSteps {
   /** Gives every node a `rank`. */
@@ -76,20 +49,6 @@ export type PlaceLayers = (
   layers: readonly (readonly LayerNode[])[],
   ways: readonly LayerWay[]
 ) => Work
-
-export interface LayerWay {
-  readonly edge: LayerEdge
-  readonly places: readonly LayerNode[]
-}
-
-export interface LayerGroups extends Pick<
-  GroupLayerOptions,
-  'nodeKey' | 'previousPlace' | 'order'
-> {
-  readonly tree: GroupBranch
-  /** Whether groups may move to other ranks to get out of the way of edges. */
-  readonly apart: boolean
-}
 
 /** Dagre reserves this next to an edge without a label, so next to a loop. */
 const LOOP_ROOM = 10
@@ -373,24 +332,6 @@ function roomForGroups(
   }
   visit(tree)
   return rooms
-}
-
-export function createNode(
-  key: string,
-  rank: number,
-  edgeObj?: LayerEdge
-): LayerNode {
-  return {
-    key,
-    width: 0,
-    height: 0,
-    rank,
-    order: 0,
-    x: 0,
-    y: 0,
-    isDummy: edgeObj !== undefined,
-    ...(edgeObj && { edgeObj })
-  }
 }
 
 function meanOrder(nodes: readonly LayerNode[]): number {
