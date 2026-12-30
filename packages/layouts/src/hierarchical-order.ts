@@ -16,10 +16,10 @@ import { isDue, type Work } from './slices.js'
 
 /**
  * Up to so many nodes and bends, open groups take part in the search. In larger
- * graphs, more edges would run through foreign groups than with groups that are
- * put in order after their nodes.
+ * graphs, they are put in order after their nodes. That is quicker and keeps
+ * the picture lower, but edges run through foreign groups.
  */
-const MAX_GROUPED = 3_500
+const MAX_GROUPED = 15_000
 /** Edge visits that the search may take. This bounds its time on any device. */
 const MAX_WORK = 300_000
 /** Different starts, apart from the order of the input. */
@@ -29,6 +29,14 @@ const PATIENCE = 4
 const MAX_SWEEPS = 24
 /** Enough for a tree and other graphs that need no crossings. */
 const FIRST_SWEEPS = 2
+
+/** Open groups may take several searches, with other ranks for each. */
+export interface GroupSearchStep {
+  /** Whether each node has its `order` from the search before. */
+  readonly isNext: boolean
+  /** Whether another search can follow if edges run through groups. */
+  readonly isDraft: boolean
+}
 
 /** What the order of a rank depends on besides crossings. */
 export interface OrderRules {
@@ -63,8 +71,8 @@ interface Candidate {
  * For all others, `previousPlace` is just where the search starts.
  *
  * With `tree`, open groups take part in the search, unless there are rules or
- * known places, or the graph is large. Returns whether they did. `order` then is one order for the
- * nodes of all ranks.
+ * known places, or the graph is large. Returns whether they did. `order` then
+ * is one order for the nodes of all ranks.
  */
 export function* orderRanks(
   graph: graphlib.Graph,
@@ -72,7 +80,8 @@ export function* orderRanks(
   previousPlace?: (key: string) => number | undefined,
   rules?: OrderRules,
   isPinned?: (key: string) => boolean,
-  tree?: OrderTree
+  tree?: OrderTree,
+  groupSearch?: GroupSearchStep
 ): Work<boolean> {
   const keys: readonly string[] = graph.nodes()
   const indexes = new Map(keys.map((key, index) => [key, index]))
@@ -171,8 +180,10 @@ export function* orderRanks(
     edges,
     wanted
   })
-  if (isFree && tree && count <= MAX_GROUPED) {
-    const found = yield* findGroupOrder(layers(), tree)
+  const { isNext = false, isDraft = false } = groupSearch ?? {}
+  if (isFree && tree && (isNext || count <= MAX_GROUPED)) {
+    const known = isNext ? keys.map((key) => graph.node(key).order) : undefined
+    const found = yield* findGroupOrder(layers(), tree, { known, isDraft })
     if (isDue()) yield
     const ranks = Array.from({ length: rankCount }, (): number[] => [])
     for (const node of [...inputOrder].sort((a, b) => found[a] - found[b]))
