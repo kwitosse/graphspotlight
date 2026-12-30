@@ -74,10 +74,7 @@ function toIds(ids: readonly GraphId[] = []): Ids {
     throw new TypeError('The IDs of hidden items must be arrays.')
   const byKey = new Map<string, GraphId>()
   for (const id of ids as readonly GraphId[]) {
-    if (
-      typeof id !== 'string' &&
-      (typeof id !== 'number' || !Number.isFinite(id))
-    )
+    if (typeof id !== 'string' && !Number.isFinite(id))
       throw new TypeError('IDs of items must be strings or finite numbers.')
     if (!byKey.has(String(id))) byKey.set(String(id), id)
   }

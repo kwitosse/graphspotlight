@@ -1203,34 +1203,28 @@ export function createNodeLabel<NodeData>(
     ...(fit && typeof fit === 'object' && isFittedSize(node.size)
       ? { style: fittedLabelStyle(style, fit), scalesWithZoom: true }
       : {
-          style:
-            node.label.length > LONG_NAME ? wrapped(style, node.label) : style
+          style: wrapped(style, node.label)
         })
   }
 }
 
-/** Names up to this length stay on one line. */
-const LONG_NAME = 48
 const wrappedStyles = new WeakMap<ResolvedLabelStyle, ResolvedLabelStyle>()
 
-/** Lets a very long name continue below, unless its style or text says how. */
+/** Lets a name of more than 48 characters continue below, unless its style or text says how. */
 function wrapped(style: ResolvedLabelStyle, text: string): ResolvedLabelStyle {
   if (
-    (style.maxWidth ?? style.maxLines) !== undefined ||
+    text.length <= 48 ||
+    style.maxWidth ||
+    style.maxLines ||
     (style.placement ?? 'below') !== 'below' ||
     text.includes('\n')
   )
     return style
   let result = wrappedStyles.get(style)
-  if (!result)
-    wrappedStyles.set(
-      style,
-      (result = Object.freeze({
-        ...style,
-        maxWidth: style.fontSize * 18,
-        maxLines: 3
-      }))
-    )
+  if (!result) {
+    result = { ...style, maxWidth: style.fontSize * 18, maxLines: 3 }
+    wrappedStyles.set(style, Object.freeze(result))
+  }
   return result
 }
 

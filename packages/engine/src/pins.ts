@@ -37,10 +37,7 @@ function readIds(ids: readonly GraphId[]): Map<string, GraphId> {
   if (!Array.isArray(ids)) throw new TypeError('Pinned nodes must be an array.')
   const byKey = new Map<string, GraphId>()
   for (const id of ids) {
-    if (
-      typeof id !== 'string' &&
-      (typeof id !== 'number' || !Number.isFinite(id))
-    )
+    if (typeof id !== 'string' && !Number.isFinite(id))
       throw new TypeError('Pinned node IDs must be strings or finite numbers.')
     if (!byKey.has(String(id))) byKey.set(String(id), id)
   }

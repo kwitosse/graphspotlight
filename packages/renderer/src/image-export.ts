@@ -62,7 +62,9 @@ export function resolveImageExportOptions(
     maxPixels < 1 ||
     maxPixels > mostPixels
   )
-    throw new RangeError('Export limits exceed hard Canvas allocation ceilings.')
+    throw new RangeError(
+      'Export limits exceed hard Canvas allocation ceilings.'
+    )
   if (
     layers !== 'all' &&
     layers !== 'none' &&
@@ -80,9 +82,7 @@ export function resolveImageExportOptions(
     if (
       ids !== undefined &&
       (!Array.isArray(ids) ||
-        ids.some(
-          (id) => typeof id !== 'string' && !Number.isFinite(id)
-        ))
+        ids.some((id) => typeof id !== 'string' && !Number.isFinite(id)))
     )
       throw new Error('Export selection IDs must be finite numbers or strings.')
   return Object.freeze({
