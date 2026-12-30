@@ -74,15 +74,13 @@ export function createTidyLayout<NodeData = unknown, EdgeData = unknown>(
     async run(snapshot, context = {}) {
       const { signal, previousPositions = [] } = context
       const arrange = async (
-        moved: ReadonlySet<string>
+        previous: LayoutRunContext['previousPositions']
       ): Promise<LayoutResult> =>
         runLayout(layout, snapshot, {
           ...context,
           // Crossings depend on the bends of the edges.
           output: { ...context.output, edgeRoutes: routeRequest(context) },
-          previousPositions: previousPositions.filter(
-            ({ key }) => !moved.has(key)
-          )
+          previousPositions: previous
         })
       const count = (result: LayoutResult) =>
         runInSlices(
@@ -101,7 +99,7 @@ export function createTidyLayout<NodeData = unknown, EdgeData = unknown>(
         return Object.freeze(rest)
       }
 
-      const now = await arrange(new Set())
+      const now = await arrange(previousPositions)
       const before = await count(now)
       const neighbors = new Map(
         snapshot.nodes.map(({ key }) => [key as string, [] as string[]])
@@ -120,11 +118,17 @@ export function createTidyLayout<NodeData = unknown, EdgeData = unknown>(
           const moved = around(first, size, neighbors, fixed)
           if (moved === undefined) continue
           trials += 1
-          const arranged = await arrange(moved)
+          const arranged = await arrange(
+            previousPositions.filter(({ key }) => !moved.has(key))
+          )
           const next = fixed.size > 0 ? arranged : stayInside(now, arranged)
           if (meanMove(now, next) > limit) continue
           const after = await count(next)
           if (after.total >= before.total) continue
+          // The next run follows this picture. Without this check, a gain that
+          // gets lost there would be found again and again.
+          const followed = await count(await arrange(next.positions))
+          if (followed.total >= before.total) continue
           report = {
             crossingsBefore: before.total,
             crossingsAfter: after.total

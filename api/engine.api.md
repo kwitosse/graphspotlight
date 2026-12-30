@@ -1905,7 +1905,7 @@ interface GraphPopoverOptions<NodeData = unknown, EdgeData = unknown> extends Pi
 }
 
 // GraphPopoverSide
-type GraphPopoverSide = GraphSide;
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphPopoverTexts
 interface GraphPopoverTexts {
@@ -3336,9 +3336,6 @@ interface GraphMenuRow {
     readonly description?: string;
     readonly disabled?: boolean;
 }
-
-// GraphSide
-type GraphSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphTableColumnBase
 interface GraphTableColumnBase {

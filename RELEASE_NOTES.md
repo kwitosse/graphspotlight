@@ -7,7 +7,13 @@ workspace builds. See [project status](docs/project-status.md) and
 
 ## Unreleased
 
+This is the largest update so far. It has 26 packages. The new one is
+`@graphspotlight/event-timeline`.
+
 **Default pictures change**
+
+Saved positions stay as they are. Graphs that are arranged for the first time can look
+different after the update:
 
 - A graph that brings its own positions is shown as a whole at the start. Until now,
   the React and Vue components only moved the camera when no node was visible. Pass
@@ -15,73 +21,170 @@ workspace builds. See [project status](docs/project-status.md) and
 - The automatic layout fills the view. It turns the first picture to the shape of the
   view and packs separate parts into it, so nodes and names are larger. On a phone, the
   picture is high instead of wide.
+- The automatic layout draws links more equally long. Trees have almost no crossing
+  lines, graphs with few links per node have fewer, and the leaves of a node stand in
+  rows.
 - Graphs with up to 100 nodes make room for their names. In our three test graphs with
   50 to 68 nodes, 98 to 100 % of the names show in a view of 1200 × 700, before it
-  was 25 to 58 %. Saved positions stay as they are.
-- A name at the left or right side of the view moves inward instead of being cut off,
-  as far as its neighbors allow.
-- When you close the groups that you opened, the automatic layout brings the overview
-  back as it was. Until now, the other nodes stayed at the side. After you move a node
-  yourself, nothing returns on its own.
-- In a very wide tree, the tree layout places the childless nodes of a parent below
-  each other, so that nodes and names are large enough to read. Pass
+  was 25 to 58 %. A name at the side of the view moves inward instead of being cut off.
+- The hierarchical layout arranges open groups with a method of its own. Edges cross
+  less often and rarely pass through a foreign group, but these pictures get taller.
+- A tree that would be more than ten times as wide as high stacks the childless nodes of
+  a parent, so that nodes and names are large enough to read. Pass
   `leafPlacement: 'row'` to keep them next to each other.
-- Dense graphs with long names are larger in a small view. The fit no longer leaves
-  room for names beside the outer nodes when that would shrink the graph by more
-  than a quarter.
+- Trees sort siblings by the numbers in their IDs, so `p6` stands before `p10`.
+  `siblingOrder: 'data'` takes the order of your nodes.
+- `createForceLayout` and `createForceAtlasLayout` draw graphs with more than 5,000
+  nodes differently, with neighbors closer together.
+- When you close the groups that you opened, the automatic layout brings the overview
+  back as it was, unless somebody moved a node.
 
-**New**
+**Changed behavior**
 
-- `GraphPatternFinder` finds more places like some nodes. People select, for example, two
-  customers who share an address and an account, choose what has to be equal and go
-  through the places. They can also search for triangles, stars, rings and chains. It is
-  available for React, Vue, Svelte and Angular, and as `attachGraphPatternFinder`.
-  `findPattern` gives the same answer in code. See
-  [the guide](docs/guides/explore.md#find-more-places-like-this).
-- `createCircularLayout({ circles: 'parts' })` gives each ring of a network a circle of
-  its own and puts branches on the outside, so rings and weak spots are easy to see. See
-  [the guide](docs/guides/layouts.md#one-circle-per-part).
-- `GraphNotes` lists all notes on a graph. Notes can have a type with a name and a color,
-  an author, a time and a state, open or done. People filter and sort them, write new
-  ones, go to their place and shrink them to a badge with their number. It is available
-  for React, Vue, Svelte and Angular, and as `attachGraphNotes`. Stored notes keep
-  working. See [the guide](docs/guides/explore.md#notes).
-- `GraphChanges` shows what changed between two versions of a graph. New, removed and
-  changed nodes and edges get a color and a sign, and removed ones appear pale at their
-  old place. A list names the old and the new values, and a switch shows either version.
-  It is available for React, Vue, Svelte and Angular, and as `attachGraphChanges`. See
-  [the guide](docs/guides/explore.md#changes-between-two-versions).
-- `GraphAnalysis` lets people ask which nodes connect the others, which must not fail or
-  which belong together. The answer colors and sizes the graph, with one sentence that
-  explains it and a list of the first ten. It counts only what filters leave visible.
-  You choose from eight questions in `@graphspotlight/analytics` or add your own. It is
-  available for React, Vue, Svelte and Angular, and as `attachGraphAnalysis`. See
-  [the guide](docs/guides/explore.md#ask-questions-about-the-graph).
-- `GraphEventTimeline` shows when each edge happened, in a timeline next to the graph.
-  Every node has a row, and many events close together become one mark that opens when
-  people zoom in, from years to seconds. Both views share colors, filters and the
-  selection. It is available for React, Vue, Svelte and Angular, and as
-  `attachGraphEventTimeline` in the new package `@graphspotlight/event-timeline`. See
-  [the guide](docs/guides/timeline.md#see-every-event-next-to-the-graph).
+- `fitToView()` without options shows whole nodes with their names. Until now, it cut off
+  nodes at the border. Pass `{ padding: 0 }` to keep the old fit.
+- Panels in the same corner stand below each other in the order in which you write them.
+  The first picture and every fit keep nodes out from under them.
+- On a map, `worldPolicy` follows the map, so the graph also shows on a map that repeats
+  the world, as MapLibre does by default.
+- Twelve helpers that only our own packages used are no longer public. No guide
+  mentioned them. From `renderer`: `DEFAULT_VIEWPORT_STATE` (use `createViewport()`),
+  `pathAnchorCandidates`, `pickRenderLabel` (use `pickLabel` of a renderer),
+  `samplePath`, `HALO_OPACITY`, `strokedEdgeGeometry` and `trimsEdgeStroke`. From
+  `layouts`: `isRightAngledPicture`, `rerouteEdges` and `resolveObstacleRouterOptions`
+  (use `createObstacleRouter`). From `interactions`: `createGraphInputEvents` and
+  `resolveGraphInputPolicy` (use `attachGraphInput`).
+- Canvas and WebGL keep finished parts of the picture. A drawing of your own that uses
+  state from outside the graph needs `renderer.invalidateVisuals()` after that state
+  changes. Until now, the next hover often updated it by chance.
+- If you draw arrowheads yourself from `resolveEdgeMarkerGeometries`, handle the new
+  `kind: 'path'`.
+- Every graph describes itself to screen readers in a few sentences. `description`
+  changes or removes the text.
+- Components as nodes sit in small groups inside their layer. Do not build styles on the
+  elements around them.
+- **TypeScript:** `items` of `attachGraphContextMenu` is optional and can return a
+  promise.
+- The automatic layout takes longer for small graphs, because it looks for a better
+  picture. In our measurements it was about 0.07 instead of 0.02 seconds with 50 nodes
+  and 0.34 instead of 0.15 with 200. The page stays responsive meanwhile. Graphs with
+  1,000 and more nodes take about as long as before.
+
+**New controls**
+
+They are available for React, Vue, Svelte and Angular, and without a framework as a
+function with `attach` in front, for example `attachGraphTable`. Their code loads only in
+apps that use them.
+
 - `GraphTable` shows nodes and edges in a table next to the graph. Both share filters
-  and the selection. People sort by a column, move the camera with a double click and
-  save the rows as CSV. It is available for React, Vue, Svelte and Angular, and as
-  `attachGraphTable`. See [the guide](docs/guides/explore.md#table-next-to-the-graph).
-- The hierarchical layout arranges the other nodes around pinned ones. Until now, it
-  ran as usual and nodes in the way moved aside, so edges could run in the wrong
-  direction. `findLayoutRuleConflicts()` names pins that contradict the edges.
-- `createFamilyTreeLayout` draws family trees. Partners stand side by side with their
-  children below, and siblings in order of birth. Several partners and related partners
-  work, too. See [the guide](docs/concepts/structural-layouts.md#family-trees).
-- `prepareGraph(graph)` reads a very large graph in short steps before you show it, so
-  that the page stays responsive. See
-  [the guide](docs/concepts/graph-data.md#load-a-very-large-graph-without-a-pause).
-- `createInitialLayout()` has the option `viewSize` for the same result in your own code.
+  and the selection, and people save the rows as CSV. See
+  [the guide](docs/guides/explore.md#table-next-to-the-graph).
+- `GraphExpand` lets people open the neighbors of a node. Your `load` function brings
+  them, and everything else stays in its place.
+- `GraphPathFinder` finds the paths between two nodes, or what connects several with
+  `connectNodes`.
+- `GraphPatternFinder` finds more places like some nodes, for example two customers who
+  share an address and an account. See
+  [the guide](docs/guides/explore.md#find-more-places-like-this).
+- `GraphAnalysis` lets people ask which nodes connect the others, which must not fail or
+  which belong together, and explains the answer in one sentence. See
+  [the guide](docs/guides/explore.md#ask-questions-about-the-graph).
+- `GraphChanges` shows what changed between two versions of a graph. See
+  [the guide](docs/guides/explore.md#changes-between-two-versions).
+- `GraphHistory` goes back and forward through what a person did.
+- `GraphNotes` lists the notes on a graph, with a type, an author and a state, open or
+  done. Stored notes keep working. See [the guide](docs/guides/explore.md#notes).
+- `GraphEventTimeline` shows when each edge happened, in a timeline next to the graph.
+  Without a framework, it is in the new package `@graphspotlight/event-timeline`. See
+  [the guide](docs/guides/timeline.md#see-every-event-next-to-the-graph).
+- `GraphGroupPicker` groups nodes by a field of the data or by selection.
+- `GraphToolbar` shows buttons at whatever is selected. `GraphContextMenu` has icons,
+  shortcuts, check marks and submenus.
+- `GraphGrid` shows dots or lines behind the graph, and `GraphDescription` shows the
+  description of the graph to everyone.
+- `showFullScreen` of `GraphControls` adds a button for full screen.
+
+**New layouts**
+
+- `createOrthogonalLayout` draws right-angled edges for database schemas and network
+  plans. `createOrgChartLayout` draws organization charts, and `createFamilyTreeLayout`
+  family trees. `createSankeyLayout` and `createChordLayout` show amounts.
+- `createOrganicLayout` follows rules, such as nodes on one line or one type close
+  together, and draws stars, chains and rings as clear shapes.
+- `createAutoLayout` chooses between layers and the usual picture.
+- `createLaneTableLayout` and `attachLaneEditing` make tables of lanes that people can
+  change.
+- `createCircularLayout({ circles: 'parts' })` gives each ring of a network a circle of
+  its own. See [the guide](docs/guides/layouts.md#one-circle-per-part).
+- `compactness` brings the nodes of the automatic layout closer together. The
+  hierarchical layout arranges the other nodes around pinned ones.
+- `sharedLines` leads edges of one node along one line, `lines: 'curved'` in soft curves
+  around nodes and `'octilinear'` at 45 degrees.
+- `runLayout` and its relatives take `nodeIds` to arrange only a part of the graph.
+  `tidyWhenIdle` cleans up a picture after many updates while nobody uses it.
+
+**More that is new**
+
+- **Own components:** Vue, Svelte and Angular draw nodes with your components, as React
+  does. `GraphEdgeLine` and `GraphEdgeContent` do the same for edges.
+- **Pictures on a server:** `@graphspotlight/engine/server` makes SVG, PNG, JPEG and WebP
+  without a browser.
+- **Maps:** a graph can lie on Leaflet, Mapbox, deck.gl or any other flat web map, and
+  `edgeRoute` draws edges along their real route.
+- **Drawing on a graph:** `attachGraphDrawing` draws lines, areas, arrows and distances
+  with a mouse, a pen or a finger.
+- **Video:** `recordGraph` saves a moving graph as MP4 or WebM.
+- **Look:** more arrowheads for UML and data models, several styles in one label, badges
+  on edges, a lens and watermarks for exports.
+- **WebGL:** icons, images, badges, dashes, own node shapes and all ready-made edge
+  styles are drawn on the GPU.
+- **Analysis:** `connectNodes`, `findBackbone`, `suggestEdges`, `findPattern`,
+  `findSimilarNodes`, `eigenvectorCentrality`, `analyzeClustering`,
+  `estimateEdgeBetweenness` and `analyzeBipartite`.
+- **Data:** `invalidEdges: 'skip'` draws the rest of a graph when an edge is broken.
+  `connectSharedValues` turns shared values into nodes, and `bridgeHiddenNodes` connects
+  nodes that are linked through hidden ones. `prepareGraph` reads a very large graph in
+  short steps.
+- **Editing:** `createHandleKeys` makes the handles of the editor usable with the
+  keyboard. `rightAngles` keeps edges right-angled, and people can move their straight
+  parts.
+- **Messages:** errors about an unknown option name it and those that are allowed.
 
 **Faster**
 
-- The first picture of a graph on Canvas appears sooner, by about a fifth with 10,000
-  nodes and 20,000 edges.
+We measured these against alpha.8 on a computer without a graphics card:
+
+- Changing one node of a graph with 10,000 nodes and 20,000 edges through the `graph`
+  prop in React takes about 0.05 instead of 0.8 seconds, and adding five nodes about 0.2
+  instead of 0.8. Pass the `data` of unchanged items as the same object. See
+  [the guide](docs/guides/live-data.md) for the fastest way in each framework.
+- The first picture of that graph on Canvas appears about a fifth sooner.
+- The hierarchical layout takes about 30 to 50 % less time with 200 to 2,000 nodes, and
+  about 6 instead of 29 seconds with 20,000.
+- `createForceLayout` takes about 7 instead of 116 seconds for 100,000 nodes, and
+  `createForceAtlasLayout` about 11 instead of 29.
+- `shortestPath` takes about half the time.
+
+Also:
+
+- Large graphs on Canvas need less memory. They pan and zoom as a finished picture that
+  gets sharp again at rest.
+- WebGL keeps a graph with a million nodes moving.
+- Many components as nodes move with much less work.
+- Large graphs stop the page for a much shorter time while they load or are arranged.
+
+**Fixed**
+
+- The Angular types of `graphspotlight-timeline` work in apps without `skipLibCheck`.
+- A graph in a flexible column, such as `1fr`, gets narrower again with the window.
+- An edge under the pointer or in the selection is painted above the others.
+- When the Tab key reaches a button in a card outside of the view, the camera moves to
+  it.
+- A small file in the graph data can no longer take gigabytes of memory on a server that
+  makes pictures.
+- Closing a graph in Vue no longer throws an error while a field of a control has the
+  focus. In Angular, `nodeDragEnd` also arrives when the graph closes during a drag.
+- The number on a closed group no longer covers the button of the group around it.
 
 ## 0.1.0-alpha.8
 
