@@ -65,12 +65,20 @@ export function mountWalk(
     layout: zigzag,
     pinnedNodeIds: ['Gate'],
     pinOnDrag: true,
+    makeRoom: true,
     viewport: createViewport({
       width: container.clientWidth,
       height: container.clientHeight
     })
   })
   engine.mount(container)
+  // The market is a box that people can open.
+  let isOpen = false
+  const sizeMarket = () =>
+    engine.updateNodeMeasurements([
+      { id: 'Market', width: isOpen ? 240 : 80, height: isOpen ? 170 : 32 }
+    ])
+  sizeMarket()
   void engine.runLayout({ fitToView: true })
 
   const host: GraphInputHost = engine
@@ -98,6 +106,14 @@ export function mountWalk(
     clear: () => engine.setPinnedNodeIds([]),
     /** Off: people can drag a node without pinning it. */
     pinWhatPeopleDrag: (enabled: boolean) => engine.setPinOnDrag(enabled),
+    /** Other nodes move aside while it is open, but not the pinned ones. */
+    toggleMarket() {
+      isOpen = !isOpen
+      sizeMarket()
+      return isOpen
+    },
+    /** Off: an open box covers its neighbors. */
+    makeRoomForOpenBoxes: (enabled: boolean) => engine.setMakeRoom(enabled),
     /** Your own way to move a node counts like a drag. */
     moveUp(id: GraphId) {
       const place = engine.store.getNode(id)?.position
@@ -144,6 +160,8 @@ export function mountWalk(
           room
         )
       )
+      // The new graph does not know the size yet.
+      sizeMarket()
     },
     destroy() {
       stop()

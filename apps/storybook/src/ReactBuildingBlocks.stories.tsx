@@ -1622,6 +1622,9 @@ export const PinsWithoutReact = {
           <button type="button" onClick={() => walk.current?.moveUp('Bridge')}>
             Move the bridge up
           </button>
+          <button type="button" onClick={() => walk.current?.toggleMarket()}>
+            Open or close the market
+          </button>
           <button type="button" onClick={() => walk.current?.addCafe()}>
             Add a café
           </button>
@@ -1647,6 +1650,16 @@ export const PinsWithoutReact = {
               }}
             />{' '}
             Pin what people move
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              defaultChecked
+              onChange={(event) =>
+                walk.current?.makeRoomForOpenBoxes(event.target.checked)
+              }
+            />{' '}
+            Make room for the open market
           </label>
         </div>
         <div

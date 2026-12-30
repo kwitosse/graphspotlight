@@ -1266,7 +1266,7 @@ targets.push({
     description:
       'Move the other cards aside while one is open, and back when it closes.',
     search:
-      'makeRoom setMakeRoom renderNode card grow expand collapse open close details accordion resize overlap cover push neighbors aside React',
+      'makeRoom renderNode card grow expand collapse open close details accordion resize overlap cover push neighbors aside React',
     test: 'growing-cards.spec.ts'
   })
 })
