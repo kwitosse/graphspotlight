@@ -288,6 +288,9 @@ interface GraphEdgeLineProps extends GraphEdgeLineOptions<any> {
     readonly engine?: GraphEngine<any, any> | null;
 }
 
+// GraphEngine @experimental
+type GraphEngine<NodeData = unknown, EdgeData = unknown> = Engine<NodeData, EdgeData>;
+
 // GraphEngineContext @experimental
 interface GraphEngineContext {
     readonly current: GraphEngine | null;

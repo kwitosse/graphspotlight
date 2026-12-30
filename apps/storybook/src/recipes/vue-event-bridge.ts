@@ -5,6 +5,7 @@ import {
   type GraphCenterOptions,
   type GraphContextMenuEvent,
   type GraphEdgeClickEvent,
+  type GraphEngine,
   type GraphExpose,
   type GraphHoverTarget,
   type GraphInstance,
@@ -103,7 +104,8 @@ export function mountVueEventBridge(
   const inspect = (reference: GraphExpose) => {
     const viewport = reference.getViewport()
     const state = reference.getSelection()
-    const graph = reference.getEngine()?.snapshot()
+    const engine: GraphEngine | null = reference.getEngine()
+    const graph = engine?.snapshot()
     return {
       viewport,
       selection: state.selectedNodeIds,

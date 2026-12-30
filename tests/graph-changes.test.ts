@@ -335,6 +335,16 @@ describe('attachGraphChanges', () => {
     expect(engine.getInteractionState().selectedNodeIds).toEqual([])
   })
 
+  it('names both ends of an edge that has a name of its own', async () => {
+    const named = (graph: RawGraph<Service>): RawGraph<Service> => ({
+      ...graph,
+      edges: graph.edges.map((edge) => ({ ...edge, label: 'HTTP' }))
+    })
+    engine.replaceGraph(named(after))
+    await attach({ before: named(before), defaultOpen: true })
+    expect(lists()['New (2)']).toEqual(['+queue', '+Login → queue (HTTP)'])
+  })
+
   it('leaves a version that does not have the change', async () => {
     await attach({ defaultVersion: 'before' })
     control.next()

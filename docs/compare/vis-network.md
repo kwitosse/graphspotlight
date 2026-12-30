@@ -18,7 +18,7 @@ explore it.
 | Layouts             | [Force, hierarchical, tree, radial and more](../guides/layouts.md)                                 | Physics and hierarchical                                       |
 | Movement            | Still after the layout. [Live simulation](../concepts/continuous-simulation.md) on request         | Physics runs by default, nodes give way when you drag          |
 | Groups              | [Nested groups that open and close](../concepts/nested-groups.md)                                  | Clusters that open                                             |
-| Ready-made controls | [Search, filter, details, path finder, menu](../guides/explore.md), minimap, timeline              | Navigation buttons, a toolbar for editing, a panel for options |
+| Ready-made controls | [Search, filter, details, table, notes, menus and more](../guides/explore.md), minimap, timelines  | Navigation buttons, a toolbar for editing, a panel for options |
 | Keyboard            | [Select, move and follow nodes](../concepts/accessibility-and-input.md#built-in-item-list)         | Moves and zooms the view when switched on                      |
 | Frameworks          | React. [Vue](../concepts/vue.md), [Svelte and Angular](../concepts/svelte-angular.md) experimental | None of its own                                                |
 | License             | MIT                                                                                                | Apache 2.0 or MIT                                              |

@@ -200,6 +200,11 @@ export interface GeoRendererFactoryContext {
   readonly pixelRatio: () => number
 }
 export interface MapLibreAdapterOptions<N, E, T extends GraphRenderer<N, E>> {
+  /**
+   * `nearest` for a map that repeats the world to the left and right, `single`
+   * for a map that shows it once. Defaults to what the map does when you attach
+   * the graph.
+   */
   readonly worldPolicy?: 'single' | 'nearest'
   readonly binding: GeoAnchorBinding<N>
   /**

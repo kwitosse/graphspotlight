@@ -166,7 +166,7 @@ try {
   assert.equal(await canvas(), picture, 'The plain wheel changed the graph.')
 
   // Browser to Python: search selects the node.
-  const search = view.getByLabel('Find a node')
+  const search = view.getByRole('combobox', { name: 'Find a node' })
   await search.fill('Valjean')
   await search.press('Enter')
   await waitFor(
@@ -228,6 +228,51 @@ try {
     return Math.abs(x - after['New character'][0]) > 10
   }, 'the dragged position in Python')
 
+  // Our menu opens instead of the one of the notebook.
+  await stage.click({ position: { x: 4, y: 4 } })
+  await page.mouse.move(
+    target.x + target.width / 2 + 60,
+    target.y + target.height / 2 + 30
+  )
+  await page.mouse.click(
+    target.x + target.width / 2 + 60,
+    target.y + target.height / 2 + 30,
+    { button: 'right' }
+  )
+  await page.getByRole('menuitem', { name: 'Hide', exact: true }).click()
+  await view.getByText('1 hidden').waitFor()
+  assert.equal(await page.locator('.lm-Menu').count(), 0)
+  await view.getByRole('button', { name: 'Show all' }).click()
+
+  // Notes from Python and from people, and pictures that Python writes.
+  await kernel(
+    'view.update(notes=[{"text": "Main character", "node": "Valjean"}], analysis=True, before=characters)'
+  )
+  await view.getByRole('button', { name: /^Notes/ }).click()
+  await view.getByRole('button', { name: 'Add note' }).click()
+  await view.getByRole('textbox', { name: 'Text' }).fill('From the browser')
+  await view.getByRole('button', { name: 'Save', exact: true }).click()
+  await waitFor(
+    async () =>
+      (await evaluate('[note["text"] for note in view.notes]')).join() ===
+      'Main character,From the browser',
+    'the note in Python'
+  )
+  await view.getByText('Changes', { exact: true }).waitFor()
+  await screenshot('5-panels')
+  for (const [name, start] of [
+    ['graph.svg', '<svg'],
+    ['graph.pdf', '%PDF'],
+    ['graph.png', 'PNG']
+  ]) {
+    await kernel(`view.save_image("${name}")`)
+    await waitFor(async () => {
+      const file = await readFile(path.join(folder, name), 'latin1')
+      return file.slice(0, 200).includes(start)
+    }, name)
+  }
+  await kernel('view.update(notes=False, analysis=False, before=None)')
+
   // The rest of the notebook runs, and the view follows the dark theme.
   await notebook
     .getByRole('heading', { name: 'Work with the selection' })
@@ -239,7 +284,50 @@ try {
   )
   const services = notebook.locator('.graphspotlight').nth(1)
   await services.scrollIntoViewIfNeeded()
+  await services.getByText('From', { exact: true }).waitFor()
+  await services.getByRole('button', { name: /^Nodes/ }).click()
+  await services
+    .getByRole('row', { name: /Checkout/ })
+    .getByRole('checkbox')
+    .click()
+  await waitFor(
+    async () => (await evaluate('services.selected_nodes'))[0] === 'Checkout',
+    'the row selected in the table'
+  )
   await screenshot('3-table')
+
+  // The map and the view in space share the selection with Python, too.
+  await notebook
+    .getByRole('heading', { name: 'More layouts and looks' })
+    .click()
+  await runCells(6)
+  const world = notebook.locator('.graphspotlight').nth(4)
+  await world.waitFor()
+  await world.scrollIntoViewIfNeeded()
+  await world.getByRole('combobox', { name: 'Find a node' }).fill('Nairobi')
+  await page.keyboard.press('Enter')
+  await waitFor(
+    async () => (await evaluate('world.selected_nodes'))[0] === 'Nairobi',
+    'the place in Python'
+  )
+  await screenshot('6-map')
+  const space = notebook.locator('.graphspotlight').nth(5)
+  await space.waitFor()
+  await space.scrollIntoViewIfNeeded()
+  await space.getByRole('searchbox', { name: 'Find a node' }).fill('Database')
+  await page.keyboard.press('Enter')
+  await waitFor(
+    async () => (await evaluate('space.selected_nodes'))[0] === 'Database',
+    'the node in space in Python'
+  )
+  await kernel('space.save_image("space.png")')
+  await waitFor(async () => {
+    const file = await readFile(path.join(folder, 'space.png'), 'latin1')
+    return file.slice(0, 8).includes('PNG')
+  }, 'space.png')
+  await screenshot('7-space')
+  await services.scrollIntoViewIfNeeded()
+
   await page.evaluate(() => {
     document.body.dataset.jpThemeLight = 'false'
   })

@@ -37,6 +37,7 @@ export { default as GraphTable } from './GraphTable.svelte'
 export { default as GraphToolbar } from './GraphToolbar.svelte'
 export { default as GraphTimeline } from './GraphTimeline.svelte'
 export { getGraphEngine, type GraphEngineContext } from './host.js'
+export type { GraphEngine } from './engine.js'
 export type {
   GraphEventTimelineExports,
   GraphEventTimelineProps

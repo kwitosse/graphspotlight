@@ -74,6 +74,7 @@ export {
   GraphTimeline
 } from './controls.js'
 export type { GraphPanelPosition, GraphTimelineExpose } from './controls.js'
+export type { GraphEngine } from './engine.js'
 export {
   GraphChanges,
   GraphAnalysis,

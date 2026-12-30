@@ -31,7 +31,13 @@ export {
 } from './presentation-update.js'
 export { warn } from './setup-warnings.js'
 export { createSkippedEdgeReport } from './skipped-edges.js'
-export { keepFitsClearOf } from './covered-areas.js'
+export { keepFitsClearOf, placePanel } from './covered-areas.js'
+export {
+  LIST_PANEL_Z_INDEX,
+  PANEL_BOTTOM,
+  PANEL_MAX_HEIGHT,
+  PANEL_TOP
+} from './panel-stack.js'
 export { MOVE_ICON, PRESSED_BACKGROUND } from './graph-controls.js'
 export {
   fitIcon,

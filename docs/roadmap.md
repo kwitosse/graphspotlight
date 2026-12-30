@@ -10,10 +10,9 @@ what we are still deciding. It is a plan, not a promise, and it has no dates.
 
 ## Next
 
-- More ready-made controls: open the neighbors of a node, group by a field, run an
-  analysis and compare two versions
-  ([the plan](https://github.com/kwitosse/graphspotlight/issues/647))
-- Faster first pictures and changes in large graphs
+- A new alpha on npm with the ready-made controls, diagrams and edges that these docs
+  describe ([the plan](https://github.com/kwitosse/graphspotlight/issues/647))
+- Clearer first pictures and faster changes in large graphs
 - Fixes for problems we find while testing
 
 The [project status](./project-status.html) lists what is already available.

@@ -7,7 +7,7 @@ import {
 } from '@graphspotlight/analytics'
 import type { Snippet } from 'svelte'
 import type { GraphNode, RawGraph } from '@graphspotlight/core'
-import type { GraphEngine, GraphStyleRules } from '@graphspotlight/engine'
+import type { GraphStyleRules } from '@graphspotlight/engine'
 import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
@@ -111,7 +111,8 @@ import {
   type GraphEventTimelineProps,
   type GraphTableProps,
   type GraphTimelineExports,
-  type GraphTimelineProps
+  type GraphTimelineProps,
+  type GraphEngine
 } from '@graphspotlight/svelte'
 
 export const parts = {

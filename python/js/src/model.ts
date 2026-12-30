@@ -1,7 +1,8 @@
 import type { GraphViewGroup } from '@graphspotlight/engine'
 import type {
   BuiltInEdgeShape,
-  BuiltInNodeShape
+  BuiltInNodeShape,
+  GraphAnnotation
 } from '@graphspotlight/renderer'
 import type { LayoutName } from './layout'
 import type { Look } from './looks'
@@ -14,6 +15,7 @@ export interface Model {
   save_changes(): void
   on(event: string, handler: (...values: never[]) => void): void
   off(event: string, handler: (...values: never[]) => void): void
+  send?(content: unknown): void
   /** Replaces the download where the page may not start one itself. */
   save_image?(dataUrl: string): void
 }
@@ -23,6 +25,7 @@ export interface State {
   _options: Options
   /** Positions by node ID, written after a layout and after dragging. */
   _positions: Record<string, readonly [number, number]>
+  _notes?: GraphAnnotation[]
   _selection: { readonly nodes: string[]; readonly edges: string[] }
 }
 
@@ -30,6 +33,22 @@ export interface State {
 export type ColorValue = number | string | null
 
 export type Values = Readonly<Record<string, unknown>>
+
+/** A date is a text in ISO format. */
+export type ColumnValue = string | number | readonly string[] | null
+
+export interface Column {
+  readonly label: string
+  readonly kind: 'text' | 'number' | 'time'
+}
+
+/** What people can filter by, with the places of its columns. */
+export interface Facet {
+  readonly label: string
+  readonly range: boolean
+  readonly nodes?: number
+  readonly edges?: number
+}
 
 export interface NodeData {
   readonly color?: ColorValue
@@ -41,6 +60,14 @@ export interface NodeData {
   /** Values that a ready-made look draws, by its option. */
   readonly style?: Values
   readonly shape?: BuiltInNodeShape
+  /** Longitude and latitude, or x, y and z. */
+  readonly place?: readonly number[]
+  /** The plane of a 3D view. */
+  readonly layer?: string
+  /** Attributes in the order of the columns. */
+  readonly values?: readonly ColumnValue[]
+  /** Attributes to compare with an earlier version. */
+  readonly fields?: Values
 }
 export interface EdgeData {
   readonly color?: ColorValue
@@ -50,6 +77,12 @@ export interface EdgeData {
   readonly layout?: Values
   /** Values that a ready-made look draws, by its option. */
   readonly style?: Values
+  /** Attributes in the order of the columns. */
+  readonly values?: readonly ColumnValue[]
+  /** Attributes to compare with an earlier version. */
+  readonly fields?: Values
+  /** The way on a map, as longitudes and latitudes. */
+  readonly route?: readonly (readonly [number, number])[]
 }
 
 export interface GraphData {
@@ -67,6 +100,23 @@ export interface GraphData {
   })[]
 }
 
+/** What another version of the graph had. The IDs are those of today. */
+export interface Earlier {
+  readonly nodes: readonly {
+    readonly id: string
+    readonly label: string
+    readonly fields: Values
+  }[]
+  readonly edges: readonly {
+    readonly id: string
+    readonly source: string
+    readonly target: string
+    readonly directed: boolean
+    readonly label?: string
+    readonly fields: Values
+  }[]
+}
+
 export type ColorScale =
   | {
       readonly kind: 'categories'
@@ -80,8 +130,15 @@ export type ColorScale =
       readonly title: string
       readonly min: string
       readonly max: string
+      readonly domain: readonly [number, number]
       readonly other: string | null
     }
+
+/** What the depth of a 3D view means. */
+export type Space =
+  | { readonly axes: readonly [string, string, string]; readonly unit: string }
+  /** From bottom to top. */
+  | { readonly layers: readonly string[] }
 
 export interface Options {
   readonly layout: LayoutName
@@ -108,5 +165,31 @@ export interface Options {
   readonly highlightNeighbors: boolean
   readonly wheelZoom: boolean
   readonly toolbar: boolean
+  readonly space?: Space
+  /** A web address with {x}, {y} and {z}. Without it, the map needs no network. */
+  readonly tiles?: { readonly url: string; readonly attribution: string } | null
+  /** Adds the path finder and a menu that hides and shows items. */
+  readonly explore?: boolean
+  readonly minimap?: boolean
+  /** Questions about the graph, answered with colors and sizes. */
+  readonly analysis?: boolean
+  readonly notes?: boolean
+  readonly history?: boolean
+  readonly before?: Earlier | null
+  /** The columns with one moment, or with a start and an end. */
+  readonly timeline?: {
+    readonly nodes?: readonly number[]
+    readonly edges?: readonly number[]
+  } | null
+  readonly columns?: {
+    readonly nodes: readonly Column[]
+    readonly edges: readonly Column[]
+  }
+  readonly filters?: readonly Facet[]
+  /** Which columns the table shows. Without it, there is no table. */
+  readonly table?: {
+    readonly nodes: readonly number[]
+    readonly edges: readonly number[]
+  } | null
   readonly title: string
 }

@@ -685,7 +685,7 @@ const graphEmits = {
 
 type GraphSlots = SlotsType<{
   /** Panels, controls and your own content above the drawing. */
-  default?: () => any
+  default: any
   /**
    * Draws every node as your own content, for example a card with a button. The
    * graph measures the content, keeps the cards apart in the layout and ends the
@@ -693,7 +693,7 @@ type GraphSlots = SlotsType<{
    * on its buttons, links and fields. Closed groups stay drawn nodes. An
    * exported image shows the edges without the cards. Needs the Canvas renderer.
    */
-  node?: GraphNodeContent<any>
+  node: GraphNodeContent<any>
 }>
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -1607,7 +1607,7 @@ export const Graph = /* @__PURE__ */ defineComponent({
         if (runtime === null) return null
         const current = runtime.engine
         const next =
-          options?.extent === 'rendered' || options?.nodeIds
+          !options || options.extent === 'rendered' || options.nodeIds
             ? current.fitToView(options)
             : current.setViewport(
                 fitBounds(
