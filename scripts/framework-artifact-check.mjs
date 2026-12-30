@@ -41,6 +41,8 @@ export async function checkFrameworkArtifacts({ root, run, installConsumer }) {
     const readme = await readFile(path.join(installed, 'README.md'), 'utf8')
     assert.equal(readme.split(/\r?\n/, 1)[0], `# ${name}`)
     const fence = '```'
+    // Excerpts without an import cannot run alone. "pnpm docs:examples:check"
+    // covers those.
     const examples = [
       ...readme.matchAll(
         new RegExp(
@@ -49,12 +51,14 @@ export async function checkFrameworkArtifacts({ root, run, installConsumer }) {
         )
       )
     ]
-    assert.equal(examples.length, 1, `${name}: expected one README example`)
-    const [, exampleSource] = examples[0]
-    assert.ok(
-      exampleSource.includes(`from '${name}'`),
-      `${name}: README must import the public package`
+      .map(([, source]) => source)
+      .filter((source) => source.includes(`from '${name}'`))
+    assert.equal(
+      examples.length,
+      1,
+      `${name}: expected one complete README example`
     )
+    const [exampleSource] = examples
     await writeFile(path.join(consumer, example), exampleSource)
     const probe = `${fixture}.mjs`
     for (const file of [`${fixture}.ts`, probe, ...(loader ? [loader] : [])])

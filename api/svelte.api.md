@@ -1039,7 +1039,7 @@ interface GraphPopoverProps extends Omit<GraphPopoverOptions<any, any>, 'onClose
 }
 
 // GraphPopoverSide
-type GraphPopoverSide = GraphSide;
+type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphProps @experimental
 interface GraphProps {
@@ -1521,9 +1521,6 @@ interface GraphMenuRow {
     readonly description?: string;
     readonly disabled?: boolean;
 }
-
-// GraphSide
-type GraphSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphTableColumnBase
 interface GraphTableColumnBase {

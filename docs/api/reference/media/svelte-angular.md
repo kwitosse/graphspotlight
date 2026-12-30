@@ -443,9 +443,6 @@ In Angular:
   `(pinnedChange)`.
 - `<GraphDescription />` and `<graphspotlight-description />` show the graph in words.
   Screen readers get the text also without them. `description` of the graph changes it.
-- `<GraphMergedEdges>` in Svelte and `<graphspotlight-merged-edges>` in Angular draw many
-  edges between the same two nodes as one line that opens on a double click. See
-  [merge parallel edges](../guides/explore.md#merge-parallel-edges).
 - `<GraphToolbar>` in Svelte and `<graphspotlight-toolbar>` in Angular show buttons at
   everything that is selected, with the same entries as the context menu.
 - `<GraphPopover>` in Svelte and `<graphspotlight-popover>` in Angular keep your own

@@ -3,7 +3,8 @@ import { graphScreenPoint } from '@graphspotlight/renderer/internal'
 
 import type { GraphItemBounds } from './item-place.js'
 
-export type GraphSide = 'top' | 'right' | 'bottom' | 'left'
+/** Where a popover sits next to its item. */
+export type GraphPopoverSide = 'top' | 'right' | 'bottom' | 'left'
 
 /** Room between the item and the panel. */
 const GAP = 10
@@ -45,7 +46,7 @@ export function placeBeside(
   },
   size: { readonly width: number; readonly height: number },
   view: { readonly width: number; readonly height: number },
-  side: GraphSide = 'top'
+  side: GraphPopoverSide = 'top'
 ): { readonly x: number; readonly y: number } {
   const all = [bounds, ...labels.map((label) => label.bounds)]
   const box = {
@@ -54,13 +55,13 @@ export function placeBeside(
     right: Math.max(...all.map(({ right }) => right)),
     bottom: Math.max(...all.map(({ bottom }) => bottom))
   }
-  const room: Record<GraphSide, number> = {
+  const room: Record<GraphPopoverSide, number> = {
     top: box.top - size.height,
     bottom: view.height - box.bottom - size.height,
     left: box.left - size.width,
     right: view.width - box.right - size.width
   }
-  const order: readonly GraphSide[] =
+  const order: readonly GraphPopoverSide[] =
     side === 'top' || side === 'bottom'
       ? [side, side === 'top' ? 'bottom' : 'top', 'right', 'left']
       : [side, side === 'right' ? 'left' : 'right', 'top', 'bottom']

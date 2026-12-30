@@ -16,7 +16,6 @@ you need:
 | `GraphFilter`        | Switch values in your data off, or keep a range of numbers    |
 | `GraphStylePicker`   | Choose what colors and sizes show, with a legend              |
 | `GraphGroupPicker`   | Put nodes with the same value into groups                     |
-| `GraphMergedEdges`   | See many edges between two nodes as one line, and open it     |
 | `GraphHiddenNote`    | See how many nodes they have hidden, undo it or show all      |
 | `GraphPathFinder`    | Pick two or more nodes and see how they are connected         |
 | `GraphHistory`       | Go back and forward through everything they did               |
@@ -95,8 +94,7 @@ components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-filter`, `graphspotlight-details`,
 `graphspotlight-popover`, `graphspotlight-toolbar`, `graphspotlight-context-menu`,
 `graphspotlight-neighborhood`, `graphspotlight-expand`, `graphspotlight-style-picker`,
-`graphspotlight-group-picker`, `graphspotlight-merged-edges`,
-`graphspotlight-hidden-note`, `graphspotlight-path-finder`,
+`graphspotlight-group-picker`, `graphspotlight-hidden-note`, `graphspotlight-path-finder`,
 `graphspotlight-history`, `graphspotlight-changes`, `graphspotlight-notes`,
 `graphspotlight-analysis`, `graphspotlight-pattern-finder`, `graphspotlight-table`,
 `graphspotlight-description` and `graphspotlight-loading`.
@@ -411,94 +409,6 @@ it in Storybook</a>, or
 <a href="../../storybook/?path=/story/react-building-blocks--group-picker-without-react" target="_self">without
 React</a>.
 
-## Merge parallel edges
-
-Payments, calls, mails and flights often connect the same two nodes many times.
-`GraphMergedEdges` draws all of them that go in one direction as one line. It gets wider
-with their number and says how many there are, such as `Payment ×12`:
-
-```tsx
-import {
-  getMergeMenuItems,
-  Graph,
-  GraphContextMenu,
-  GraphDetails,
-  GraphMergedEdges
-} from '@graphspotlight/react'
-
-const graph = {
-  nodes: [
-    { id: 'ada', label: 'Ada' },
-    { id: 'ben', label: 'Ben' }
-  ],
-  edges: [120, 80, 45].map((amount, index) => ({
-    id: `payment-${index}`,
-    source: 'ada',
-    target: 'ben',
-    label: 'Payment',
-    data: { amount }
-  }))
-}
-
-export function Payments() {
-  return (
-    <Graph graph={graph} style={{ height: 480 }}>
-      <GraphMergedEdges />
-      <GraphDetails />
-      <GraphContextMenu
-        items={(target, engine) => getMergeMenuItems(engine, target)}
-      />
-    </Graph>
-  )
-}
-```
-
-A double click on a line shows each edge, and a double click on one of them merges them
-again. `GraphDetails` lists the edges of a selected line, and a press on one opens the
-line and selects it. `getMergeMenuItems` offers the same in the context menu, also for the
-keyboard and touch. Its third argument translates the texts.
-
-To show what the edges are worth instead of their number, tell the amount:
-
-```tsx
-interface Payment {
-  amount: number
-}
-
-const lines = (
-  <GraphMergedEdges<unknown, Payment>
-    amount={(edge) => edge.data?.amount}
-    label={({ amount }) => `€ ${amount}`}
-  />
-)
-```
-
-| Option           | What it does                                                                       |
-| ---------------- | ---------------------------------------------------------------------------------- |
-| `by`             | Edges with different values get a line of their own, for example one for each kind |
-| `amount`         | What the width stands for. Defaults to the number of edges.                        |
-| `label`          | Your own text from `{ edges, amount, value }`, or `false` for none                 |
-| `data`           | The `data` of a line, for your style rules, the details and the tooltip            |
-| `minEdges`       | Fewer edges than this stay on their own. Defaults to 2.                            |
-| `showAmount`     | `false` draws all lines in the same width                                          |
-| `doubleClick`    | `false` turns the double click off                                                 |
-| `defaultOpened`  | Lines that are open at first                                                       |
-| `onOpenedChange` | Reports the open lines. Save them and pass them as `defaultOpened`.                |
-
-- **Your graph stays as it is.** Search still finds each edge, a filter changes the number
-  on the line, and `hideItems`, highlights and the selection in your code still take the ids
-  of your edges.
-- An event such as `onEdgeClick` reports the line. Its edges are in
-  `engine.viewSnapshot().mergedEdges.get(id)?.edges`.
-- A line has no style of its edges, because they can differ. Give it one with `data` or a
-  style rule. The width comes from the merging unless `showAmount` is `false`.
-- A line to a closed group shows its number and width as well. It opens with the group. A
-  saved view does not keep which lines are open.
-- A ref has `open(edgeId)`, `close(edgeId)` and `getOpened()`.
-
-<a href="../../storybook/?path=/story/react-building-blocks--merged-edges" target="_self">Try
-it in Storybook</a>.
-
 ## Focus on a neighborhood
 
 `GraphNeighborhood` shows what is within a number of steps of a node and hides the
@@ -776,14 +686,14 @@ Small moves of the camera belong to the step before them. After going back, some
 new replaces the later steps. With the focus on the graph, the keys `<` and `>` do the
 same as the arrows.
 
-| Option            | What it does                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `parts`           | What makes a step: `groups`, `neighbors`, `grouping`, `filter`, `focus`, `path`, `changes`, `analysis`, `pattern`, `merged`, `hidden`, `selection` and `camera`. All by default. Read once. |
-| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                                                                                         |
-| `keys`            | `false` turns the two keys off                                                                                                                                                              |
-| `defaultState`    | Steps that you stored                                                                                                                                                                       |
-| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                                                                                              |
-| `labels`          | Translates the texts. `step` names a step in your words.                                                                                                                                    |
+| Option            | What it does                                                                                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parts`           | What makes a step: `groups`, `neighbors`, `grouping`, `filter`, `focus`, `path`, `changes`, `analysis`, `pattern`, `hidden`, `selection` and `camera`. All by default. Read once. |
+| `maxSteps`        | Most steps to keep. Defaults to 50.                                                                                                                                               |
+| `keys`            | `false` turns the two keys off                                                                                                                                                    |
+| `defaultState`    | Steps that you stored                                                                                                                                                             |
+| `onHistoryChange` | Reports `{ steps, current }` after each change                                                                                                                                    |
+| `labels`          | Translates the texts. `step` names a step in your words.                                                                                                                          |
 
 If your app keeps the closed groups, the selection or the neighborhood in its own state,
 it hears about each step through the event that it already uses, such as
@@ -1506,41 +1416,6 @@ returns an element. Return nothing for no content.
 `open({ type: 'node', id }, button)`, which opens the menu at the button and closes it
 with the next press, and `close()`. `onOpenChange` reports both.
 
-**Select alike:** `getSelectMenuItems` adds entries that select everything with the same
-value, such as `Select all 12 with Team: Core`, and a node together with its neighbors. On
-the background, they select all nodes or the other ones:
-
-```tsx
-<GraphContextMenu
-  items={(target, engine) => getSelectMenuItems(engine, target)}
-/>
-```
-
-By default, it takes the texts in `data` that others share, and the label of an edge. To
-choose them yourself, pass
-`{ fields: [{ label: 'Team', nodeValue: (node) => node.data?.team }] }` as the third
-argument. The fields of a `GraphStylePicker` fit as well, and `labels` translates the
-texts. On one of several selected items, the entries start from the whole selection. They
-select only what the graph shows, and your `onSelectionChange` hears about it. To put them
-into a submenu, pass them as its `items`. In a
-`GraphToolbar`, pass the first of its items as `target`.
-
-**Save a picture:** `getDownloadMenuItems` adds `Download as PNG` and `Download as SVG` to
-the menu of the background. The file shows the whole graph as it looks now, without what
-is hidden or filtered out:
-
-```tsx
-<GraphContextMenu
-  items={(target, engine) =>
-    getDownloadMenuItems(engine, target, { fileName: 'services' })
-  }
-/>
-```
-
-`labels` translates the texts. For other sizes, see
-[download a PNG](./common-tasks.md#download-a-png), and for paper
-[PDF export](../concepts/pdf-export.md).
-
 For an entry that pins a node, see
 <a href="../../storybook/?path=/story/react-building-blocks--pins" target="_self">the
 example in Storybook</a>.
@@ -1784,7 +1659,6 @@ import {
   attachGraphHiddenNote,
   attachGraphHistory,
   attachGraphLoading,
-  attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
   attachGraphPathFinder,
@@ -1823,7 +1697,6 @@ attachGraphStylePicker(pickerElement, engine, {
 attachGraphGroupPicker(groupElement, engine, {
   fields: [{ label: 'Team', nodeValue: (node) => node.data?.team }]
 })
-attachGraphMergedEdges(engine)
 attachGraphPathFinder(pathElement, engine)
 attachGraphHistory(historyElement, engine)
 attachGraphTable(tableElement, engine)

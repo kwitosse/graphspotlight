@@ -116,6 +116,7 @@ PAGES = {
     "docs/getting-started/isolated-consumers.html",
     "docs/getting-started/nextjs.html",
     "docs/getting-started/nuxt.html",
+    "docs/getting-started/python.html",
     "docs/getting-started/react.html",
     "docs/getting-started/svelte.html",
     "docs/getting-started/sveltekit.html",

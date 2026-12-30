@@ -24,11 +24,10 @@ import {
   MARGIN,
   moveInGraph,
   placeBeside,
-  type GraphSide
+  type GraphPopoverSide
 } from './place-beside.js'
 
-/** Where a popover sits next to its item. */
-export type GraphPopoverSide = GraphSide
+export type { GraphPopoverSide }
 
 export interface GraphPopoverTexts {
   /** Name of the button that closes the popover. Defaults to `Close`. */

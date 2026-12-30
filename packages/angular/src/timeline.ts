@@ -9,9 +9,11 @@ import {
   untracked,
   viewChild
 } from '@angular/core'
+import type { GraphEdge, GraphNode } from '@graphspotlight/core'
 import {
   attachGraphTimeline,
   type GraphEngine,
+  type GraphItemTime,
   type GraphTime,
   type GraphTimelineHandle,
   type GraphTimelineOptions,
@@ -20,8 +22,12 @@ import {
 
 import { graphHosts, injectGraphEngine } from './host.js'
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Lets `nodeTime` name the type of your data.
-type TimelineOptions = GraphTimelineOptions<any, any>
+// Written out, because the compiler would put a path of this repository into the
+// published types of the inputs.
+/* eslint-disable @typescript-eslint/no-explicit-any -- Lets both name the type of your data. */
+type NodeTime = (node: GraphNode<any>) => GraphItemTime
+type EdgeTime = (edge: GraphEdge<any>) => GraphItemTime
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
  * A slider with a play button that shows the graph as it was at one moment, or
@@ -52,12 +58,12 @@ export class GraphTimelineComponent {
    * When a node exists. Without it, or without a value, a node exists as long
    * as one of its edges that has a time.
    */
-  readonly nodeTime = input<TimelineOptions['nodeTime']>()
+  readonly nodeTime = input<NodeTime>()
   /**
    * When an edge exists. It never shows without both of its nodes. Without a
    * value, it exists as long as both nodes do.
    */
-  readonly edgeTime = input<TimelineOptions['edgeTime']>()
+  readonly edgeTime = input<EdgeTime>()
   /** Defaults to the first and the last moment in the data. */
   readonly range = input<readonly [GraphTime, GraphTime]>()
   /**
@@ -167,7 +173,7 @@ export class GraphTimelineComponent {
     this.handle()?.setSpan(span)
   }
 
-  private options(engine: GraphEngine): TimelineOptions {
+  private options(engine: GraphEngine): GraphTimelineOptions {
     return {
       nodeTime: this.nodeTime(),
       edgeTime: this.edgeTime(),

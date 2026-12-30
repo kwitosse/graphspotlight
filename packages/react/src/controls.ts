@@ -38,10 +38,6 @@ export interface GraphPanelProps {
   readonly children?: React.ReactNode
 }
 
-/** Before the browser paints. A server has nothing to place. */
-const useStackEffect =
-  typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect
-
 /**
  * Places your own content in a corner, inside `Graph` and above the drawing.
  * Panels in the same corner stand below each other.
@@ -58,6 +54,9 @@ export function GraphPanel({
   ]
   const ref = React.useRef<HTMLDivElement>(null)
   const view = useGraphView()
+  // Before the browser paints. A server has nothing to place.
+  const useStackEffect =
+    typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect
   useStackEffect(
     () =>
       // Test renderers have no elements.
