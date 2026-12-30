@@ -30,6 +30,7 @@ import {
   type BoxDetails,
   type GroupDirections
 } from './hierarchical-directions.js'
+import { findEdgesToTurn } from './hierarchical-circles.js'
 import { withDiagonals } from './hierarchical-diagonals.js'
 import {
   createGroupTree,
@@ -640,8 +641,23 @@ export class HierarchicalLayout<
         ? previous
         : undefined)
     const directed = rules && directEdges(nodes, edges, rules, cycles)
+    const circles =
+      groups && !rules && !pinned
+        ? yield* findEdgesToTurn(groups, edges, cycles?.along)
+        : undefined
     let leadsBack: ReadonlySet<(typeof edges)[number]> | undefined =
-      directed?.back ?? (cycles && edgesLeadingBack(nodes, edges, cycles))
+      directed?.back
+    if (circles || cycles)
+      leadsBack ??= new Set([
+        ...(circles?.turned ?? []),
+        ...(cycles
+          ? edgesLeadingBack(
+              nodes,
+              edges.filter((edge) => !circles?.settled.has(edge)),
+              cycles
+            )
+          : [])
+      ])
     let level = directed?.level
     const mainSteps = new Set(
       rules?.mainPath.slice(1).flatMap((targetKey, index) => {
