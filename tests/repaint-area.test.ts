@@ -93,12 +93,13 @@ describe('RepaintArea', () => {
         const a = point(),
           b = point()
         const found = area.touchesLine(a, b, 3)
-        // The quick test before it must not lose any.
-        if (found) expect(area.mayTouchLine(a.x, a.y, b.x, b.y, 3)).toBe(true)
         if (found) hits++
-        else
-          for (const { x, y } of pointsOf(a, b, 3))
-            if (area.touches(box(x, y, x, y))) missed++
+        const shows = pointsOf(a, b, 3).some(({ x, y }) =>
+          area.touches(box(x, y, x, y))
+        )
+        if (!shows) continue
+        // The quick test before it must not lose any either.
+        if (!found || !area.mayTouchLine(a.x, a.y, b.x, b.y, 3)) missed++
       }
       expect(missed).toBe(0)
       expect(hits).toBeLessThan(60)
