@@ -7,6 +7,7 @@
     type GraphHistoryOptions,
     type GraphHistoryState
   } from '@graphspotlight/engine'
+  import { LIST_PANEL_Z_INDEX } from '@graphspotlight/engine/internal'
   import GraphPanel from './GraphPanel.svelte'
   import { reportsOf } from './explore.js'
   import { getGraphEngine } from './host.js'
@@ -82,12 +83,12 @@
   <GraphPanel
     position="top-left"
     class={props.class}
-    style="z-index:102;right:12px;width:fit-content;margin:0 auto;{props.style ?? ''}"
+    style="z-index:{LIST_PANEL_Z_INDEX};right:12px;width:fit-content;margin:0 auto;{props.style ?? ''}"
   >
     <div bind:this={element}></div>
   </GraphPanel>
 {:else}
-  <GraphPanel position={props.position} class={props.class} style="z-index:102;{props.style ?? ''}">
+  <GraphPanel position={props.position} class={props.class} style="z-index:{LIST_PANEL_Z_INDEX};{props.style ?? ''}">
     <div bind:this={element}></div>
   </GraphPanel>
 {/if}

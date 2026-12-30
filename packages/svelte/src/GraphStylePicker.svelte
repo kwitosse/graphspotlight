@@ -7,6 +7,7 @@
     type GraphStyleChoice,
     type GraphStylePickerHandle
   } from '@graphspotlight/engine'
+  import { PANEL_MAX_HEIGHT } from '@graphspotlight/engine/internal'
   import GraphPanel from './GraphPanel.svelte'
   import { reportsOf } from './explore.js'
   import { getGraphEngine } from './host.js'
@@ -72,7 +73,7 @@
   <GraphPanel
     position={props.position ?? 'top-right'}
     class={props.class}
-    style="display:flex;max-height:calc(100% - 24px);{props.style ?? ''}"
+    style="display:flex;max-height:{PANEL_MAX_HEIGHT};{props.style ?? ''}"
   >
     <div bind:this={element}></div>
   </GraphPanel>

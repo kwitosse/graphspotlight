@@ -1,4 +1,3 @@
-import type { GraphEngine } from '@graphspotlight/engine'
 import {
   createGridLayout,
   createHierarchicalLayout,
@@ -9,7 +8,8 @@ import {
   GraphContextMenu,
   GraphControls,
   type GraphId,
-  type GraphRef
+  type GraphRef,
+  type GraphEngine
 } from '@graphspotlight/react'
 import { useMemo, useRef, useState } from 'react'
 

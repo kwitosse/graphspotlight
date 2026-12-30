@@ -175,6 +175,7 @@ export type {
 } from '@graphspotlight/renderer'
 export { GraphControlsComponent } from './controls.js'
 export { injectGraphEngine } from './host.js'
+export type { GraphEngine } from './engine.js'
 export { GraphLegendComponent } from './legend.js'
 export { GraphMinimapComponent } from './minimap.js'
 export {

@@ -402,6 +402,7 @@ export type GraphSelectionInput = SelectionStateInput
 export type GraphSelectionState = SelectionState
 export type GraphHoverTarget = HoverTarget
 export type { GraphItemListOptions }
+export type { GraphEngine } from './engine.js'
 // Types that the props use, so that an app needs no second import.
 export type {
   GraphEngineFitOptions,
@@ -838,7 +839,10 @@ export interface GraphRef<NodeData = unknown, EdgeData = unknown> {
   getViewport(): ViewportState | null
   /** Moves the camera at once. Values that you leave out stay as they are. */
   setViewport(viewport: ViewportPartial): ViewportState | null
-  /** `extent: 'rendered'` frames node bodies and labels, not only centers. */
+  /**
+   * Brings the whole graph into view, with a small margin. If you pass options,
+   * add `extent: 'rendered'` to frame whole nodes and labels, not only centers.
+   */
   fitToView(options?: GraphEngineFitOptions): ViewportState | null
   /**
    * Moves the camera to a visible node. Pass `durationMs` to animate it.
@@ -2136,7 +2140,7 @@ function createGraphRef<NodeData, EdgeData>(
       }
 
       const viewport =
-        options?.extent === 'rendered' || options?.nodeIds
+        !options || options.extent === 'rendered' || options.nodeIds
           ? runtime.engine.fitToView(options)
           : runtime.engine.setViewport(
               fitBounds(

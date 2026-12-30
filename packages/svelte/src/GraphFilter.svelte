@@ -8,6 +8,7 @@
     type GraphFilterRanges,
     type GraphFilterHandle
   } from '@graphspotlight/engine'
+  import { LIST_PANEL_Z_INDEX } from '@graphspotlight/engine/internal'
   import GraphPanel from './GraphPanel.svelte'
   import { reportsOf } from './explore.js'
   import { getGraphEngine } from './host.js'
@@ -77,7 +78,7 @@
   <div class={props.class} style={props.style}><div bind:this={element}></div></div>
 {:else}
   <!-- An open list covers the details. -->
-  <GraphPanel position={props.position ?? 'top-right'} class={props.class} style="z-index:102;{props.style ?? ''}">
+  <GraphPanel position={props.position ?? 'top-right'} class={props.class} style="z-index:{LIST_PANEL_Z_INDEX};{props.style ?? ''}">
     <div bind:this={element}></div>
   </GraphPanel>
 {/if}

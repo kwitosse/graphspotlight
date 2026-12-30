@@ -277,6 +277,18 @@ interface GraphDetailsProps<NodeData = unknown, EdgeData = unknown> extends Omit
     readonly style?: React.CSSProperties;
 }
 
+// GraphDownloadMenuOptions
+interface GraphDownloadMenuOptions {
+    readonly fileName?: string;
+    readonly labels?: GraphDownloadMenuTexts;
+}
+
+// GraphDownloadMenuTexts
+interface GraphDownloadMenuTexts {
+    readonly png?: string;
+    readonly svg?: string;
+}
+
 // GraphEdgeClickEvent
 interface GraphEdgeClickEvent<EdgeData = unknown> extends GraphPointerEventBase {
     readonly edgeId: GraphId;
@@ -319,6 +331,9 @@ interface GraphEdgeLineProps<NodeData = unknown, EdgeData = unknown> extends Gra
     readonly children: (edge: GraphEdgeLineItem<EdgeData>) => React.ReactNode;
     readonly view?: GraphRef<NodeData, EdgeData> | null;
 }
+
+// GraphEngine
+type GraphEngine<NodeData = unknown, EdgeData = unknown> = Engine<NodeData, EdgeData>;
 
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
@@ -1545,6 +1560,9 @@ function createReactEdgeOverlayLayer<N = unknown, E = unknown>(options: ReactEdg
 
 // createReactHtmlNodeLayer
 function createReactHtmlNodeLayer<N = unknown, E = unknown>(options: ReactHtmlNodeLayerOptions<N, E>): HtmlGraphLayer<N, E>;
+
+// getDownloadMenuItems
+function getDownloadMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fileName, labels }?: GraphDownloadMenuOptions): readonly GraphMenuItem[];
 
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];

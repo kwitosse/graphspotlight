@@ -43,6 +43,7 @@ class GraphAnalysisComponent {
     readonly openGroups: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphAnalysisTexts | undefined>;
     readonly answerChange: import("@angular/core").OutputEmitterRef<GraphAnalysisChange>;
+    constructor();
     ask(questionId: string | null): void;
     getQuestion(): string | null;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphAnalysisComponent, never>;
@@ -165,6 +166,7 @@ class GraphChangesComponent {
     readonly formatValue: import("@angular/core").InputSignal<((value: unknown, name: string) => string | undefined) | undefined>;
     readonly labels: import("@angular/core").InputSignal<GraphChangesTexts | undefined>;
     readonly changesChange: import("@angular/core").OutputEmitterRef<GraphChangeSet | null>;
+    constructor();
     next(): void;
     previous(): void;
     setVersion(version: GraphChangesVersion): void;
@@ -789,6 +791,18 @@ class GraphDetailsComponent {
     ], true, never>;
 }
 
+// GraphDownloadMenuOptions
+interface GraphDownloadMenuOptions {
+    readonly fileName?: string;
+    readonly labels?: GraphDownloadMenuTexts;
+}
+
+// GraphDownloadMenuTexts
+interface GraphDownloadMenuTexts {
+    readonly png?: string;
+    readonly svg?: string;
+}
+
 // GraphEdgeClickEvent
 interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
     readonly edgeId: GraphId;
@@ -913,6 +927,9 @@ interface GraphEdgeLineTemplateContext {
 interface GraphEdgeTemplateContext {
     readonly $implicit: GraphEdgeContentItem<any>;
 }
+
+// GraphEngine @experimental
+type GraphEngine<NodeData = unknown, EdgeData = unknown> = Engine<NodeData, EdgeData>;
 
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
@@ -1132,6 +1149,7 @@ class GraphFilterComponent {
     readonly labels: import("@angular/core").InputSignal<GraphFilterTexts | undefined>;
     readonly hiddenChange: import("@angular/core").OutputEmitterRef<Readonly<Record<string, readonly string[]>>>;
     readonly rangesChange: import("@angular/core").OutputEmitterRef<Readonly<Record<string, import("@graphspotlight/engine").GraphFilterRange>>>;
+    constructor();
     getHidden(): GraphFilterHidden;
     setHidden(hidden: GraphFilterHidden): void;
     getRanges(): GraphFilterRanges;
@@ -1280,6 +1298,7 @@ class GraphGroupPickerComponent {
     readonly defaultGrouping: import("@angular/core").InputSignal<Partial<GraphGroupingChoice> | undefined>;
     readonly labels: import("@angular/core").InputSignal<GraphGroupPickerTexts | undefined>;
     readonly groupingChange: import("@angular/core").OutputEmitterRef<GraphGroupingChoice>;
+    constructor();
     getGrouping(): GraphGroupingChoice;
     setGrouping(grouping: Partial<GraphGroupingChoice>): void;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphGroupPickerComponent, never>;
@@ -1391,6 +1410,7 @@ class GraphHistoryComponent {
     readonly defaultState: import("@angular/core").InputSignal<GraphHistoryState | undefined>;
     readonly labels: import("@angular/core").InputSignal<GraphHistoryTexts | undefined>;
     readonly historyChange: import("@angular/core").OutputEmitterRef<GraphHistoryState>;
+    constructor();
     back(): boolean;
     forward(): boolean;
     goTo(index: number): boolean;
@@ -1943,6 +1963,7 @@ class GraphNotesComponent {
     readonly formatTime: import("@angular/core").InputSignal<((time: number) => string) | undefined>;
     readonly layer: import("@angular/core").InputSignal<import("@graphspotlight/renderer").GraphAnnotationLayer | undefined>;
     readonly labels: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphNotesTexts | undefined>;
+    constructor();
     goTo(id: string): void;
     add(anchor?: GraphAnnotationAnchor): void;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphNotesComponent, never>;
@@ -2114,6 +2135,7 @@ class GraphPathFinderComponent {
     readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphPathFinderTexts | undefined>;
     readonly pathChange: import("@angular/core").OutputEmitterRef<GraphPathFinderChange>;
+    constructor();
     open(ends?: {
         readonly moreIds?: readonly GraphId[];
         readonly sourceId?: GraphId | null;
@@ -2234,6 +2256,7 @@ class GraphPatternFinderComponent {
     readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphPatternFinderTexts | undefined>;
     readonly matchChange: import("@angular/core").OutputEmitterRef<GraphPatternFinderChange | null>;
+    constructor();
     open(target?: GraphPatternFinderTarget): void;
     close(): void;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphPatternFinderComponent, never>;
@@ -2440,6 +2463,7 @@ class GraphSearchComponent {
     readonly openGroups: import("@angular/core").InputSignal<boolean>;
     readonly labels: import("@angular/core").InputSignal<GraphSearchTexts | undefined>;
     readonly result: import("@angular/core").OutputEmitterRef<Item>;
+    constructor();
     focus(): void;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphSearchComponent, never>;
     static ɵcmp: i0.ɵɵComponentDeclaration<GraphSearchComponent, "graphspotlight-search", never, {
@@ -2536,6 +2560,7 @@ class GraphStylePickerComponent {
     ] | undefined>;
     readonly labels: import("@angular/core").InputSignal<GraphStylePickerTexts | undefined>;
     readonly choiceChange: import("@angular/core").OutputEmitterRef<GraphStyleChoice>;
+    constructor();
     getChoice(): GraphStyleChoice;
     setChoice(choice: Partial<GraphStyleChoice>): void;
     static ɵfac: i0.ɵɵFactoryDeclaration<GraphStylePickerComponent, never>;
@@ -3025,6 +3050,9 @@ const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewPr
 
 // createGraphAnnotations
 function createGraphAnnotations(input?: unknown, options?: GraphAnnotationLimits): GraphAnnotations;
+
+// getDownloadMenuItems
+function getDownloadMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fileName, labels }?: GraphDownloadMenuOptions): readonly GraphMenuItem[];
 
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];

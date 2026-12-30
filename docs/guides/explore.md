@@ -95,8 +95,14 @@ components have the same names. In Angular they are `graphspotlight-search`,
 `graphspotlight-filter`, `graphspotlight-details`,
 `graphspotlight-popover`, `graphspotlight-toolbar`, `graphspotlight-context-menu`,
 `graphspotlight-neighborhood`, `graphspotlight-expand`, `graphspotlight-style-picker`,
-`graphspotlight-group-picker`, `graphspotlight-merged-edges`, `graphspotlight-hidden-note`, `graphspotlight-path-finder`,
-`graphspotlight-history`, `graphspotlight-description` and `graphspotlight-loading`.
+`graphspotlight-group-picker`, `graphspotlight-merged-edges`,
+`graphspotlight-hidden-note`, `graphspotlight-path-finder`,
+`graphspotlight-history`, `graphspotlight-changes`, `graphspotlight-notes`,
+`graphspotlight-analysis`, `graphspotlight-pattern-finder`, `graphspotlight-table`,
+`graphspotlight-description` and `graphspotlight-loading`.
+
+Path finding between more than two nodes, questions and patterns also need
+`@graphspotlight/analytics`. Install it with `npm install @graphspotlight/analytics`.
 
 ## Search
 
@@ -538,7 +544,7 @@ export function Lineage() {
 | `fitToView`     | Moves the camera to the neighborhood, and back at the end. Defaults to true.        |
 | `onFocusChange` | A `GraphHistory` went to another neighborhood. Keep it in your state.               |
 
-Edges without `directed: true` count in both directions. Nodes keep their places,
+Edges with `directed: false` count in both directions. Nodes keep their places,
 and at the end the camera returns to where it was.
 
 Steps follow only what the filter, `viewFilters` and the
@@ -679,6 +685,7 @@ export function Trains() {
   return (
     <Graph
       graph={graph}
+      style={{ height: 480 }}
       onReady={setView}
       onEdgeClick={({ edgeId, worldPoint }) => {
         const engine = view?.getEngine()
@@ -1746,9 +1753,11 @@ React</a>.
 
 `GraphSearch`, `GraphFilter`, `GraphStylePicker`, `GraphGroupPicker`, `GraphHiddenNote`, `GraphPathFinder`,
 `GraphHistory`, `GraphChanges`, `GraphNotes`, `GraphDescription`, `GraphAnalysis` and `GraphPatternFinder` take a corner as
-`position`. With `static` they
-stay where you put them, for example together in one `GraphPanel`. Give that panel
-the style `{ zIndex: 102 }`, so that an open list covers the details.
+`position`. Parts in the same corner move below each other, in the order in which you
+write them. An open list covers what is below it.
+
+With `static` they stay where you put them, for example together in one `GraphPanel`.
+Give that panel the style `{ zIndex: 102 }`, so that an open list covers the details.
 
 To put a part next to the graph, pass it the view from `onReady` as `view`. The popover and the loading sign also need an element with
 `position: relative` around them and the graph.

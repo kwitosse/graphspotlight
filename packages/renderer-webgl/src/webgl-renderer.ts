@@ -451,6 +451,9 @@ export class WebGLGraphRenderer<
     const glCanvas = document.createElement('canvas')
     glCanvas.setAttribute('data-graphora-renderer-layer', 'webgl')
     glCanvas.style.display = 'block'
+    // With a percentage, it claims no width in a grid or flex layout. Otherwise
+    // the graph could grow with the window, but never shrink again.
+    glCanvas.style.maxWidth = 'calc(100% + 1px)'
     const labelCanvas = document.createElement('canvas')
     labelCanvas.setAttribute('data-graphora-renderer-layer', 'labels')
     Object.assign(labelCanvas.style, {
@@ -1255,7 +1258,7 @@ export class WebGLGraphRenderer<
   private applyDisplaySize(): void {
     for (const element of [this.glCanvas, this.labelCanvas, this.root]) {
       if (element === null) continue
-      element.style.width = `${this.size.width}px`
+      if (element !== this.root) element.style.width = `${this.size.width}px`
       element.style.height = `${this.size.height}px`
     }
   }

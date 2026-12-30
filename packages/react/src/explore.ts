@@ -64,7 +64,12 @@ import {
   type GraphTableOptions,
   type GraphToolbarOptions
 } from '@graphspotlight/engine'
-import { fitIcon, mapMenuEntries } from '@graphspotlight/engine/internal'
+import {
+  fitIcon,
+  LIST_PANEL_Z_INDEX,
+  mapMenuEntries,
+  PANEL_MAX_HEIGHT
+} from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
 import type {
   GraphAnnotationAnchor,
@@ -163,7 +168,7 @@ function placed<N, E>(
           position: position!,
           className,
           // An open list covers the details.
-          style: { zIndex: 102, ...style }
+          style: { zIndex: LIST_PANEL_Z_INDEX, ...style }
         },
         host
       )
@@ -299,7 +304,7 @@ export function GraphStylePicker<NodeData = unknown, EdgeData = unknown>({
       ? {
           zIndex: 100,
           display: 'flex',
-          maxHeight: 'calc(100% - 24px)',
+          maxHeight: PANEL_MAX_HEIGHT,
           ...style
         }
       : style

@@ -46,12 +46,19 @@ export const nodeName = (node: GraphNode): string =>
 
 /** The label. An edge without one is named by its nodes. */
 export function itemName(item: GraphItem): string {
+  return (item.type === 'edge' && item.edge.label) || endsName(item)
+}
+
+function endsName(item: GraphItem): string {
   if (item.type === 'node') return nodeName(item.node)
   const { edge, source, target } = item
-  return (
-    edge.label ||
-    `${source ? nodeName(source) : edge.source} ${edge.directed ? '→' : '—'} ${target ? nodeName(target) : edge.target}`
-  )
+  return `${source ? nodeName(source) : edge.source} ${edge.directed ? '→' : '—'} ${target ? nodeName(target) : edge.target}`
+}
+
+/** For lists: several edges often have the same label, so it names the nodes, too. */
+export function listName(item: GraphItem): string {
+  const label = item.type === 'edge' && item.edge.label
+  return endsName(item) + (label ? ` (${label})` : '')
 }
 
 export function edgeItem<N, E>(

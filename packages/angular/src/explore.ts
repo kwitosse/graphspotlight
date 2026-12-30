@@ -133,7 +133,7 @@ import type {
 } from '@graphspotlight/renderer'
 
 import { graphHosts, injectGraphEngine } from './host.js'
-import { PANEL_STYLES, type GraphPanelPosition } from './panel.js'
+import { PANEL_STYLES, stackHost, type GraphPanelPosition } from './panel.js'
 
 // The components are not generic. `any` lets an app use its own records.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -222,7 +222,7 @@ export function inZone(): <Result>(run: () => Result) => Result {
 // An open list covers the details.
 const LIST_STYLES = `${PANEL_STYLES}
   :host { display: block; }
-  :host([data-position]) { z-index: 102; }
+  :host([data-position]) { z-index: calc(102 + var(--graphspotlight-order, 0)); }
   :host([data-position='static']) { position: static; }
 `
 
@@ -282,6 +282,10 @@ export class GraphSearchComponent {
     (engine, options) =>
       attachGraphSearch(this.element().nativeElement, engine, options)
   )
+
+  constructor() {
+    stackHost(this.position)
+  }
 
   /** Moves the keyboard focus into the field, for example for a shortcut. */
   focus(): void {
@@ -352,6 +356,10 @@ export class GraphFilterComponent {
       attachGraphFilter(this.element().nativeElement, engine, options)
   )
 
+  constructor() {
+    stackHost(this.position)
+  }
+
   getHidden(): GraphFilterHidden {
     return this.handle()?.getHidden() ?? {}
   }
@@ -389,7 +397,7 @@ export class GraphFilterComponent {
       }
       :host([data-position]) {
         display: flex;
-        max-height: calc(100% - 24px);
+        max-height: calc(100% - 24px - var(--graphspotlight-taken, 0px));
       }
       :host([data-position='static']) {
         display: block;
@@ -445,6 +453,10 @@ export class GraphStylePickerComponent {
     (engine, options) =>
       attachGraphStylePicker(this.element().nativeElement, engine, options)
   )
+
+  constructor() {
+    stackHost(this.position)
+  }
 
   getChoice(): GraphStyleChoice {
     return this.handle()?.getChoice() ?? { colorBy: null, sizeBy: null }
@@ -512,6 +524,10 @@ export class GraphGroupPickerComponent {
       attachGraphGroupPicker(this.element().nativeElement, engine, options)
   )
 
+  constructor() {
+    stackHost(this.position)
+  }
+
   getGrouping(): GraphGroupingChoice {
     return this.handle()?.getGrouping() ?? NO_GROUPING
   }
@@ -573,6 +589,7 @@ export class GraphHiddenNoteComponent {
   private readonly run = inZone()
 
   constructor() {
+    stackHost(this.position)
     useControl<GraphHiddenNoteOptions, Handle<GraphHiddenNoteOptions>>(
       this.engine,
       () => ({
@@ -983,6 +1000,10 @@ export class GraphPathFinderComponent {
       attachGraphPathFinder(this.element().nativeElement, engine, options)
   )
 
+  constructor() {
+    stackHost(this.position)
+  }
+
   /** Opens the panel, for example from a menu entry. */
   open(ends?: {
     readonly sourceId?: GraphId | null
@@ -1074,6 +1095,10 @@ export class GraphChangesComponent {
       attachGraphChanges(this.element().nativeElement, engine, options)
   )
 
+  constructor() {
+    stackHost(this.position)
+  }
+
   /** Goes to the next change, and from the last one to the first. */
   next(): void {
     this.handle()?.next()
@@ -1157,6 +1182,10 @@ export class GraphNotesComponent {
       attachGraphNotes(this.element().nativeElement, engine, options)
   )
 
+  constructor() {
+    stackHost(this.position)
+  }
+
   /** Selects a note and moves the camera to its place. */
   goTo(id: string): void {
     this.handle()?.goTo(id)
@@ -1239,6 +1268,10 @@ export class GraphHistoryComponent {
       attachGraphHistory(this.element().nativeElement, engine, options)
   )
 
+  constructor() {
+    stackHost(this.position)
+  }
+
   /** Returns false when there is no earlier step. */
   back(): boolean {
     return this.handle()?.back() ?? false
@@ -1311,6 +1344,7 @@ export class GraphDescriptionComponent {
     viewChild.required<ElementRef<HTMLElement>>('element')
 
   constructor() {
+    stackHost(this.position)
     useControl<GraphDescriptionOptions, Handle<GraphDescriptionOptions>>(
       this.engine,
       () => ({ text: this.text() }),
@@ -1752,6 +1786,10 @@ export class GraphAnalysisComponent {
       attachGraphAnalysis(this.element().nativeElement, engine, options)
   )
 
+  constructor() {
+    stackHost(this.position)
+  }
+
   /** Asks the question with this ID. Null takes the answer away. */
   ask(questionId: string | null): void {
     this.handle()?.ask(questionId)
@@ -1838,6 +1876,10 @@ export class GraphPatternFinderComponent {
     (engine, options) =>
       attachGraphPatternFinder(this.element().nativeElement, engine, options)
   )
+
+  constructor() {
+    stackHost(this.position)
+  }
 
   /** Opens the panel, and searches when there is something to search for. */
   open(target?: GraphPatternFinderTarget): void {

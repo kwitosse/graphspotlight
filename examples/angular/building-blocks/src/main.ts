@@ -73,7 +73,8 @@ import {
   type GraphPathFinderChange,
   type GraphPatternFinderChange,
   type GraphStyleField,
-  type GraphSummary
+  type GraphSummary,
+  type GraphEngine
 } from '@graphspotlight/angular'
 import type {
   GraphEdge,
@@ -82,7 +83,6 @@ import type {
   RawGraph
 } from '@graphspotlight/core'
 import type {
-  GraphEngine,
   GraphFilterFacet,
   GraphItem,
   GraphMenuEntry,

@@ -886,6 +886,18 @@ const GraphDetails: import("vue").DefineComponent<import("vue").ExtractPropTypes
     position: GraphDetailsPosition;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
+// GraphDownloadMenuOptions
+interface GraphDownloadMenuOptions {
+    readonly fileName?: string;
+    readonly labels?: GraphDownloadMenuTexts;
+}
+
+// GraphDownloadMenuTexts
+interface GraphDownloadMenuTexts {
+    readonly png?: string;
+    readonly svg?: string;
+}
+
 // GraphEdgeClickEvent @experimental
 interface GraphEdgeClickEvent<E = unknown> extends GraphPointerEventBase {
     readonly edgeId: GraphId;
@@ -941,7 +953,7 @@ const GraphEdgeContent: import("vue").DefineComponent<import("vue").ExtractPropT
     fixedSize: boolean;
     keepLabel: boolean;
 }, SlotsType<{
-    default?: {
+    default: {
         edge: Edge;
     };
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -981,7 +993,7 @@ const GraphEdgeLine: import("vue").DefineComponent<import("vue").ExtractPropType
         type: PropType<(edge: Edge) => boolean>;
     };
 }>> & Readonly<{}>, {}, SlotsType<{
-    default?: {
+    default: {
         edge: Line;
     };
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -993,6 +1005,9 @@ interface GraphEdgeLineItem<EdgeData = unknown> extends GraphEdgeContentItem<Edg
     readonly targetPoint: WorldPoint;
     readonly middlePoint: WorldPoint;
 }
+
+// GraphEngine @experimental
+type GraphEngine<NodeData = unknown, EdgeData = unknown> = Engine<NodeData, EdgeData>;
 
 // GraphEngineFitOptions
 interface GraphEngineFitOptions extends FitBoundsOptions {
@@ -3417,6 +3432,9 @@ const bridgeHiddenNodes: (options?: Partial<GraphViewProjection>) => GraphViewPr
 // createGraphAnnotations
 function createGraphAnnotations(input?: unknown, options?: GraphAnnotationLimits): GraphAnnotations;
 
+// getDownloadMenuItems
+function getDownloadMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>, { fileName, labels }?: GraphDownloadMenuOptions): readonly GraphMenuItem[];
+
 // getExpandMenuItems
 function getExpandMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, target: GraphMenuTarget<NodeData, EdgeData>): readonly GraphMenuItem[];
 
@@ -3474,8 +3492,8 @@ type GraphSide = 'bottom' | 'left' | 'right' | 'top';
 
 // GraphSlots
 type GraphSlots = SlotsType<{
-    default?: () => any;
-    node?: GraphNodeContent<any>;
+    default: any;
+    node: GraphNodeContent<any>;
 }>;
 
 // GraphTableColumnBase

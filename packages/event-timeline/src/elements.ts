@@ -80,7 +80,7 @@ export function createElements(document: Document) {
   const scroller = create(
     document,
     'div',
-    'position:relative;flex:1 1 320px;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;'
+    'position:relative;flex:1 1 320px;contain:inline-size;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;'
   )
   scroller.tabIndex = -1
   const spacer = add(scroller, 'div', 'position:relative;min-height:100%;')
@@ -185,6 +185,8 @@ export function prepareCanvas(
     canvas.width = w
     canvas.height = h
     canvas.style.width = `${width}px`
+    // With a percentage, it claims no width, so the timeline can also shrink.
+    canvas.style.maxWidth = 'calc(100% + 1px)'
     canvas.style.height = `${height}px`
   }
   const context = canvas.getContext('2d')

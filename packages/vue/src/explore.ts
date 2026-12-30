@@ -116,8 +116,10 @@ import {
 } from '@graphspotlight/engine'
 import {
   isEmptyElement,
+  LIST_PANEL_Z_INDEX,
   mapMenuEntries,
-  NO_GROUPING
+  NO_GROUPING,
+  PANEL_MAX_HEIGHT
 } from '@graphspotlight/engine/internal'
 import type { GraphId } from '@graphspotlight/core'
 import type {
@@ -227,7 +229,7 @@ function placed(
   host: ShallowRef<HTMLElement | null>,
   position: Placement,
   view: unknown,
-  style = 'z-index:102'
+  style = `z-index:${LIST_PANEL_Z_INDEX}`
 ) {
   const content = () => h('div', { ref: host })
   return position === 'static' || view !== undefined
@@ -454,7 +456,7 @@ export const GraphStylePicker = /* @__PURE__ */ defineComponent({
         host,
         props.position,
         props.view,
-        'display:flex;max-height:calc(100% - 24px)'
+        `display:flex;max-height:${PANEL_MAX_HEIGHT}`
       )
   }
 })
@@ -1288,7 +1290,12 @@ export const GraphHistory = /* @__PURE__ */ defineComponent({
     } satisfies GraphHistoryExpose)
     return () =>
       props.position === 'top'
-        ? placed(host, 'top-left', props.view, `z-index:102;${CENTERED}`)
+        ? placed(
+            host,
+            'top-left',
+            props.view,
+            `z-index:${LIST_PANEL_Z_INDEX};${CENTERED}`
+          )
         : placed(host, props.position, props.view)
   }
 })

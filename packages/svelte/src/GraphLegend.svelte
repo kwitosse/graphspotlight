@@ -5,6 +5,7 @@
     type GraphLegendHandle,
     type GraphLegendOptions
   } from '@graphspotlight/engine'
+  import { PANEL_MAX_HEIGHT } from '@graphspotlight/engine/internal'
   import GraphPanel from './GraphPanel.svelte'
   import { getGraphEngine, graphHosts } from './host.js'
   import type { GraphLegendProps } from './props.js'
@@ -58,7 +59,7 @@
   <GraphPanel
     position={props.position ?? 'top-right'}
     class={props.class}
-    style="display:flex;max-height:calc(100% - 24px);{props.style ?? ''}"
+    style="display:flex;max-height:{PANEL_MAX_HEIGHT};{props.style ?? ''}"
   >
     {@render legend()}
   </GraphPanel>

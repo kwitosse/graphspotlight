@@ -586,7 +586,7 @@ export function createNotesPanel<NodeData, EdgeData>(
     if (anchor.type === 'world') return ''
     const item = itemOf(anchor)
     if (!item) return texts().missing ?? 'No longer in the graph'
-    const name = tools.itemName(item)
+    const name = tools.listName(item)
     return shown && !shown.own.has(keyOf(anchor))
       ? `${name} (${texts().hidden ?? 'hidden'})`
       : name
@@ -763,7 +763,7 @@ export function createNotesPanel<NodeData, EdgeData>(
     if (!draft || draft.id !== undefined) return ''
     const item = itemOf(draft.anchor)
     if (!item) return texts().atCenter ?? 'In the middle of the view'
-    const name = tools.itemName(item)
+    const name = tools.listName(item)
     return texts().at?.(name) ?? `At ${name}`
   }
   function drawForm(size: number): void {
