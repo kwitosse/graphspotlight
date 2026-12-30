@@ -5,6 +5,107 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## Unreleased
+
+These changes come with `0.1.0-alpha.10`. The new package is
+`@graphspotlight/standalone`.
+
+**Default pictures change**
+
+Saved positions stay as they are. Graphs that are arranged for the first time can look
+different after the update:
+
+- The radial layout puts linked nodes close together on their rings, so far fewer edges
+  cross. In our test graphs with 100 nodes and 129 edges, it was about a tenth. Pass
+  `placement: 'even'` for the rings as they were before.
+- Without `rootId`, the radial layout starts at the node with the most neighbors. Until
+  now, it took the first ID in the alphabet. Pass `rootId` to keep the old middle.
+- In the hierarchical layout, open groups make way for edges between other groups, and
+  groups that lead to each other in a circle follow each other. For that, up to a tenth
+  of all edges point against the direction. Lines with right angles or at 45 degrees
+  keep out of groups they do not belong to.
+- Node names of more than 48 characters continue on the next line, up to three lines.
+  `maxLines: 1` keeps them on one line.
+- More than five edges between the same two nodes stay closer together.
+- The number on a closed group or branch moves to the other side of its node or gets
+  smaller where it would cover a name.
+
+**Changed behavior**
+
+- Pinching on a trackpad zooms as far as the fingers move, about five times as far as
+  before. If you set `pinchZoomSensitivity` to make up for the slow zoom, remove it.
+- When the graph moves under a resting mouse, hover, highlight and tooltip change to what
+  is under the mouse now.
+- The wheel scrolls a list inside an HTML card. The graph zooms again when the list is at
+  its end and the wheel has paused.
+- In Vue, Svelte and Angular, a press on the graph takes the keyboard focus, as in React.
+  Set `focusOnPointerDown` to `false` to keep it in a search field next to the graph.
+- On a graph that is as narrow as a phone, the lists for views, layouts, notes, changes
+  and filters start closed, also with `defaultOpen`.
+- The radial layout takes longer for graphs that are not trees, about 0.06 seconds with
+  100 nodes and 0.2 with 2,000. The hierarchical layout with open groups takes up to
+  about a sixth longer.
+- **TypeScript:** `GraphHistoryPart` has the new values `layout` and `view`. A `switch`
+  that covers every value needs them too.
+
+**New**
+
+- **Without a build step:** `@graphspotlight/standalone` has everything for a graph in one
+  file that a page loads from a CDN with one `import`. See
+  [the guide](docs/getting-started/without-build.md).
+- **Room between crowded nodes:** with `maxSize` in a node style or style rule, a node
+  stops growing at that many pixels, and zooming in further pulls the nodes apart. See
+  [the guide](docs/concepts/rendering-and-layouts.md).
+- `GraphLayoutPicker` lets people arrange a graph in another way and go back to the
+  original. See [the guide](docs/guides/explore.md#let-people-choose-the-layout).
+- `GraphSavedViews` lets people save how the graph looks under a name and open it again.
+  Your app stores the views as JSON. See
+  [the guide](docs/guides/explore.md#saved-views).
+- `GraphMergedEdges` draws all edges in one direction between two nodes as one line that
+  gets wider with their number or amount. See
+  [the guide](docs/guides/explore.md#merge-parallel-edges).
+- **Context menu:** `getSelectMenuItems` selects everything with the same value, and
+  `getDownloadMenuItems` saves the graph as PNG, SVG or PDF.
+- **Vue, Svelte and Angular** have the options that only React had: `collapseOnClick`,
+  `rearrangeOnCollapse`, `focusOnPointerDown`, `nodeDragLifecycle`, `panCancel` and
+  `doubleClickZoomLifecycle`. `GraphResultList` is new in Svelte and Angular.
+- `imagesWithoutCors: true` shows node images from servers that do not let other websites
+  read them. Exports leave these images out and list them.
+- The tree, radial, concentric, circle pack and constrained DAG layouts take any number
+  for `maxNodes` and `maxEdges`. The defaults stay as they were.
+
+The new controls are available for React, Vue, Svelte and Angular, and without a
+framework as a function with `attach` in front, for example `attachGraphSavedViews`.
+
+**Faster**
+
+We measured these against alpha.9 on a computer without a graphics card:
+
+- The automatic layout takes about 45 % less time for graphs with 100 nodes, for example
+  0.07 instead of 0.13 seconds, and about a third less with 200. The pictures stay the
+  same.
+
+Also, the code takes about 0.4 MB less memory in apps built with esbuild.
+
+**Fixed**
+
+- Nodes that are your own components no longer disappear in an exported image, SVG or PDF.
+  A box with their name stands in their place.
+- A graph loads when the data has `null` or a number as a label, as databases return them.
+- A graph that is mounted in a hidden tab or dialog is shown as a whole once it appears.
+- Downloads from the menu show the names of all nodes in large graphs.
+- A panel in a corner no longer covers the title of an open group after a fit.
+- Names on wide edges no longer look struck out.
+- A node no longer stays highlighted when the pointer jumps from it onto a panel.
+- In `createForceLayout` with more than 5,000 nodes, the ends of a star no longer lie on
+  one point.
+- In WebGL, one very long name no longer slows down all others, and names stay at their
+  nodes on very large canvases.
+- `estimateBetweenness` and `estimateEdgeBetweenness` no longer return `NaN` in graphs with
+  a huge number of shortest paths.
+- Layouts in a worker start when the library comes from another address than the page.
+- Pressing the right button during a drag opens no menu.
+
 ## 0.1.0-alpha.9
 
 Published on December 30, 2026. All 26 packages carry an npm provenance
