@@ -1277,7 +1277,7 @@ const stored: GraphNamedView[] = JSON.parse(
 export function Shop() {
   return (
     <Graph graph={shop} style={{ height: 480 }}>
-      <GraphFilter
+      <GraphFilter<{ team: string }>
         facets={[{ label: 'Team', nodeValue: (node) => node.data?.team }]}
       />
       <GraphSavedViews
