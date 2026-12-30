@@ -102,17 +102,14 @@ Continue with the [React guide](docs/getting-started/react.md) or the
   Polars data in a notebook. It is an early alpha.
   [Python guide](docs/getting-started/python.md)
 
-New in `0.1.0-alpha.9`:
+New in `0.1.0-alpha.10`:
 
-- **Diagrams:** Sankey and chord diagrams, org charts and family trees.
-- **Controls:** [open neighbors, group by a field, write notes, find patterns, compare
-  two versions](docs/guides/explore.md) and show a table or an
-  [event timeline](docs/guides/timeline.md#see-every-event-next-to-the-graph) next to
-  the graph.
-- **Edges:** [your own components](docs/concepts/custom-canvas-visuals.md#your-own-edges)
-  and more arrowheads.
-- **Export:** video, and [pictures on a server](docs/guides/server-images.md) without a
-  browser.
+- **No build step:** [load everything from a CDN](docs/getting-started/without-build.md)
+  with one `import`.
+- **Zoom:** crowded places pull apart, because nodes stop growing at twice their size.
+- **Controls:** [save views, choose another layout, merge parallel
+  edges](docs/guides/explore.md) and save the graph as PDF.
+- **Cards:** other nodes make room for a card that opens.
 
 ## When to use something else
 
@@ -199,7 +196,7 @@ See [all demos](https://graphspotlight.dev/gallery/), the
 
 ## Project status
 
-GraphSpotlight is in public alpha. All 26 packages are on npm as `0.1.0-alpha.9`. The
+GraphSpotlight is in public alpha. All 27 packages are on npm as `0.1.0-alpha.10`. The
 API can still change, so pin an exact version. [Project status](docs/project-status.md)
 lists what is experimental and which browsers are tested.
 

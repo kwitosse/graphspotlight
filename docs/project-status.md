@@ -5,8 +5,8 @@ description: 'What to expect from the GraphSpotlight alpha: stability, MIT licen
 
 # Project status
 
-GraphSpotlight is in public alpha. All 26 SDK packages are available on npm at
-`0.1.0-alpha.9`.
+GraphSpotlight is in public alpha. All 27 SDK packages are available on npm at
+`0.1.0-alpha.10`.
 [Install the alpha](./getting-started/isolated-consumers.md#run-the-starter-in-a-new-project)
 or [build from source](./getting-started/#build-from-a-source-checkout).
 
