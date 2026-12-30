@@ -1,9 +1,23 @@
 /* Layout of the viewer. Colors, type and controls are in shared/example-app.css. */
 body {
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
   min-height: 480px;
 }
-#root,
+/* The site frame starts at the same edge as the app. */
+body[data-example-id] .example-introduction {
+  --frame-gutter: 16px;
+}
+/* The site adds its own bar above and links below an example. */
+body[data-example-id] .example-task,
+body[data-example-id] .chapter-footer {
+  display: none;
+}
+#root {
+  flex: 1;
+  min-height: 0;
+}
 .app {
   height: 100%;
 }

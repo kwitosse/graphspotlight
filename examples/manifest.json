@@ -810,7 +810,7 @@
         "canvas": true,
         "interaction": true
       },
-      "guidePath": "/docs/guides/large-graphs.html",
+      "guidePath": "/docs/guides/graphify-viewer.html",
       "prompt": "Click a group to open it, or open your own graph.json.",
       "dataContext": {
         "kind": "sample-or-local-input",

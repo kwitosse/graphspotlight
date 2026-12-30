@@ -424,6 +424,7 @@ export default defineConfig({
           { text: 'Agent replay', link: '/guides/agent-replay.html' },
           { text: 'npm time machine', link: '/guides/npm-time-machine.html' },
           { text: 'dbt lineage', link: '/guides/dbt-lineage.html' },
+          { text: 'graphify viewer', link: '/guides/graphify-viewer.html' },
           {
             text: 'Fraud investigation',
             link: '/guides/fraud-investigation.html'
