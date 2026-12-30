@@ -42,13 +42,13 @@ GETTING_STARTED = "docs/getting-started/index.html"
 INSTALL = "docs/getting-started/isolated-consumers.html"
 INSTALL_ANCHOR = "/" + INSTALL + "#run-the-starter-in-a-new-project"
 INSTALL_CHUNK = re.compile(r"docs/assets/getting-started_isolated-consumers\.md\.[A-Za-z0-9_-]{8}\.js")
-ALPHA_VERSION = b"0.1.0-alpha.8"
-ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 25 SDK packages are available on npm at"
-ALPHA_GETTING_STARTED = (b"All 25 SDK packages are available on npm as <code>" + ALPHA_VERSION
+ALPHA_VERSION = b"0.1.0-alpha.9"
+ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 26 SDK packages are available on npm at"
+ALPHA_GETTING_STARTED = (b"All 26 SDK packages are available on npm as <code>" + ALPHA_VERSION
                          + b"</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "c5e645d4c7d2e4b429a6ddb7cc21efd675848ecb0e5134e3c8b106c0e46f2ca9"
+ALPHA_STATUS_DIGEST = "9575d6210adb486939e2c9a90f0ac6ca042e6168cad07003085b3e2e69ece38b"
 HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
 HOME_STATUS = re.compile(rb'<a\b[^>]*\bhref="\./docs/project-status\.html"[^>]*>\s*MIT license \xc2\xb7 npm alpha\s*</a\s*>')
 INSTALL_WORDS = re.compile(rb"\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\b", re.I)
@@ -264,7 +264,7 @@ CHUNK_PAGES = {name.removeprefix("docs/").removesuffix(".html").replace("/", "_"
 REPO_MAP_SAMPLE = re.compile(r"(?:react/repo-map|blog/demos)/assets/index-[\w-]{8}\.js")
 PUBLISHED = (
     "adapter-csv", "adapter-diagram", "adapter-gexf", "adapter-graphml", "adapter-graphology", "adapter-maplibre",
-    "adapter-neo4j", "analytics", "angular", "core", "editing", "engine", "export-browser", "interactions", "layer-density", "layer-minimap",
+    "adapter-neo4j", "analytics", "angular", "core", "editing", "engine", "event-timeline", "export-browser", "interactions", "layer-density", "layer-minimap",
     "layout-elk", "layout-webgl", "layouts", "react", "renderer", "renderer-webgl", "spatial", "svelte", "vue",
 )
 SDK_PACKAGE = rb"@graphspotlight/(?:" + "|".join(sorted(PUBLISHED, reverse=True)).encode() + rb")"

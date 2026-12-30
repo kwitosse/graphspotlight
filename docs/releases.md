@@ -4,10 +4,10 @@ search: false
 
 # Releases
 
-The public npm alpha is `0.1.0-alpha.8`. Install it with the
+The public npm alpha is `0.1.0-alpha.9`. Install it with the
 [starter guide](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 That package family was built from revision
-`d7dff59544e458836dda03ba6c7eb87f0c354740`. The examples and docs also record
+`d9519e7fa5f56b3262eef88962c3668336afc11d`. The examples and docs also record
 their own build revision.
 
 ## Identify the preview you are using
@@ -74,7 +74,7 @@ Every user-visible change adds a changeset (`pnpm changeset`). To rehearse the
 next fixed-family prerelease from a clean checkout of the committed revision:
 
 ```sh
-pnpm release:candidate -- --expect 0.1.0-alpha.9
+pnpm release:candidate -- --expect 0.1.0-alpha.10
 ```
 
 The output in `dist/release-candidate/` holds the tarballs, their hashes, the
@@ -167,12 +167,14 @@ and then fails. Fix the cause and re-run only the failed job.
   apply to their own code/assets. Research/reference exports are not relicensed.
 - Package namespace: `@graphspotlight/*`. The first 23 packages were published on
   December 15, 2026 as the fixed family `0.1.0-alpha.0`. `adapter-diagram` followed
-  with `0.1.0-alpha.6` and `adapter-neo4j` with `0.1.0-alpha.7`.
+  with `0.1.0-alpha.6`, `adapter-neo4j` with `0.1.0-alpha.7` and `event-timeline`
+  with `0.1.0-alpha.9`.
 - Development versions stay `0.0.0`. `0.1.0-alpha.1` and `0.1.0-alpha.2`
   were published on December 23, 2026, `0.1.0-alpha.3`
   and `0.1.0-alpha.4` on December 24, `0.1.0-alpha.5` on December 25, and
-  `0.1.0-alpha.6` and `0.1.0-alpha.7` on December 27, and `0.1.0-alpha.8` on
-  December 28. The next registry candidate is `0.1.0-alpha.9`.
+  `0.1.0-alpha.6` and `0.1.0-alpha.7` on December 27, `0.1.0-alpha.8` on
+  December 28 and `0.1.0-alpha.9` on December 30. The next registry candidate is
+  `0.1.0-alpha.10`.
 - The root MIT notice retains its original contributor attribution. Verify the
   author and repository fields in each packed manifest against the approved
   public source and retained notices before release.

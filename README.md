@@ -100,7 +100,7 @@ Continue with the [React guide](docs/getting-started/react.md) or the
 - **Not tied to React.** The engine, Canvas renderer and layouts work without a
   framework. Bindings for Vue, Svelte and Angular are experimental.
 
-These come with the next version. They are in this repository, but not on npm yet:
+New in `0.1.0-alpha.9`:
 
 - **Diagrams:** Sankey and chord diagrams, org charts and family trees.
 - **Controls:** [open neighbors, group by a field, write notes, find patterns, compare
@@ -182,7 +182,7 @@ See [all demos](https://graphspotlight.dev/gallery/), the
 
 ## Project status
 
-GraphSpotlight is in public alpha. All 25 packages are on npm as `0.1.0-alpha.8`. The
+GraphSpotlight is in public alpha. All 26 packages are on npm as `0.1.0-alpha.9`. The
 API can still change, so pin an exact version. [Project status](docs/project-status.md)
 lists what is experimental and which browsers are tested.
 
