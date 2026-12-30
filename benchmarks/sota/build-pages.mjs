@@ -30,10 +30,14 @@ export const workspacePackages = (packages) => ({
 })
 
 export async function buildPages(outdir) {
-  await esbuild.build({
-    entryPoints: ['page', 'input-page', 'navigation', 'updates', 'cards'].map(
-      (page) => path.join(here, `browser/${page}.mjs`)
-    ),
+  // One by one, or a page would also load what only the others need.
+  for (const page of ['page', 'input-page', 'navigation', 'updates', 'cards'])
+    await buildPage(page, outdir)
+}
+
+const buildPage = (page, outdir) =>
+  esbuild.build({
+    entryPoints: [path.join(here, `browser/${page}.mjs`)],
     outdir,
     bundle: true,
     splitting: true,
@@ -52,4 +56,3 @@ export async function buildPages(outdir) {
     plugins: [workspacePackages(packages)],
     logLevel: 'error'
   })
-}

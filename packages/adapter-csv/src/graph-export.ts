@@ -240,7 +240,7 @@ function validateExportIds(
 }
 
 function protectSpreadsheetCell(value: string): string {
-  return /^(?:[\t\r\n]|\s*[=+@\-＝＋＠－])/u.test(value) ? "'" + value : value
+  return /^(?:[\t\r\n]|\s*[=+@\-\uFF1D\uFF0B\uFF20\uFF0D])/u.test(value) ? "'" + value : value
 }
 
 function encodeCell(
