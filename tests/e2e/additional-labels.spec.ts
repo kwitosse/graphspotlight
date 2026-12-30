@@ -62,6 +62,9 @@ test('two real Canvas labels on one edge keep distinct hover/click identities an
     })
   ).toBeVisible()
   const companion = list.getByRole('button', { name: 'Weight: 42' })
+  // Firefox can report the resting mouse again when the focus moves.
+  await page.mouse.move(0, 0)
+  await expect(status).toHaveAttribute('data-label-id', '')
   await companion.focus()
   await page.keyboard.press('Enter')
   await expect(status).toHaveAttribute('data-label-id', 'weight')
