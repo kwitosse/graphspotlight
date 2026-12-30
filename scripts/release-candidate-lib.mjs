@@ -263,15 +263,15 @@ export function pendingChangesets(ids, pre) {
  */
 export async function movePublishedChangesets(directory) {
   const file = path.join(directory, 'pre.json')
-  const { changesets, initialVersions, ...pre } = JSON.parse(
-    await readFile(file, 'utf8')
-  )
+  const pre = JSON.parse(await readFile(file, 'utf8'))
   await mkdir(path.join(directory, 'pre'), { recursive: true })
-  for (const id of changesets ?? [])
+  for (const id of pre.changesets ?? [])
     await rename(
       path.join(directory, `${id}.md`),
       path.join(directory, 'pre', `${id}.md`)
     )
+  delete pre.changesets
+  delete pre.initialVersions
   await writeFile(file, JSON.stringify(pre, null, 2) + '\n')
 }
 
