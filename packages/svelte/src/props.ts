@@ -776,6 +776,7 @@ export interface GraphResultListProps {
   readonly onactivate?: (target: ExplorationTarget) => void
 }
 
+/** @experimental */
 export interface GraphMergedEdgesProps extends Omit<
   GraphMergedEdgesOptions<any>,
   'onOpenedChange' | 'onError'

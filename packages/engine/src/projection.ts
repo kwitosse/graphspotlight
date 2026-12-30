@@ -179,9 +179,7 @@ export function evaluateProjection<N, E>(
   evidence: readonly GraphEdge<E>[]
 ) {
   if (source.nodes.length > 20000 || source.edges.length > 100000)
-    fail(
-      'Projection source exceeds hard indexing limits (20k nodes / 100k edges).'
-    )
+    fail('Projection source exceeds 20k nodes / 100k edges.')
   const nodeByKey = new Map(source.nodes.map((n) => [n.key, n])),
     edgeByKey = new Map(source.edges.map((e) => [e.key, e]))
   const visible = new Set(visibleNodes.map((n) => n.key))

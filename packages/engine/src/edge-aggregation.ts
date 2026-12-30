@@ -121,7 +121,7 @@ export function normalizeEdgeAggregation<N, E>(
   )
     fail(
       'invalid',
-      'Aggregation needs a bounded nonempty id, a key callback and optional weight/label callbacks or label: false.'
+      'Aggregation needs a nonempty id, a key callback and optional weight/label callbacks or label: false.'
     )
   return Object.freeze({ id, key, weight, label, ...budgets })
 }
@@ -159,7 +159,7 @@ function keyTuple(
     if (!descriptor || !Object.hasOwn(descriptor, 'value'))
       fail(
         'invalid',
-        'Key tuple needs own data entries, without holes/accessors.',
+        'Aggregation key must have no holes or accessors.',
         edgeKey,
         'key'
       )
@@ -194,7 +194,7 @@ function bucketIdentity(
   encodedKey: string
 ): string {
   if (a.length > 4096 || b.length > 4096)
-    fail('limit', 'Aggregation endpoint identity exceeds 4096 characters.')
+    fail('limit', 'Aggregation identity exceeds 4096 characters.')
   const encoded =
     '["graphora","edge-aggregation",' +
     JSON.stringify(id) +
@@ -208,15 +208,12 @@ function bucketIdentity(
     encodedKey +
     ']'
   if (encoded.length > 65536)
-    fail('limit', 'Aggregation identity exceeds its hard character limit.')
+    fail('limit', 'Aggregation identity budget exceeded.')
   return encoded
 }
 export function assertAggregationSourceBudget(source: GraphSnapshot) {
   if (source.nodes.length > 20000 || source.edges.length > 100000)
-    fail(
-      'limit',
-      'Aggregation source namespace exceeds hard indexing limits (20k nodes / 100k edges).'
-    )
+    fail('limit', 'Aggregation source exceeds 20k nodes / 100k edges.')
 }
 
 function invokeAggregation<T>(
@@ -372,7 +369,7 @@ export function evaluateEdgeAggregation<N, E>(
         (retainedIdentityCharacters += identity.length) >
           config.maxIdentityCharacters
       )
-        fail('limit', 'Aggregation bucket/retained-identity budget exceeded.')
+        fail('limit', 'Aggregation identity budget exceeded.')
       bucket = {
         a,
         b,
@@ -402,7 +399,7 @@ export function evaluateEdgeAggregation<N, E>(
         ++outputs > config.maxOutputEdges ||
         (identityCharacters += identity.length) > config.maxIdentityCharacters
       )
-        fail('limit', 'Aggregation output/identity budget exceeded.')
+        fail('limit', 'Aggregation output budget exceeded.')
       if (sourceKeys.has(identity))
         fail('collision', 'Aggregation identity collides with a source item.')
     }

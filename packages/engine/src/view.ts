@@ -685,7 +685,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         sourceVersion !== this.latestSourceVersion
       ) {
         throw new Error(
-          'Graph view evaluation was superseded by reentrant view work.'
+          'Graph view evaluation was superseded by other view work.'
         )
       }
 
@@ -702,7 +702,7 @@ export class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {
         )
           throw new GraphViewAggregationError(
             'stale',
-            'Aggregation was superseded by source, configuration or destroy work.'
+            'Aggregation was superseded by other view work.'
           )
       }
       const aggregated =
