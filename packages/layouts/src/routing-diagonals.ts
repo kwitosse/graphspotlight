@@ -21,7 +21,7 @@ export interface SquareRoute {
 /** @internal */
 export interface DiagonalOptions {
   /** Whether nothing is on a diagonal line. */
-  readonly isClear: (a: Point, b: Point) => boolean
+  readonly isClear: (a: Point, b: Point, ends: RoutingEnds) => boolean
   /** Lines that stay as they are. */
   readonly placed?: readonly {
     readonly ends: RoutingEnds
@@ -97,7 +97,7 @@ export function* drawDiagonals(
         if (size < SHORTEST) return false
         const a = toward(corner, before, size)
         const b = toward(corner, after, size)
-        return isClear(a, b) && lines.accept(ends, a, corner, b, separate)
+        return isClear(a, b, ends) && lines.accept(ends, a, corner, b, separate)
       })
       cut = Math.min(cut ?? 0, longest)
       for (const name of names) decided.set(name, cut)

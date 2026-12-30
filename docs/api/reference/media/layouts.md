@@ -62,7 +62,7 @@ group boxes apart. The other built-in layouts ignore groups. In a pipeline, a re
 moves nodes without regard to groups. In the hierarchical layout, a group ends
 before anything begins that its edges lead to, and it moves out of the way of
 other edges that could only run through it. So up to about 1,000 nodes, edges stay
-out of foreign groups. Lines with right angles can still touch some. The picture gets
+out of foreign groups. The picture gets
 taller for that. Groups that lead to each other in a circle share their layers, as do all groups next to `firstLayer`, `lastLayer`
 or `sameLayer`. With several hundred nodes, this layout takes about twice as long
 when groups are open.
