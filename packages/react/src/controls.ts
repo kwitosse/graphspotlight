@@ -14,7 +14,10 @@ import {
   createNodeMover,
   FULL_SCREEN_ICON,
   MOVE_ICON,
+  PANEL_BOTTOM,
+  PANEL_TOP,
   PRESSED_BACKGROUND,
+  placePanel,
   type FullScreen,
   type NodeMover
 } from '@graphspotlight/engine/internal'
@@ -35,7 +38,14 @@ export interface GraphPanelProps {
   readonly children?: React.ReactNode
 }
 
-/** Places your own content in a corner, inside `Graph` and above the drawing. */
+/** Before the browser paints. A server has nothing to place. */
+const useStackEffect =
+  typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect
+
+/**
+ * Places your own content in a corner, inside `Graph` and above the drawing.
+ * Panels in the same corner stand below each other.
+ */
 export function GraphPanel({
   position = 'top-left',
   className,
@@ -46,17 +56,25 @@ export function GraphPanel({
     'top' | 'bottom',
     'left' | 'right'
   ]
+  const ref = React.useRef<HTMLDivElement>(null)
+  const view = useGraphView()
+  useStackEffect(
+    () =>
+      // Test renderers have no elements.
+      ref.current
+        ? placePanel(ref.current, () => vertical, view?.getEngine())
+        : undefined,
+    [vertical, view]
+  )
   return React.createElement(
     'div',
     {
+      ref,
       className,
       style: {
         position: 'absolute',
-        // A timeline at the bottom of the graph moves the panels up.
-        [vertical]:
-          vertical === 'top'
-            ? 12
-            : 'calc(12px + var(--graphspotlight-bottom, 0px))',
+        // A timeline and other panels in the same corner move it further in.
+        [vertical]: vertical === 'top' ? PANEL_TOP : PANEL_BOTTOM,
         [horizontal]: 12,
         // Above the layers of the renderer.
         zIndex: 100,

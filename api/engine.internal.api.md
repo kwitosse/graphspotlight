@@ -139,6 +139,9 @@ const LINE_AREA_STYLE = "position:absolute;inset:0;overflow:hidden;pointer-event
 // LINE_LAYER_STYLE
 const LINE_LAYER_STYLE = "position:absolute;left:0;top:0;transform-origin:0 0;width:1px;height:1px;overflow:visible";
 
+// LIST_PANEL_Z_INDEX @internal
+const LIST_PANEL_Z_INDEX = "calc(102 + var(--graphspotlight-order, 0))";
+
 // MOVE_ICON
 const MOVE_ICON = "M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2";
 
@@ -194,8 +197,17 @@ interface NodeMover {
     dispose(): void;
 }
 
+// PANEL_BOTTOM @internal
+const PANEL_BOTTOM = "calc(12px + var(--graphspotlight-bottom, 0px) + var(--graphspotlight-shift, 0px))";
+
+// PANEL_MAX_HEIGHT @internal
+const PANEL_MAX_HEIGHT = "calc(100% - 24px - var(--graphspotlight-taken, 0px))";
+
 // PANEL_STYLE
 const PANEL_STYLE = "box-sizing:border-box;border:1px solid;border-radius:6px;font:13px/1.4 system-ui,sans-serif;text-align:left;";
+
+// PANEL_TOP @internal
+const PANEL_TOP = "calc(12px + var(--graphspotlight-shift, 0px))";
 
 // PRESSED_BACKGROUND
 const PRESSED_BACKGROUND = "color-mix(in srgb, currentColor 20%, transparent)";
@@ -360,6 +372,9 @@ function paintPanel(element: HTMLElement, theme: ResolvedTheme): void;
 
 // placeAfterFailure
 function placeAfterFailure<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, { fitToView, measureNodes }?: GraphEngineLayoutOptions): void;
+
+// placePanel @internal
+function placePanel<NodeData, EdgeData>(panel: HTMLElement, getEdge: () => 'bottom' | 'top' | null, engine: GraphEngine<NodeData, EdgeData> | null | undefined): () => void;
 
 // readItemColors
 function readItemColors<NodeData, EdgeData>(state: EngineState<NodeData, EdgeData>, view: GraphViewSnapshot<NodeData, EdgeData>): {

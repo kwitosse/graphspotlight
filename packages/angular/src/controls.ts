@@ -18,7 +18,7 @@ import {
 } from '@graphspotlight/engine'
 
 import { graphHosts, injectGraphEngine } from './host.js'
-import { PANEL_STYLES, type GraphPanelPosition } from './panel.js'
+import { PANEL_STYLES, stackHost, type GraphPanelPosition } from './panel.js'
 
 /**
  * Buttons that zoom in, zoom out and bring the whole graph into view. Put it
@@ -64,6 +64,7 @@ export class GraphControlsComponent {
   private readonly handle = signal<GraphControlsHandle | null>(null)
 
   constructor() {
+    stackHost(this.position)
     effect((onCleanup) => {
       const engine = this.source()
       const element = this.group().nativeElement
