@@ -5,6 +5,7 @@ import type {
   RenderNode
 } from '@graphspotlight/renderer'
 import { nodeBodyExtent } from '@graphspotlight/renderer/internal'
+import { TARGET_PIXELS, type CollapseControl } from './collapse-control.js'
 import { groupRectangles } from './group-boxes.js'
 import { groupViewNodeId } from './grouped-view.js'
 import {
@@ -14,32 +15,16 @@ import {
 } from './tree-collapse.js'
 import type { GraphViewSnapshot } from './view.js'
 
-export interface CollapseControl<Id> {
-  readonly id: Id
-  readonly key: string
-  readonly name: string
-  readonly collapsed: boolean
-  readonly text: string
-  /** More about it, for example why something failed. */
-  readonly title?: string
-  /** Screen position of the left edge or the center. */
-  readonly x: number
-  readonly y: number
-  readonly align: 'start' | 'center'
-}
-
 // Half the size of a node, 6 pixels across. Many smaller nodes would leave no
 // room for their buttons. A phone shows a small graph with nodes of 8 pixels.
 const MIN_NODE_PIXELS = 3
-const MAX_CONTROLS = 300
-// Keeps the click target large enough for touch around a small sign.
-export const TARGET_PIXELS = 24
-const MAX_NUDGE = 8
+
+let places: typeof import('./button-places.js') | undefined
 
 export function nodeCorner<N, E>(
   layer: GraphLayerContext<N, E>,
   node: RenderNode<N>
-): { x: number; y: number } | null {
+): Pick<CollapseControl<unknown>, 'x' | 'y' | 'node'> | null {
   const { zoom } = layer.viewport
   const extent = nodeBodyExtent(node)
   if (
@@ -56,37 +41,20 @@ export function nodeCorner<N, E>(
     node.style.shape === 'ellipse' &&
     Math.min(extent.x, extent.y) * zoom > TARGET_PIXELS
   )
-    return { x: center.x, y: center.y - (extent.y * zoom) / 2 }
+    return {
+      x: center.x,
+      y: center.y - (extent.y * zoom) / 2,
+      node: { id: node.id, x: center.x }
+    }
   // On a small node, the button moves outward so that the middle stays free. A
   // click there selects the node.
   const offset = (half: number) =>
     Math.max(half * zoom * 0.85, TARGET_PIXELS / 2 + half * zoom * 0.5)
   return {
     x: center.x + offset(extent.x),
-    y: center.y - offset(extent.y)
+    y: center.y - offset(extent.y),
+    node: { id: node.id, x: center.x }
   }
-}
-
-/**
- * Moves the button of a closed group or branch a little when the button of an
- * open group covers its edge. Both then keep a full click target. Buttons that
- * lie further over each other stay: a large step would look like a jump.
- */
-function makeRoom(
-  { x, y }: { readonly x: number; readonly y: number },
-  fixed: readonly { readonly x: number; readonly y: number }[]
-): { x: number; y: number } {
-  for (const other of fixed) {
-    const [dx, dy] = [x - (other.x + TARGET_PIXELS / 2), y - other.y]
-    const [overX, overY] = [dx, dy].map(
-      (distance) => TARGET_PIXELS - Math.abs(distance)
-    ) as [number, number]
-    const over = Math.min(overX, overY)
-    if (over <= 0 || over > MAX_NUDGE) continue
-    if (overX <= overY) x += Math.sign(dx) * overX
-    else y += Math.sign(dy) * overY
-  }
-  return { x, y }
 }
 
 export function createCollapseControlLayer<Id, N, E>(
@@ -131,26 +99,23 @@ export function createCollapseControlLayer<Id, N, E>(
         return entry
       }
       update = (layer) => {
-        const { width, height } = layer.viewport
         const { theme } = layer.snapshot
+        const { activeElement } = root.getRootNode() as Document | ShadowRoot
         const kept = new Set<string>()
-        const controls: CollapseControl<Id>[] = []
-        for (const control of read(layer)) {
-          const { x, y } = control
-          if (
-            x < -TARGET_PIXELS ||
-            y < -TARGET_PIXELS ||
-            x > width + TARGET_PIXELS ||
-            y > height + TARGET_PIXELS
-          )
-            continue
-          if (controls.length >= MAX_CONTROLS) break
-          controls.push(control)
-        }
-        const fixed = controls.filter(({ align }) => align === 'start')
-        for (const control of controls) {
-          const { x, y } =
-            control.align === 'start' ? control : makeRoom(control, fixed)
+        const controls = [...read(layer)]
+        if (controls.length && !places)
+          void import('./button-places.js').then((loaded) => {
+            places = loaded
+            layer.invalidate()
+          })
+        for (const control of places?.placeControls(
+          layer,
+          controls,
+          [...mounted.values()].find(({ button }) => button === activeElement)
+            ?.control
+        ) ?? controls.slice(0, 300)) {
+          const { x, y, text, name, shown = text } = control
+          const isStart = control.align === 'start'
           kept.add(control.key)
           const entry = mounted.get(control.key) ?? create(control)
           entry.control = control
@@ -159,24 +124,20 @@ export function createCollapseControlLayer<Id, N, E>(
           // nodes. Speech control finds the button by it.
           button.setAttribute(
             'aria-label',
-            /\d/.test(control.text)
-              ? `${control.name} ${control.text}`
-              : control.name
+            /\d/.test(text) ? `${name} ${text}` : name
           )
           button.title = control.title ?? ''
           button.setAttribute('aria-expanded', String(!control.collapsed))
           // The number on a closed group is wider, so it cannot hide the button
           // of the open group around it.
-          button.style.zIndex = control.align === 'start' ? '1' : ''
-          const shift = control.align === 'center' ? '-50%' : '0'
-          button.style.transform = `translate(${x}px,${y}px) translate(${shift},-50%)`
-          if (sign.textContent !== control.text) sign.textContent = control.text
+          button.style.zIndex = isStart ? '1' : ''
+          button.style.transform = `translate(${x}px,${y}px) translate(${isStart ? 0 : '-50%'},-50%)`
+          if (sign.textContent !== shown) sign.textContent = shown
           sign.style.background = theme.backgroundColor
           sign.style.color = theme.label.fill
           sign.style.borderColor = theme.edge.stroke
           sign.style.fontFamily = theme.label.fontFamily
         }
-        const { activeElement } = root.getRootNode() as Document | ShadowRoot
         let lost: CollapseControl<Id> | undefined
         for (const [key, { button, control }] of mounted)
           if (!kept.has(key)) {
