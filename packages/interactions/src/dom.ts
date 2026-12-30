@@ -614,6 +614,7 @@ export function attachGraphInput<N, E>(
   }
   const down = (event: PointerEvent) => {
     if (rightPress) return
+    guardMenu(surface)
     suppressRightMenu = false
     preventLateRightMenu = false
     graphTouchMenu = false
@@ -644,9 +645,13 @@ export function attachGraphInput<N, E>(
       options.focusOnPointerDown
     )
   }
+  /** The controller only learns where the pointer is, for the hover afterward. */
+  const follow = (event: PointerEvent) =>
+    controller.pointerMove({ ...input(event), allowed: false })
   const move = (event: PointerEvent) => {
     if (rightPress) {
       if (rightPress.id !== event.pointerId) return
+      follow(event)
       if ((event.buttons & 2) === 0) finishRight('pointer-buttons-released')
       else {
         moveRight(point(event))
@@ -659,6 +664,7 @@ export function attachGraphInput<N, E>(
   const up = (event: PointerEvent) => {
     if (rightPress) {
       if (rightPress.id !== event.pointerId) return
+      follow(event)
       const at = point(event)
       moveRight(at)
       if (rightPress?.pan) event.preventDefault()

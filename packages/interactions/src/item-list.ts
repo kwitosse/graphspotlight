@@ -108,14 +108,8 @@ export type GraphItemListHost<
   NodeData = unknown,
   EdgeData = unknown
 > = GraphInputHost<NodeData, EdgeData> &
-  ExplorationHost<NodeData, EdgeData> & {
-    onAnyLifecycle(
-      handler: (event: {
-        readonly type: string
-        readonly reasons?: readonly string[]
-      }) => void
-    ): () => void
-  }
+  ExplorationHost<NodeData, EdgeData> &
+  Required<Pick<GraphInputHost<NodeData, EdgeData>, 'onAnyLifecycle'>>
 
 export interface GraphItemListBindings {
   /** Selection, drag and pan switches shared with pointer input. */

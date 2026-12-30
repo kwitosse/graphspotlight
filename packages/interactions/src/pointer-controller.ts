@@ -708,7 +708,8 @@ export function createGraphInputController<N, E>(
           : null
     // Someone who moves through the graph with the keyboard keeps the focus.
     const focus =
-      surface && (surface.getRootNode() as Partial<Document>).activeElement
+      surface &&
+      (surface.getRootNode?.() as Partial<Document> | undefined)?.activeElement
     if (
       id !== hovered &&
       focus &&

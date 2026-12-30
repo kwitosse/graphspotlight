@@ -55,8 +55,9 @@ export function underPointer(
   surface: HTMLElement,
   event: MouseEvent
 ): ScreenPoint | 'covered' | 'layer' {
-  const root = surface.getRootNode() as Partial<DocumentOrShadowRoot>
-  const top = root.elementFromPoint?.(event.clientX, event.clientY)
+  const root = surface.getRootNode?.() as
+    Partial<DocumentOrShadowRoot> | undefined
+  const top = root?.elementFromPoint?.(event.clientX, event.clientY)
   // A page without layout, as in a test, cannot tell.
   if (!top) return graphScreenPoint(surface, event)
   if (!surface.contains(top) || top.closest(`[${PANEL_ATTRIBUTE}]`) !== null)

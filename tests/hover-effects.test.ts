@@ -476,3 +476,33 @@ it('leaves the focus of the keyboard alone when the graph moves', () => {
   input()
   engine.destroy()
 })
+
+it('opens no menu when Windows asks for it after a drag', () => {
+  const onContextMenu = vi.fn(() => true)
+  const { engine, aim, input } = attach({ onContextMenu })
+  aim('a')
+  const send = (type: string, button: number, buttons: number) => {
+    const event = new PointerEvent(type, {
+      button,
+      buttons,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      bubbles: true,
+      cancelable: true
+    })
+    surface.dispatchEvent(event)
+    return event
+  }
+  send('pointerdown', 0, 1)
+  send('pointermove', 2, 3)
+  send('pointerup', 2, 0)
+  expect(send('contextmenu', 2, 0).defaultPrevented).toBe(true)
+  expect(onContextMenu).not.toHaveBeenCalled()
+
+  send('pointerdown', 2, 2)
+  send('contextmenu', 2, 2)
+  expect(onContextMenu).toHaveBeenCalledOnce()
+  input()
+  engine.destroy()
+})
