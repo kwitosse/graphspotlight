@@ -325,10 +325,10 @@ describe('radial and concentric structural layouts', () => {
       createRadialLayout({ rootId: 'unknown' }).run(snapshot)
     ).toThrow('root ID')
     expect(() => createRadialLayout({ maxNodes: 2 }).run(snapshot)).toThrow(
-      'work budget'
+      'Pass { maxNodes: '
     )
-    expect(() => createRadialLayout({ maxEdges: 100001 })).toThrow(
-      'hard limits'
+    expect(() => createRadialLayout({ maxEdges: 0 })).toThrow(
+      'maxEdges must be a whole number from 1'
     )
     expect(() =>
       layout.run({ ...snapshot, nodes: [snapshot.nodes[0], snapshot.nodes[0]] })

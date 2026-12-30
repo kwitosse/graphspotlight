@@ -1,3 +1,4 @@
+import { openWorker } from './open-worker.js'
 import type { GraphEdge, GraphNode } from '@graphspotlight/core'
 import { createLayoutAbortError } from './abort-error.js'
 import {
@@ -516,10 +517,15 @@ export function createBrowserWorkerIncrementalLayout<N = unknown, E = unknown>(
     createWorker:
       createWorker ??
       (() =>
-        new Worker(new URL('./incremental-worker.js', import.meta.url), {
-          type: 'module',
-          name: 'graphora-incremental-layout'
-        }))
+        openWorker(
+          'incremental-worker.js',
+          'graphora-incremental-layout',
+          () =>
+            new Worker(new URL('./incremental-worker.js', import.meta.url), {
+              type: 'module',
+              name: 'graphora-incremental-layout'
+            })
+        ))
   })
 }
 
@@ -552,10 +558,15 @@ export function createBrowserWorkerHierarchicalLayout<N = unknown, E = unknown>(
     createWorker:
       createWorker ??
       (() =>
-        new Worker(new URL('./hierarchical-worker.js', import.meta.url), {
-          type: 'module',
-          name: 'graphora-hierarchical-layout'
-        }))
+        openWorker(
+          'hierarchical-worker.js',
+          'graphora-hierarchical-layout',
+          () =>
+            new Worker(new URL('./hierarchical-worker.js', import.meta.url), {
+              type: 'module',
+              name: 'graphora-hierarchical-layout'
+            })
+        ))
   })
 }
 

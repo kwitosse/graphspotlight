@@ -69,6 +69,7 @@ const packages = [
   ['adapter-csv', 'import CSV tables. Also `adapter-graphml`, `adapter-gexf`'],
   ['adapter-diagram', 'open Mermaid flowcharts and Graphviz DOT files'],
   ['event-timeline', 'events over time in rows, next to the graph'],
+  ['standalone', 'all of it in one file, for a page without a build step'],
   ['layer-minimap', 'an overview map'],
   ['renderer-webgl', 'WebGL drawing for very large graphs']
 ]
@@ -76,6 +77,7 @@ const packages = [
 const links = [
   ['getting-started/react', 'React quickstart'],
   ['getting-started/vanilla', 'TypeScript quickstart'],
+  ['getting-started/without-build', 'One HTML file, no build step'],
   ['getting-started/vue', 'Vue quickstart'],
   ['getting-started/svelte', 'Svelte quickstart'],
   ['getting-started/angular', 'Angular quickstart'],

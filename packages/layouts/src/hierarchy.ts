@@ -40,7 +40,6 @@ export function normalizeHierarchyOptions(
     throw new TypeError('Invalid tree mode, traversal or direction.')
   if (
     !Array.isArray(roots) ||
-    roots.length > 20000 ||
     roots.some(
       (id) =>
         (typeof id !== 'string' && typeof id !== 'number') ||
@@ -48,7 +47,7 @@ export function normalizeHierarchyOptions(
     )
   )
     throw new TypeError(
-      'Tree root IDs must be a bounded array of finite numbers or strings.'
+      'Tree root IDs must be an array of finite numbers or strings.'
     )
   return Object.freeze({
     mode,

@@ -304,6 +304,65 @@ describe('estimateEdgeBetweenness', () => {
   })
 })
 
+describe('graphs with more shortest paths than a number can hold', () => {
+  // Every diamond doubles the number of paths. The long way around ends at the
+  // same place, so a huge count meets a count of one.
+  const chain = (diamonds: number) => {
+    const nodes = [{ id: 'j0' }]
+    const edges: { id: string; source: string; target: string }[] = []
+    const link = (source: string, target: string) =>
+      edges.push({ id: `${source}-${target}`, source, target })
+    for (let i = 0; i < diamonds; i += 1) {
+      nodes.push({ id: `a${i}` }, { id: `b${i}` }, { id: `j${i + 1}` })
+      for (const side of ['a', 'b']) {
+        link(`j${i}`, side + i)
+        link(side + i, `j${i + 1}`)
+      }
+    }
+    for (let i = 1; i < 2 * diamonds; i += 1) {
+      nodes.push({ id: `c${i}` })
+      link(i === 1 ? 'j0' : `c${i - 1}`, `c${i}`)
+    }
+    link(`c${2 * diamonds - 1}`, `j${diamonds}`)
+    return createGraphStore({ nodes, edges }).snapshot()
+  }
+  const diamonds = 1100
+  // Only the search from the first node sees them all.
+  const options = { samples: 5 * diamonds }
+
+  it('still gives both sides of a diamond the same exact share', () => {
+    const graph = chain(diamonds)
+    const { scores } = estimateBetweenness(graph, options)
+    expect(scores.every((row) => Number.isFinite(row.betweenness))).toBe(true)
+    const of = new Map(scores.map((row) => [row.nodeId, row.betweenness]))
+    const size = graph.nodes.length
+    // Half of the routes from every node before a550 to every node after it.
+    const before = 3 * 550 + 1
+    const after = 3 * (diamonds - 550) - 2
+    // Paths from j0 to the end by the long way are one in 2 ** 1100.
+    expect(of.get('a550')! * (size - 1) * (size - 2)).toBeCloseTo(
+      (before * after) / 2,
+      3
+    )
+    expect(of.get('a550')).toBeCloseTo(of.get('b550')!, 12)
+  })
+
+  it('gives finite shares to edges too', () => {
+    const graph = chain(diamonds)
+    const { scores } = estimateEdgeBetweenness(graph, options)
+    const of = new Map(scores.map((row) => [row.edgeId, row.betweenness]))
+    const size = graph.nodes.length
+    const before = 3 * 550 + 1
+    const after = 3 * (diamonds - 550) - 2
+    // Half of the routes to every later node, and all routes to a550.
+    expect(of.get('j550-a550')! * size * (size - 1)).toBeCloseTo(
+      before * (after / 2 + 1),
+      3
+    )
+    expect(scores.every((row) => Number.isFinite(row.betweenness))).toBe(true)
+  })
+})
+
 describe('analyzeBipartite', () => {
   const options: BipartiteOptions = undirected
   const sidesOf = (result: BipartiteResult) =>

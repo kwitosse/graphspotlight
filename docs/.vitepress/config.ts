@@ -192,6 +192,10 @@ export default defineConfig({
             text: 'TypeScript quickstart',
             link: '/getting-started/vanilla.html'
           },
+          {
+            text: 'Without a build step',
+            link: '/getting-started/without-build.html'
+          },
           { text: 'React quickstart', link: '/getting-started/react.html' },
           { text: 'Vue quickstart', link: '/getting-started/vue.html' },
           { text: 'Svelte quickstart', link: '/getting-started/svelte.html' },

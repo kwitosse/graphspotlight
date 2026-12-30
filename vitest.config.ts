@@ -107,6 +107,10 @@ export default defineConfig({
         './packages/renderer-webgl/src/index.ts',
         import.meta.url
       ).pathname,
+      '@graphspotlight/standalone': new URL(
+        './packages/standalone/src/index.ts',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/event-timeline': new URL(
         './packages/event-timeline/src/index.ts',
         import.meta.url

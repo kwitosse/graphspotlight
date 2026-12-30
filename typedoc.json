@@ -23,6 +23,7 @@
     "packages/adapter-csv",
     "packages/adapter-neo4j",
     "packages/event-timeline",
+    "packages/standalone",
     "packages/layer-minimap",
     "packages/spatial",
     "packages/editing",

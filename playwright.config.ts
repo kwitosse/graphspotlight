@@ -24,7 +24,8 @@ const crossBrowserCoreFlows = [
   'site-navigation.spec.ts',
   'core-responsive-stress.spec.ts',
   'subtree-packing.spec.ts',
-  'html-nodes.spec.ts'
+  'html-nodes.spec.ts',
+  'without-build.spec.ts'
 ]
 // Reads the system clipboard through Chromium-only permissions. Other copy
 // flows use tests/e2e/support/clipboard.ts and run everywhere.

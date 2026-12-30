@@ -38,6 +38,7 @@
       "@graphspotlight/event-timeline": [
         "packages/event-timeline/src/index.ts"
       ],
+      "@graphspotlight/standalone": ["packages/standalone/src/index.ts"],
       "@graphspotlight/layer-minimap": ["packages/layer-minimap/src/index.ts"],
       "@graphspotlight/layout-elk": ["packages/layout-elk/src/index.ts"],
       "@graphspotlight/adapter-graphml": [

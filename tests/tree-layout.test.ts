@@ -324,8 +324,19 @@ describe('measured tree and forest layout', () => {
       'active graph'
     )
     expect(() => createTreeLayout({ maxNodes: 1 }).run(fixture())).toThrow(
-      'work budget'
+      /^The graph has \d+ nodes and \d+ edges, but this layout takes up to 1 nodes/
     )
+    const large = createGraphStore({
+      nodes: Array.from({ length: 20_001 }, (_, id) => ({ id })),
+      edges: Array.from({ length: 20_000 }, (_, i) => ({
+        id: i,
+        source: i >> 1,
+        target: i + 1
+      }))
+    }).snapshot()
+    expect(
+      createTreeLayout({ maxNodes: 20_001 }).run(large).positions
+    ).toHaveLength(20_001)
     expect(() => createTreeLayout({ levelGap: Infinity })).toThrow('finite')
     expect(() => createTreeLayout({ direction: 'diagonal' as never })).toThrow(
       'direction'

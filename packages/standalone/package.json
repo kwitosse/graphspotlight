@@ -1,0 +1,54 @@
+{
+  "name": "@graphspotlight/standalone",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/graphspotlight.js",
+  "jsdelivr": "./dist/graphspotlight.js",
+  "sideEffects": [
+    "./dist/graphspotlight.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./dist/graphspotlight.js": "./dist/graphspotlight.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "!dist/*.tsbuildinfo",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -b && node build-file.mjs",
+    "clean": "tsc -b --clean && rimraf dist"
+  },
+  "dependencies": {
+    "@graphspotlight/analytics": "workspace:*",
+    "@graphspotlight/core": "workspace:*",
+    "@graphspotlight/engine": "workspace:*",
+    "@graphspotlight/interactions": "workspace:*",
+    "@graphspotlight/layouts": "workspace:*",
+    "@graphspotlight/renderer": "workspace:*"
+  },
+  "license": "MIT",
+  "author": "GraphSpotlight contributors",
+  "description": "GraphSpotlight: Everything for a graph in one file, for pages without a build step",
+  "keywords": [
+    "graphspotlight",
+    "graph",
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
+    "standalone",
+    "cdn",
+    "esm",
+    "script"
+  ]
+}

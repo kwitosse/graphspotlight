@@ -1,3 +1,4 @@
+import { openWorker } from './open-worker.js'
 import type { GraphSnapshot } from '@graphspotlight/core'
 import { createLayoutAbortError } from './abort-error.js'
 import type { BrowserWorkerLike } from './browser-worker.js'
@@ -135,10 +136,15 @@ export function createBrowserWorkerForceSimulation<N = unknown, E = unknown>(
       if (profile) assertCurrent(current)
       const worker: SimulationWorkerLike = workerFactory
         ? workerFactory(new URL('./simulation-worker.js', import.meta.url))
-        : new Worker(new URL('./simulation-worker.js', import.meta.url), {
-            type: 'module',
-            name: 'graphora-force-simulation'
-          })
+        : openWorker(
+            'simulation-worker.js',
+            'graphora-force-simulation',
+            () =>
+              new Worker(new URL('./simulation-worker.js', import.meta.url), {
+                type: 'module',
+                name: 'graphora-force-simulation'
+              })
+          )
       let disposed = false
       let rejectFailure!: (error: unknown) => void
       const failure = new Promise<never>((_, reject) => {
