@@ -487,7 +487,7 @@ export function scheduleRenderIfMounted<NodeData, EdgeData>(
                   ? performance.now()
                   : Date.now()
               : timeMs
-          if (typeof time !== 'number' || !Number.isFinite(time))
+          if (!Number.isFinite(time))
             throw new TypeError('Renderer frame clock must be finite.')
           frame = Object.freeze({ timeMs: time })
         }

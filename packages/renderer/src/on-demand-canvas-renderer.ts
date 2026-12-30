@@ -946,12 +946,7 @@ function validateExportQuality(
     return undefined
   }
 
-  if (
-    typeof quality !== 'number' ||
-    !Number.isFinite(quality) ||
-    quality < 0 ||
-    quality > 1
-  ) {
+  if (!Number.isFinite(quality) || quality < 0 || quality > 1) {
     throw new Error(
       'CanvasGraphRenderer export quality must be a finite number from 0 to 1.'
     )

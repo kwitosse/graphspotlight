@@ -166,7 +166,7 @@ export function rememberLabelTokens<T extends LabelStyleInput>(tokens: T): T {
       (value) =>
         typeof value === 'string' ||
         typeof value === 'boolean' ||
-        (typeof value === 'number' && Number.isFinite(value))
+        Number.isFinite(value)
     )
   ) {
     Object.freeze(tokens)
