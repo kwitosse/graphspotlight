@@ -148,7 +148,9 @@ export function mountVueEventBridge(
             dragSelectedNodes: true,
             maxDragNodes: constrain.value ? 1 : 2,
             longPressMs: 200,
+            middleButtonPan: true,
             doubleClickZoom: 1.5,
+            doubleClickZoomDurationMs: 80,
             regionSelection: { activation: 'shift', shape: 'rectangle' }
           },
           onReady: (reference: GraphExpose) =>
