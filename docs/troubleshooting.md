@@ -44,11 +44,13 @@ The console says so when the element still has no height shortly after mounting.
 
 If you see `Viewport padding must leave positive width and height.`, the
 available width or height is too small for the requested fit padding. This can
-happen when a React tab mounts a graph while its container is hidden and
-`fitToViewOnLayout` is enabled. Mount the graph after the tab is visible and
-the host is sized, or defer the fit until then. For 36 pixels of padding on
-each side, both dimensions must exceed 72 CSS pixels. A resize updates the
-viewport dimensions. Run an explicit fit if you previously deferred it.
+happen when your code calls `fitToView()` while the container is hidden or very
+small. For 36 pixels of padding on each side, both dimensions must exceed 72 CSS
+pixels.
+
+A graph can start in a hidden tab, dialog or accordion. The React, Vue, Svelte
+and Angular components fit it as soon as the container gets a size, unless you
+set a camera or turn fitting off.
 
 A graph with its own positions can lie outside the first view. The React, Vue,
 Svelte and Angular components bring it into view, unless you set a camera or

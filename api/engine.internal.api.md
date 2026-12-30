@@ -619,7 +619,9 @@ class EngineState<NodeData, EdgeData> {
     readonly suspendFilters: Map<GraphFilterControl, () => void>;
     readonly clearItems: Map<GraphFilterControl, (view: GraphViewSnapshot<NodeData, EdgeData>) => ClearItems | null>;
     blendedView: object | null;
-    fitWhenSized: GraphEngineFitOptions | null;
+    fitWhenSized: (GraphEngineFitOptions & {
+        readonly when?: () => boolean;
+    }) | null;
     onLayoutFit: ((viewport: ViewportState) => void) | null;
     readonly fitViewportTargets: WeakSet<object>;
     wholeGraphViewport: ViewportState | null;

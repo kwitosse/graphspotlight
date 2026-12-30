@@ -8,7 +8,7 @@ import { LabelSprites } from '../packages/renderer-webgl/src/label-sprites.js'
 
 /** Accepts every call. Returns 1, which is truthy like any WebGL object. */
 const anything = (own: object) =>
-  new Proxy(own, {
+  new Proxy({ canvas: {}, ...own } as object, {
     get: (target, key) => Reflect.get(target, key) ?? (() => 1),
     set: () => true
   })
@@ -57,7 +57,7 @@ it('shares a picture only between labels that look the same', () => {
     label('red', { style: { ...style, fill: '#ff0000' } })
   ]
   const pictures = () => {
-    expect(sprites.paint(labels, 1, '#ffffff')).toBe(true)
+    expect(sprites.paint(labels, 1, '#ffffff')).toEqual([])
     return labels.map((_, at) => drawn.slice(at * 6 + 2, at * 6 + 4).join())
   }
   const first = pictures()
@@ -70,4 +70,36 @@ it('shares a picture only between labels that look the same', () => {
   // A label that becomes one of an edge keeps its layout.
   labels[0] = { ...labels[0], ownerType: 'edge' }
   expect(pictures()[0]).toBe(first[2])
+})
+
+it('leaves only a label too large for a picture, and what lies on it, as text', () => {
+  let count = 0
+  const gl = anything({
+    getAttribLocation: () => 1,
+    drawArraysInstanced: (...[, , , instances]: number[]) => (count = instances)
+  }) as WebGL2RenderingContext
+  const canvas = { getContext: () => anything({ canvas: {} }) }
+  const document = { createElement: () => canvas } as unknown as Document
+  const sprites = new LabelSprites(gl, document)
+  const long = (id: string) =>
+    label(id, {
+      textLayout: layoutLabelText('long', style, () => ({ width: 3000 }))
+    })
+  const far = { screenPoint: { x: 50, y: 900 } }
+  const labels = [
+    label('below'),
+    long('long'),
+    label('on it'),
+    label('far', far)
+  ]
+  const texts = sprites.paint(labels, 1, '#ffffff')
+  expect(texts?.map(({ id }) => id)).toEqual(['long', 'on it'])
+  expect(count).toBe(2)
+  // A picture has pixels of the screen, so the same text can be too large there.
+  expect(sprites.paint([label('small'), long('long')], 0.5, '#ffffff')).toEqual(
+    []
+  )
+  // Sorting out very many of them would take longer than painting text.
+  const many = Array.from({ length: 300 }, (_, at) => long(`long ${at}`))
+  expect(sprites.paint(many, 1, '#ffffff')).toBeNull()
 })

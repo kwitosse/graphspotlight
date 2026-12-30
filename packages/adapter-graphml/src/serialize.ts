@@ -275,7 +275,7 @@ export function serializeGraphMl(
       item: RawNode<GraphMlValues> | RawEdge<GraphMlValues>
     ) => {
       if (
-        item.label !== undefined ||
+        item.label != null ||
         ('position' in item && item.position != null) ||
         (item.attributes && Object.keys(item.attributes).length)
       )

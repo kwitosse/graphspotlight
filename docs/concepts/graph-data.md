@@ -31,6 +31,8 @@ const store = createGraphStore({
   `__edge:` prefix.
 - Self-loops and parallel edges are allowed.
 - Invalid graph loading throws `GraphError` with collected `GraphIssue` values.
+- A label can be text or a number, which becomes text. `null` means no label, the
+  same as leaving it out.
 - Optional labels, directed flags, positions, and recursive attributes are
   validated alongside IDs and endpoints.
 
