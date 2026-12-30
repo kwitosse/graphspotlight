@@ -165,7 +165,8 @@ const selectTexts: GraphSelectMenuTexts = {
 }
 const downloadTexts: GraphDownloadMenuTexts = {
   png: 'Als PNG speichern',
-  svg: 'Als SVG speichern'
+  svg: 'Als SVG speichern',
+  pdf: 'Als PDF speichern'
 }
 const downloadOptions: GraphDownloadMenuOptions = {
   fileName: 'zahlungen',

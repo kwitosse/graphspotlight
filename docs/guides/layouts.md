@@ -13,6 +13,9 @@ at engine creation, applies the result atomically, and can fit the viewport.
 or open the focused [force layout](../../vanilla/force-layout/index.html) and
 [grid layout](../../vanilla/grid-layout/index.html) examples.
 
+To let people choose the layout while they look at the graph, put
+[`GraphLayoutPicker`](./explore.md#let-people-choose-the-layout) inside `Graph`.
+
 [Compare full and local placement in the Layout Lab](layout-lab.md).
 
 ## Compare placement on the same inputs

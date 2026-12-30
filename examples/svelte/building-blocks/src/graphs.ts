@@ -8,7 +8,11 @@ import {
 import type { Snippet } from 'svelte'
 import type { GraphNode, RawGraph } from '@graphspotlight/core'
 import type { GraphStyleRules } from '@graphspotlight/engine'
-import { createCircularLayout, createTreeLayout } from '@graphspotlight/layouts'
+import {
+  createCircularLayout,
+  createTreeLayout,
+  type CustomGraphLayout
+} from '@graphspotlight/layouts'
 import {
   CanvasGraphRenderer,
   createDoubleEdgeVisual
@@ -41,6 +45,7 @@ import {
   GraphMinimap,
   GraphNeighborhood,
   GraphNotes,
+  GraphLayoutPicker,
   GraphSavedViews,
   GraphPanel,
   GraphChanges,
@@ -107,6 +112,8 @@ import {
   type GraphResultListRow,
   type GraphResultListState,
   type GraphNotesExports,
+  type GraphLayoutPickerExports,
+  type GraphLayoutPickerProps,
   type GraphSavedViewsExports,
   type GraphSavedViewsProps,
   type GraphNotesProps,
@@ -148,6 +155,7 @@ export const parts = {
   GraphMinimap,
   GraphNeighborhood,
   GraphNotes,
+  GraphLayoutPicker,
   GraphSavedViews,
   GraphPanel,
   GraphEdgeContent,
@@ -1202,6 +1210,36 @@ export const teamNotes: GraphNotesProps = {
   formatTime: (time) => String(new Date(time).getUTCFullYear()),
   labels: { title: 'Team notes' }
 }
+export const layoutGraph: GraphProps = {
+  graph: services,
+  ariaLabel: 'Services with layouts'
+}
+/** A layout of the app: everything in one line. */
+const placeInLine: CustomGraphLayout = {
+  name: 'line',
+  run: ({ nodes }) => ({
+    positions: nodes.map(({ id, key }, index) => ({
+      id,
+      key,
+      position: { x: index * 120, y: 0 }
+    }))
+  })
+}
+export const teamLayouts = (report: Report): GraphLayoutPickerProps => ({
+  position: 'top-left',
+  layouts: [
+    'top-down',
+    'rings',
+    { id: 'line', label: 'Line', layout: placeInLine }
+  ],
+  layoutOptions: { animate: false, fitToView: true },
+  defaultChoice: 'rings',
+  defaultOpen: true,
+  labels: { title: 'Team layout' },
+  onchoiceChange: (choice) => report(choice ?? 'original')
+})
+export const lineOnOrOff = (picker: GraphLayoutPickerExports) =>
+  void picker.setChoice(picker.getChoice() === 'line' ? null : 'line')
 export const viewedGraph: GraphProps = {
   graph: services,
   ariaLabel: 'Services with views'
@@ -1234,6 +1272,14 @@ export const sideViews = (
   position: 'static',
   readOnly: true,
   labels: { title: 'No views' }
+})
+/** The choice of a layout, next to another graph. */
+export const sideLayouts = (
+  engine: GraphEngine | null
+): GraphLayoutPickerProps => ({
+  engine,
+  position: 'static',
+  labels: { title: 'Arrange the calls' }
 })
 const createdOnce = createGraphAnnotations()
 /** Notes to read, next to another graph. */

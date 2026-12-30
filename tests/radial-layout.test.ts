@@ -302,6 +302,19 @@ describe('radial and concentric structural layouts', () => {
       createRadialLayout({ fixedNodeKeys: ['a'] }).run(fixture())
     ).toThrow('requires an existing position')
   })
+  it('starts each part at the node with the most neighbors', () => {
+    const star = (middle: string, ends: readonly string[]) =>
+      ends.map((end) => ({ id: end, source: end, target: middle }))
+    const snapshot = createGraphStore({
+      nodes: ['a', 'b', 'c', 'hub', 'x', 'y', 'z'].map((id) => ({ id })),
+      edges: [...star('hub', ['a', 'b', 'c']), ...star('z', ['x', 'y'])]
+    }).snapshot()
+    const layout = createRadialLayout()
+    layout.run(snapshot)
+    expect(
+      layout.getDiagnostics()!.components.map(({ rootId }) => rootId)
+    ).toEqual(['hub', 'z'])
+  })
   it('validates empty/unknown inputs, geometry provenance, unsupported outputs and bounded metrics', () => {
     const empty = createGraphStore().snapshot(),
       layout = createRadialLayout()

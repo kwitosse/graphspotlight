@@ -16,6 +16,11 @@
       "import": "./dist/internal.js",
       "default": "./dist/internal.js"
     },
+    "./pdf/internal": {
+      "types": "./dist/pdf-internal.d.ts",
+      "import": "./dist/pdf-internal.js",
+      "default": "./dist/pdf-internal.js"
+    },
     "./pdf": {
       "types": "./dist/pdf.d.ts",
       "import": "./dist/pdf.js",

@@ -23,6 +23,7 @@ import {
   GraphAnalysisComponent,
   GraphNotesComponent,
   GraphResultListComponent,
+  GraphLayoutPickerComponent,
   GraphSavedViewsComponent,
   GraphComponent,
   GraphContextMenuComponent,
@@ -776,6 +777,19 @@ class Example {
     tour.save('First')
     tour.setViews([...tour.getViews()])
 
+    const arranged = outlet.createComponent(GraphLayoutPickerComponent)
+    arranged.setInput('engine', engine)
+    arranged.setInput('position', 'top-right')
+    arranged.setInput('layouts', ['top-down', 'circle'])
+    arranged.setInput('defaultChoice', null)
+    arranged.setInput('defaultOpen', false)
+    arranged.setInput('layoutOptions', { animate: false })
+    arranged.setInput('labels', { title: 'Service layout' })
+    const { instance: order } = arranged
+    let arrangements = 0
+    order.choiceChange.subscribe(() => arrangements++)
+    void order.setChoice(order.getChoice())
+
     const { instance: noted } = pinned
     const { instance: asked } = analysis
     const { instance: shape } = patterns
@@ -917,6 +931,7 @@ class Example {
           shape.engine() === engine &&
           noted.engine() === engine &&
           tour.engine() === engine &&
+          order.engine() === engine &&
           dates.engine() === engine &&
           'same graph',
         `${field.labels()?.search} at ${field.position()}`,
@@ -1026,6 +1041,9 @@ class Example {
           !tour.defaultViewId() &&
           !tour.open('unknown') &&
           `${tour.labels()?.title} at ${tour.position()}, ${tour.defaultViews()?.length} at first, ${views || 'none'} now`,
+        !order.defaultOpen() &&
+          order.defaultChoice() === null &&
+          `${order.labels()?.title} at ${order.position()}, ${order.layouts()?.length} layouts, ${order.getChoice() ?? 'original'}, ${order.layoutOptions()?.animate ? 'moving' : 'not moving'}, ${arrangements} changes`,
         dates.edgeTime() &&
           dates.groupBy() &&
           dates.defaultPinned()?.length === 0 &&
@@ -1095,6 +1113,7 @@ class Example {
       () => new GraphPatternFinderComponent(),
       () => new GraphNotesComponent(),
       () => new GraphResultListComponent(),
+      () => new GraphLayoutPickerComponent(),
       () => new GraphSavedViewsComponent(),
       () => new GraphEventTimelineComponent(),
       () => new GraphNodeDirective(),
@@ -1170,6 +1189,8 @@ class Example {
       'ɵfac' in GraphPatternFinderComponent && GraphPatternFinderComponent.ɵfac,
       'ɵcmp' in GraphResultListComponent && GraphResultListComponent.ɵcmp,
       'ɵfac' in GraphResultListComponent && GraphResultListComponent.ɵfac,
+      'ɵcmp' in GraphLayoutPickerComponent && GraphLayoutPickerComponent.ɵcmp,
+      'ɵfac' in GraphLayoutPickerComponent && GraphLayoutPickerComponent.ɵfac,
       'ɵcmp' in GraphSavedViewsComponent && GraphSavedViewsComponent.ɵcmp,
       'ɵfac' in GraphSavedViewsComponent && GraphSavedViewsComponent.ɵfac,
       'ɵcmp' in GraphNotesComponent && GraphNotesComponent.ɵcmp,

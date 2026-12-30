@@ -8,6 +8,8 @@ import type { GroupPick } from './graph-grouping.js'
 export interface ViewPart<Value = unknown> {
   read(): Value
   write(value: Value): void
+  /** What people read for this value, such as in the steps of a history. */
+  nameOf?(value: Value): string
   /** Goes back to the beginning, for a recording. Null without anything to play. */
   run?(): { play(): void; isPlaying(): boolean } | null
 }

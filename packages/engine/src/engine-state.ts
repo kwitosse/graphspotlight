@@ -94,6 +94,9 @@ export class EngineState<NodeData, EdgeData> {
 
   layout?: CustomGraphLayout<NodeData, EdgeData>
 
+  /** What a person chose. It runs in place of any other layout of the graph. */
+  chosenLayout?: CustomGraphLayout<NodeData, EdgeData>
+
   renderScheduler!: GraphEngineRenderScheduler
 
   resizeObserverFactory!: GraphEngineResizeObserverFactory | null

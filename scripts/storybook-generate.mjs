@@ -975,6 +975,35 @@ for (const [file, id, title, description, search] of [
   })
 for (const [file, id, title, description, search] of [
   [
+    'layout-picker.tsx',
+    'layout-picker',
+    'Let people choose the layout',
+    'Arrange the graph from top to bottom, in rings or in circles with one press, and go back.',
+    'GraphLayoutPicker React layout chooser switcher select menu arrange rearrange hierarchy tree layers radial rings circle organic force direction top down left right animate undo original localStorage'
+  ],
+  [
+    'engine-layout-picker.ts',
+    'layout-picker-without-react',
+    'Choose the layout without React',
+    'Attach the list of layouts to an engine, and decide which ones are in it.',
+    'attachGraphLayoutPicker vanilla JavaScript without framework layout chooser switcher circle rings hierarchy'
+  ]
+])
+  targets.push({
+    relative: `apps/storybook/src/recipes/${file}`,
+    verifyTypeEvidence: true,
+    story: claim({
+      id: `react-building-blocks--${id}`,
+      kind: 'recipe',
+      task: 'layout',
+      title,
+      description,
+      search,
+      test: 'layout-picker.spec.ts'
+    })
+  })
+for (const [file, id, title, description, search] of [
+  [
     'graph-notes.tsx',
     'notes',
     'Keep track of many notes',

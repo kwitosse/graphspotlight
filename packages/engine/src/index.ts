@@ -182,6 +182,14 @@ export type {
   GraphChangesTexts,
   GraphChangesVersion
 } from './graph-changes.js'
+export { attachGraphLayoutPicker } from './graph-layout-picker.js'
+export type {
+  GraphLayoutChoice,
+  GraphLayoutName,
+  GraphLayoutPickerHandle,
+  GraphLayoutPickerOptions,
+  GraphLayoutPickerTexts
+} from './graph-layout-picker.js'
 export { attachGraphSavedViews } from './graph-saved-views.js'
 export type {
   GraphNamedView,

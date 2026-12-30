@@ -15,6 +15,9 @@
       "@graphspotlight/renderer/internal": [
         "packages/renderer/src/internal.ts"
       ],
+      "@graphspotlight/renderer/pdf/internal": [
+        "packages/renderer/src/pdf-internal.ts"
+      ],
       "@graphspotlight/renderer/pdf": ["packages/renderer/src/pdf.ts"],
       "@graphspotlight/engine": ["packages/engine/src/index.ts"],
       "@graphspotlight/renderer": ["packages/renderer/src/index.ts"],

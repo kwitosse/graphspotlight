@@ -828,6 +828,7 @@ interface GraphDownloadMenuOptions {
 interface GraphDownloadMenuTexts {
     readonly png?: string;
     readonly svg?: string;
+    readonly pdf?: string;
 }
 
 // GraphEdgeClickEvent
@@ -1487,7 +1488,7 @@ class GraphHistoryComponent {
 }
 
 // GraphHistoryPart
-type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
+type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'layout' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -1568,6 +1569,83 @@ interface GraphItemIds {
 
 // GraphItemTime
 type GraphItemTime = GraphTime | GraphTimeSpan | readonly (GraphTime | GraphTimeSpan)[] | null | undefined;
+
+// GraphLayoutChoice
+interface GraphLayoutChoice<NodeData = unknown, EdgeData = unknown> {
+    readonly id: string;
+    readonly label: string;
+    readonly hint?: string;
+    readonly icon?: string;
+    readonly layout: (() => CustomGraphLayout<NodeData, EdgeData> | Promise<CustomGraphLayout<NodeData, EdgeData>>) | CustomGraphLayout<NodeData, EdgeData>;
+}
+
+// GraphLayoutName
+type GraphLayoutName = 'circle' | 'left-right' | 'organic' | 'rings' | 'top-down';
+
+// GraphLayoutPickerComponent @experimental
+class GraphLayoutPickerComponent {
+    readonly position: import("@angular/core").InputSignal<"static" | GraphPanelPosition>;
+    readonly engine: import("@angular/core").InputSignal<Engine | null | undefined>;
+    readonly layouts: import("@angular/core").InputSignal<readonly (import("@graphspotlight/engine").GraphLayoutChoice<any, any> | import("@graphspotlight/engine").GraphLayoutName)[] | undefined>;
+    readonly defaultChoice: import("@angular/core").InputSignal<string | null | undefined>;
+    readonly defaultOpen: import("@angular/core").InputSignal<boolean>;
+    readonly layoutOptions: import("@angular/core").InputSignal<import("@graphspotlight/engine").GraphEngineLayoutOptions | undefined>;
+    readonly labels: import("@angular/core").InputSignal<GraphLayoutPickerTexts | undefined>;
+    readonly choiceChange: import("@angular/core").OutputEmitterRef<string | null>;
+    constructor();
+    getChoice(): string | null;
+    setChoice(choice: string | null): Promise<void>;
+    static ɵfac: i0.ɵɵFactoryDeclaration<GraphLayoutPickerComponent, never>;
+    static ɵcmp: i0.ɵɵComponentDeclaration<GraphLayoutPickerComponent, "graphspotlight-layout-picker", never, {
+        "defaultChoice": {
+            "alias": "defaultChoice";
+            "isSignal": true;
+            "required": false;
+        };
+        "defaultOpen": {
+            "alias": "defaultOpen";
+            "isSignal": true;
+            "required": false;
+        };
+        "engine": {
+            "alias": "engine";
+            "isSignal": true;
+            "required": false;
+        };
+        "labels": {
+            "alias": "labels";
+            "isSignal": true;
+            "required": false;
+        };
+        "layoutOptions": {
+            "alias": "layoutOptions";
+            "isSignal": true;
+            "required": false;
+        };
+        "layouts": {
+            "alias": "layouts";
+            "isSignal": true;
+            "required": false;
+        };
+        "position": {
+            "alias": "position";
+            "isSignal": true;
+            "required": false;
+        };
+    }, {
+        "choiceChange": "choiceChange";
+    }, never, never, true, never>;
+}
+
+// GraphLayoutPickerTexts
+interface GraphLayoutPickerTexts {
+    readonly title?: string;
+    readonly original?: string;
+    readonly originalHint?: string;
+    readonly arranging?: string;
+    readonly names?: Partial<Record<GraphLayoutName, string>>;
+    readonly hints?: Partial<Record<GraphLayoutName, string>>;
+}
 
 // GraphLegendComponent @experimental
 class GraphLegendComponent {
