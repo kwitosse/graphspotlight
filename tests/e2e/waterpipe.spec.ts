@@ -36,7 +36,7 @@ test('Waterpipe updates, follows the graph, picks the pipe and exports Canvas fi
   const selected = await snapshot()
   await page.getByRole('slider').fill('55')
   await expect(badge('wan')).toHaveText('55%')
-  expect(await snapshot()).not.toBe(selected)
+  await expect.poll(snapshot).not.toBe(selected)
   // A partially used link retains capacity on both sides of the centered fill
   // along the entire route. A source-to-target prefix would fail one sample.
   const channels = () =>
