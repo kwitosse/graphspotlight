@@ -213,8 +213,89 @@ HEADER_REPOSITORY = re.compile(
     + rb'"(?: target="_(?:top|self)")?>GitHub</a>')
 # Every other repository link appears once on these pages.
 ONCE = {HOME, "docs/index.html", EXAMPLES, GETTING_STARTED, INSTALL}
+# Guides link to the source files of the examples they explain. Each address is listed.
+SOURCES = {name: {REPOSITORY + "/blob/main/" + path for path in paths.split()} for name, paths in {
+    "docs/concepts/data-reconciliation.html": "examples/vanilla/data-roundtrip/src/graphology-demo.ts",
+    "docs/concepts/graph-data.html": "examples/vanilla/expand-collapse/src/main.ts",
+    "docs/guides/agent-replay.html": """
+        examples/react/agent-replay/src/layout.ts
+        examples/react/agent-replay/src/player.ts
+        examples/react/agent-replay/src/run-graph.tsx
+        examples/react/agent-replay/src/session.ts
+        examples/react/agent-replay/src/timeline.ts
+    """,
+    "docs/guides/analytics.html": "examples/vanilla/centrality-comparison/src/recipe.ts",
+    "docs/guides/dbt-lineage.html": """
+        examples/react/dbt-lineage/src/app.tsx
+        examples/react/dbt-lineage/src/lineage-graph.tsx
+        examples/react/dbt-lineage/src/manifest.ts
+        examples/react/dbt-lineage/src/panel.tsx
+        examples/react/dbt-lineage/src/search.tsx
+    """,
+    "docs/guides/dependency-explorer.html": """
+        examples/react/explorer/src/main.tsx
+        examples/react/explorer/src/workspace-data.ts
+        examples/react/explorer/src/workspace-dependencies.json
+        scripts/workspace-dependency-dataset.mjs
+    """,
+    "docs/guides/fraud-investigation.html": """
+        examples/react/fraud-investigation/src/app.tsx
+        examples/react/fraud-investigation/src/case.ts
+        examples/react/fraud-investigation/src/graph-view.tsx
+        examples/react/fraud-investigation/src/panel.tsx
+        examples/react/fraud-investigation/src/sample.ts
+        examples/react/fraud-investigation/src/tour.ts
+    """,
+    "docs/guides/graphify-viewer.html": """
+        examples/react/graphify-viewer/src/app.tsx
+        examples/react/graphify-viewer/src/folders.ts
+        examples/react/graphify-viewer/src/graph-view.tsx
+        examples/react/graphify-viewer/src/open-large.ts
+        examples/react/graphify-viewer/src/read-graph.ts
+    """,
+    "docs/guides/integration-inspector.html": "examples/vanilla/integration-inspector/index.html",
+    "docs/guides/interactions.html": "examples/vanilla/interaction/src/main.ts",
+    "docs/guides/layout-lab.html": """
+        examples/vanilla/visual-recipes/src/main.ts
+        examples/vanilla/visual-recipes/src/style.css
+    """,
+    "docs/guides/npm-explorer.html": """
+        examples/react/npm-explorer/src/insights.ts
+        examples/react/npm-explorer/src/package-graph.tsx
+        examples/react/npm-explorer/src/project.ts
+        examples/react/npm-explorer/src/registry.ts
+        examples/react/npm-explorer/src/resolve.ts
+        examples/react/npm-explorer/src/rings.ts
+    """,
+    "docs/guides/npm-time-machine.html": """
+        examples/react/npm-time-machine/src/app.tsx
+        examples/react/npm-time-machine/src/history-graph.tsx
+        examples/react/npm-time-machine/src/history.ts
+        examples/react/npm-time-machine/src/panel.tsx
+        examples/react/npm-time-machine/update-data.mjs
+    """,
+    "docs/guides/repo-map.html": """
+        examples/react/repo-map/src/choose-files.ts
+        examples/react/repo-map/src/folders-layer.ts
+        examples/react/repo-map/src/github.ts
+        examples/react/repo-map/src/imports.ts
+        examples/react/repo-map/src/insights.ts
+        examples/react/repo-map/src/map-graph.tsx
+        examples/react/repo-map/src/pack.ts
+    """,
+    "docs/guides/service-map.html": """
+        examples/react/service-map/src/context-menu.tsx
+        examples/react/service-map/src/load.ts
+        examples/react/service-map/src/otlp.ts
+        examples/react/service-map/src/outline.ts
+        examples/react/service-map/src/service-graph.tsx
+        examples/react/service-map/src/service-map.ts
+    """,
+    "docs/guides/styling.html": "examples/vanilla/custom-styles/src/main.ts",
+}.items()}
 EXTERNAL = {
     **COMPARE,
+    **{name: urls for name, urls in SOURCES.items() if name in REQUIRED},
     **{name: urls | {IDEAS, REPOSITORY} for name, urls in BLOG.items()},
     CONTRIBUTING: {
         "http://127.0.0.1:6006/", "http://127.0.0.1:6006/storybook/",  # the reader's own Storybook
@@ -246,6 +327,7 @@ EXTERNAL = {
 # Pages outside REQUIRED that may name the public repository, only in these links.
 REPOSITORY_LINKS = {
     **{name: {url for url in urls if "/kwitosse/" in url} for name, urls in EXTERNAL.items()},
+    **SOURCES,
     "docs/getting-started/react.html": STARTERS,
     "docs/getting-started/vanilla.html": STARTERS,
     "docs/getting-started/vue.html": STARTERS,
@@ -265,9 +347,6 @@ REPOSITORY_LINKS = {
     AGENT_GUIDE: STARTERS,
     AGENT_START: set(),
 }
-# Guides and concept pages may link to the public source files of the examples they explain.
-EXAMPLE_SOURCE = re.compile(re.escape(REPOSITORY) + r"/blob/main/(?:examples|scripts)(?:/[\w-][\w.-]*)+")
-SOURCE_PAGE = re.compile(r"docs/(?:(?:guides|concepts)/[\w-]+\.html|assets/(?:guides|concepts)_[\w-]+\.md\.[\w-]{8}(?:\.lean)?\.js)")
 # This script repeats the links of the docs footer.
 DOCS_THEME = re.compile(r"docs/assets/chunks/theme\.[\w-]{8}\.js")
 VITEPRESS_CHUNK = re.compile(r"docs/assets/([\w-]+)\.md\.[\w-]{8}(?:\.lean)?\.js")
@@ -305,8 +384,6 @@ def mask_reviewed(name, data, alpha=True):
     links = {REPOSITORY} | REPOSITORY_LINKS.get("docs/index.html" if DOCS_THEME.fullmatch(name) else page, set())
     for link in links:
         data = re.sub(rb"(?<=[\"(])" + re.escape(link.encode()) + rb"(?=[\")])", b"", data)
-    if SOURCE_PAGE.fullmatch(name):
-        data = re.sub(rb"(?<=[\"(])" + EXAMPLE_SOURCE.pattern.encode() + rb"(?=[\")])", b"", data)
     if REPO_MAP_SAMPLE.fullmatch(name):
         data = data.replace(b'"kwitosse/graphspotlight"', b'""', 1)
     if page == AGENT_START:
@@ -429,8 +506,7 @@ def checked_html(name, data, alpha=False):
         if "\\" in href or href.startswith("//") or href != href.strip():
             raise ValueError(f"Ambiguous link in {name}")
         if link.scheme or link.netloc:
-            if not (SOURCE_PAGE.fullmatch(name) and EXAMPLE_SOURCE.fullmatch(href)):
-                external.add(href)
+            external.add(href)
         else:
             local.add(urljoin("/" + name, href))
     if external != expected:

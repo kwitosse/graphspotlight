@@ -65,9 +65,10 @@ stay in the checked assets. Elsewhere the scan
 accepts a complete `npm install` command only when it names nothing but the
 packages in `PUBLISHED`, without a version or with a published one.
 
-Guides and concept pages may link to files under `examples/` and `scripts/` on
-the `main` branch of the public repository. The private filter turns the links to
-the hosted source copies, which the export leaves out, into these links.
+Guides link to the source files of the examples they explain. The private filter
+turns links to the hosted copies, which the export leaves out, into GitHub links.
+`SOURCES` in `compact.py` lists each address, and the unit tests check that the
+file exists. Add new ones there before the build.
 
 In the compact browser check, follow **Build your first graph** on Home, then
 **installation guide**, and open each starter guide. Source-checkout and privately supplied preview
