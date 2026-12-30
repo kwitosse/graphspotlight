@@ -28,7 +28,7 @@ export {
   type GraphTooltipLook
 } from './hover-effects.js'
 export { updateHover } from './hover.js'
-export { isGraphKeyTarget } from './item-list.js'
+export { isGraphKeyTarget } from './input-target.js'
 export {
   attachSharedScroll,
   graphTouchAction,

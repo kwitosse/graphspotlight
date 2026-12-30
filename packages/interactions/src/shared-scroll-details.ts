@@ -15,7 +15,8 @@ const TOUCH_SLOP_PX = 10
 export function createSharedScroll(
   surface: HTMLElement,
   policy: () => GraphInputPolicy,
-  isTarget: (target: EventTarget | null) => boolean
+  /** False for a wheel event that scrolls a list inside a card. */
+  isTarget: (target: EventTarget | null, wheel?: WheelEvent) => boolean
 ): GraphSharedScroll {
   let active = false
   let twoFingers = false
@@ -69,7 +70,7 @@ export function createSharedScroll(
   }
 
   const wheel = (event: WheelEvent) => {
-    if (!isTarget(event.target)) return
+    if (!isTarget(event.target, event)) return
     if (event.ctrlKey || event.metaKey) hide()
     else if (!event.defaultPrevented) show('wheelHint')
   }

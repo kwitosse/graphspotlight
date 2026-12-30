@@ -201,7 +201,17 @@ describe('spatial renderer interaction (#82)', () => {
     expect(renderer.getCamera().distance).toBe(distance)
     dom.fire('wheel', { deltaY: -100, deltaMode: 0, ctrlKey: true })
     const zoomed = renderer.getCamera().distance
-    expect(zoomed).toBeLessThan(distance)
+    // One notch of a mouse wheel with Ctrl must not jump.
+    expect(distance / zoomed).toBeCloseTo(Math.exp(0.25))
+    // A trackpad reports a pinch to twice the size in small steps.
+    for (let step = 0; step < 10; step++)
+      dom.fire('wheel', {
+        deltaY: -10 * Math.LN2,
+        deltaMode: 0,
+        ctrlKey: true
+      })
+    const pinched = renderer.getCamera().distance
+    expect(zoomed / pinched).toBeCloseTo(2)
     const touch = { pointerType: 'touch' }
     dom.fire('pointerdown', {
       ...touch,
