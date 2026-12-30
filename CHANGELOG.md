@@ -49,6 +49,9 @@ large graphs.
 table, notes, a path finder and an event timeline, diagrams such as org charts and Sankey,
 your own components as nodes and edges in every framework, and pictures on a server.
 
+`0.1.0-alpha.10` was published on December 30, 2026. It adds a package for pages without a
+build step, a largest size for nodes, saved views, merged edges and a layout picker.
+
 The public GitHub [Releases][releases] and [Tags][tags] listings were empty at
 the history audit.
 
