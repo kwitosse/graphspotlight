@@ -174,6 +174,9 @@ interface OutsideLabelFrame {
     readonly angle: number;
 }
 
+// PANEL_ATTRIBUTE
+const PANEL_ATTRIBUTE = "data-graphspotlight-panel";
+
 // PresentationEnvironment
 class PresentationEnvironment {
     hidden: boolean;

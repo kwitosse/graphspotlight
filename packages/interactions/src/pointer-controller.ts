@@ -10,6 +10,7 @@ import type {
   ViewportState
 } from '@graphspotlight/renderer'
 import {
+  PANEL_ATTRIBUTE,
   panBy,
   screenToWorld,
   zoomAt,
@@ -627,6 +628,16 @@ export function createGraphInputController<N, E>(
     }
   }
   let hoverLabel: LabelHit | undefined
+  /** The item under the pointer. The app can hover others. */
+  let pointed: GraphId | null = null
+  const clearHover = (): void => {
+    const current = host.getInteractionState()
+    if ((current.hoveredNodeId ?? current.hoveredEdgeId ?? hoverLabel) == null)
+      return
+    hoverLabel = undefined
+    sync({ hoveredNodeId: null, hoveredEdgeId: null })
+    if (!disposed) options.onHoverChange?.(null)
+  }
   let regions: RegionGesture | undefined
   const prepareRegions = (): void => {
     if (regions || disposed) return
@@ -641,18 +652,7 @@ export function createGraphInputController<N, E>(
         isDisposed: () => disposed,
         revision: () => gestureRevision,
         owner: () => gestureOwnerToken,
-        clearHover() {
-          const prior = host.getInteractionState(),
-            hadHover =
-              prior.hoveredNodeId !== null ||
-              prior.hoveredEdgeId !== null ||
-              hoverLabel !== undefined
-          hoverLabel = undefined
-          if (hadHover) {
-            sync({ hoveredNodeId: null, hoveredEdgeId: null })
-            options.onHoverChange?.(null)
-          }
-        },
+        clearHover,
         clearTimer,
         endPress() {
           start = null
@@ -790,7 +790,7 @@ export function createGraphInputController<N, E>(
       !['keep', 'restore'].includes(result.dragCancelBehavior) ||
       !['cancel', 'defer'].includes(result.dragGraphUpdate)
     )
-      throw new TypeError('Invalid drag cancellation or graph update policy.')
+      throw new TypeError('Invalid dragCancelBehavior or dragGraphUpdate.')
     if (
       !['graph', 'page'].includes(result.touchOwnership) ||
       !Number.isFinite(result.dragThresholdPx) ||
@@ -1158,28 +1158,9 @@ export function createGraphInputController<N, E>(
     longPressed = false
     const dragInput = captured?.input ?? lastInput
     if (dragInput) attempt(() => endDrag(dragInput, reason, hostActive))
-    const hadLabel = hoverLabel !== undefined
-    hoverLabel = undefined
-    if (hostActive) {
-      let previousHover: InteractionRenderState | undefined
-      attempt(() => {
-        previousHover = host.getInteractionState()
-      })
-      if (pointers.size === 0)
-        attempt(() =>
-          sync({
-            ...(captured ? {} : { draggingNodeId: null }),
-            hoveredNodeId: null,
-            hoveredEdgeId: null
-          })
-        )
-      if (
-        !disposed &&
-        (previousHover?.hoveredNodeId !== null ||
-          previousHover?.hoveredEdgeId !== null ||
-          hadLabel)
-      )
-        attempt(() => options.onHoverChange?.(null))
+    if (hostActive && pointers.size === 0) {
+      if (!captured) attempt(() => sync({ draggingNodeId: null }))
+      attempt(clearHover)
     }
     for (const id of ids)
       if (!pointers.has(id)) attempt(() => options.onCapture?.(id, false))
@@ -1584,6 +1565,18 @@ export function createGraphInputController<N, E>(
             if (ownerChanged) sync({ hoveredNodeId: node, hoveredEdgeId: edge })
             options.onHoverChange?.(picked)
           }
+          pointed = node ?? edge
+        } else if (
+          pointed !== null &&
+          // Cards and tooltips keep the hover, a panel of the app does not.
+          (input.nativeEvent?.target as Element | null)?.closest?.(
+            `[${PANEL_ATTRIBUTE}]`
+          )
+        ) {
+          const current = host.getInteractionState()
+          if (pointed === (current.hoveredNodeId ?? current.hoveredEdgeId))
+            clearHover()
+          pointed = null
         }
         return false
       }
@@ -1936,18 +1929,7 @@ export function createGraphInputController<N, E>(
       return true
     },
     pointerLeave() {
-      if (!disposed && pointers.size === 0) {
-        const state = host.getInteractionState()
-        const hadLabel = hoverLabel !== undefined
-        hoverLabel = undefined
-        sync({ hoveredNodeId: null, hoveredEdgeId: null })
-        if (
-          state.hoveredNodeId !== null ||
-          state.hoveredEdgeId !== null ||
-          hadLabel
-        )
-          options.onHoverChange?.(null)
-      }
+      if (!disposed && pointers.size === 0) clearHover()
     },
     wheel(point, deltaY, pinchWheel = false, units) {
       if (disposed) return false
