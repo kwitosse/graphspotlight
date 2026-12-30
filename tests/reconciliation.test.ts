@@ -215,7 +215,7 @@ describe('atomic graph reconciliation', () => {
     },
     { nodes: [{ id: 1 }], edges: [{ id: 'x', source: 1, target: 'missing' }] },
     { nodes: [{ id: 1, position: { x: NaN, y: 0 } }] },
-    { nodes: [{ id: 1, label: 2 as unknown as string }] }
+    { nodes: [{ id: 1, label: true as unknown as string }] }
   ])('rejects invalid incoming graphs without publishing %s', (input) => {
     const store = fixture(),
       before = store.snapshot(),
@@ -273,7 +273,7 @@ describe('label and endpoint batch primitives', () => {
     expect(store.getEdge('ab')).toBeUndefined()
   })
   it.each([
-    { type: 'update-node-label', id: 1, label: 3 },
+    { type: 'update-node-label', id: 1, label: true },
     { type: 'update-edge-label', id: 'ab', label: false },
     { type: 'update-edge-endpoints', id: 'ab', source: 1, target: 'missing' },
     {

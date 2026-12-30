@@ -384,7 +384,7 @@ export function rendererFrameCapability<NodeData, EdgeData>(
     typeof capability.onError !== 'function'
   )
     throw new TypeError(
-      'Renderer frame capability requires needsFrame and onError methods.'
+      'Renderer frames need the methods needsFrame and onError.'
     )
   return capability
 }
@@ -694,17 +694,13 @@ export function renderNow<NodeData, EdgeData>(
     ) {
       const demand = capability.needsFrame()
       if (typeof demand !== 'boolean')
-        throw new TypeError(
-          'Renderer frame demand must return a boolean synchronously.'
-        )
+        throw new TypeError('needsFrame must return true or false.')
       if (demand) {
         if (
           runtime.renderScheduler === defaultRenderScheduler &&
           typeof globalThis.requestAnimationFrame !== 'function'
         )
-          throw new Error(
-            'Continuous renderer frames require a browser frame clock or an injected scheduler.'
-          )
+          throw new Error('Renderer frames need a browser or a scheduler.')
         scheduleRenderIfMounted(runtime, 'renderer-frame')
       }
     }

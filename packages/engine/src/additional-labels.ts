@@ -62,7 +62,7 @@ export function normalizeAdditionalLabels(
         ids.has(value.id)
       )
         throw new TypeError(
-          'Additional label IDs must be unique nonblank strings outside node:/edge: namespaces.'
+          'Additional label IDs must be unique, not blank and not start with node: or edge:.'
         )
       if (
         (value.ownerType !== 'node' && value.ownerType !== 'edge') ||
@@ -72,7 +72,7 @@ export function normalizeAdditionalLabels(
         typeof value.text !== 'string'
       )
         throw new TypeError(
-          'Additional labels require an owner type, valid owner ID and plain text.'
+          'Additional labels need an ownerType, an ownerId and text.'
         )
       ids.add(value.id)
       let screenOffset: ScreenPoint | undefined
@@ -103,7 +103,7 @@ export function normalizeAdditionalLabels(
             (!Number.isFinite(distance) || distance < 0 || distance > 100000))
         )
           throw new TypeError(
-            'Additional label path anchors require an edge owner, no screenOffset, source/center/target, left/right/auto and a finite nonnegative distance.'
+            'Additional label path anchors need an edge owner, no screenOffset, a known position and side, and a distance of 0 or more.'
           )
         pathAnchor = frozenCopy(value.pathAnchor)
       }

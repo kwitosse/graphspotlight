@@ -45,6 +45,7 @@
   "examples/react/service-map/tsconfig.json",
   "examples/react/npm-explorer/tsconfig.json",
   "examples/react/repo-map/tsconfig.json",
+  "examples/react/graphify-viewer/tsconfig.json",
   "examples/react/agent-replay/tsconfig.json",
   "examples/react/npm-time-machine/tsconfig.json",
   "examples/react/fraud-investigation/tsconfig.json",

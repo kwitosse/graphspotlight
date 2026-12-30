@@ -144,7 +144,7 @@ export function normalizeProjection(
     edgeIds = ids(value.edgeIds, 100000, 'edges')
   const terminals = new Set(terminalNodeIds)
   if (viaNodeIds?.some((id) => terminals.has(id)))
-    fail('Projection terminal and via IDs must be disjoint.')
+    fail('Projection terminal and via must not share IDs.')
   // A list that is left out stays out, also in saved views.
   return Object.freeze({
     id: value.id,
@@ -279,7 +279,7 @@ export function evaluateProjection<N, E>(
           if (nodeByKey.has(synthetic) || edgeByKey.has(synthetic))
             throw new GraphViewProjectionError(
               'collision',
-              'Projection synthetic identity collides with a source item.'
+              'A generated ID is already used by a source item.'
             )
           const target = nodeByKey.get(next)!
           output.push(

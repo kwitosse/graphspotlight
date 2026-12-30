@@ -6,6 +6,7 @@ import {
   awaitsHostSize,
   FIT_MAX_ZOOM,
   FIT_PADDING,
+  hasRoomFor,
   resolveLayoutFit
 } from './engine-camera.js'
 import { measureContainer } from './container-size.js'
@@ -216,7 +217,7 @@ export function startInitialLayout<NodeData, EdgeData>(
  *
  * With `afterLayout`, it waits for the first layout that the application runs.
  * It then frames the result if a node would be cut off. A layout with its own
- * `fitToView` needs no help.
+ * `fitToView` needs no help. A host without a size is framed once it has one.
  */
 export function frameInitialGraph<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
@@ -269,7 +270,12 @@ export function frameInitialGraph<NodeData, EdgeData>(
         if (type === 'layout:completed') {
           waiting = false
           stop()
-          if (!cameraMoved() && isCutOff(engine)) engine.fitToView(fit)
+          if (cameraMoved()) return
+          const state = engine['state']
+          // In a hidden tab, that shows once the host gets its size.
+          if (!hasRoomFor(state.viewport, fit))
+            state.fitWhenSized = { ...fit, when: () => isCutOff(engine) }
+          else if (isCutOff(engine)) engine.fitToView(fit)
         } else if (type === 'layout:error') {
           waiting = false
           stop()
@@ -278,7 +284,9 @@ export function frameInitialGraph<NodeData, EdgeData>(
     }
     return {
       get pending() {
-        return waiting && !cameraMoved()
+        return (
+          (waiting || !!engine['state'].fitWhenSized?.when) && !cameraMoved()
+        )
       }
     }
   }
@@ -304,12 +312,10 @@ export function frameInitialGraph<NodeData, EdgeData>(
 function isCutOff<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>
 ): boolean {
-  const state = engine['state']
-  const container = state.mountOwner?.container
-  if (!container || measureContainer(container) === null) return false
   const { center, zoom, width, height } = engine.getViewport()
   if (Math.min(width, height) <= 2 * FIT_PADDING) return false
-  const { nodes } = state.layoutGeometry ?? engine.createLayoutGeometry()
+  const { nodes } =
+    engine['state'].layoutGeometry ?? engine.createLayoutGeometry()
   const sizes = new Map(nodes.map(({ key, size }) => [key, size]))
   return engine.viewSnapshot().nodes.some(({ key, position }) => {
     const size = sizes.get(key) ?? { width: 0, height: 0 }

@@ -907,7 +907,8 @@ function isWithin(small: NodeSize | undefined, large: NodeSize | undefined) {
 /** Room for a label in the default style below its node. */
 function labelRoom(text: string): NodeSize {
   const style = DEFAULT_RENDER_THEME.label
-  const lines = text.split('\n')
+  // Data without types can have a number here.
+  const lines = String(text).split('\n')
   const longest = lines.reduce((a, b) => (b.length > a.length ? b : a))
   const { width, height } = estimateNodeLabelBlock({ text: longest, style }, 0)
   return {

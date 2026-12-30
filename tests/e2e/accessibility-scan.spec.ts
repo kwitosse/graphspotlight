@@ -226,6 +226,13 @@ const entries: readonly Entry[] = [
     }
   },
   {
+    name: 'graphify-viewer',
+    path: '/react/graphify-viewer/',
+    ready: async (page) => {
+      await expect(page.locator('canvas').first()).toBeVisible()
+    }
+  },
+  {
     name: 'repo-map',
     path: '/react/repo-map/',
     ready: async (page) => {

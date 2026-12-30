@@ -620,6 +620,8 @@ export function createNodeContentStore<NodeData>(): NodeContentStore<NodeData> {
       isFirst = true
       // Nothing measures cards again that stay the same in a new graph.
       keptMeasurements.add(nextEngine)
+      // A file of the graph shows other nodes instead, which takes this code.
+      largeGraphTools()
       const handle = layers.addLayer({
         id: 'graphspotlight-node-content',
         type: 'html',

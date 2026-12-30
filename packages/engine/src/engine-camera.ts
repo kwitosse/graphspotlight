@@ -685,9 +685,11 @@ function fitOnceSized<NodeData, EdgeData>(
   // A host that opens with an animation can still be too small.
   if (!hasRoomFor(runtime.viewport, fit)) return
   runtime.fitWhenSized = null
+  const { when, ...options } = fit
+  if (when?.() === false) return
   if (runtime.layoutTransition) runtime.animation?.cancel()
   showHiddenItems(runtime)
-  runtime.viewport = fitAndRemember(runtime, runtime.viewport, null, fit)
+  runtime.viewport = fitAndRemember(runtime, runtime.viewport, null, options)
 }
 
 export function constrainCamera<NodeData, EdgeData>(

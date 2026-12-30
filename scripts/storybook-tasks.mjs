@@ -69,6 +69,7 @@ const topics = {
     'react-service-map': 'Dependencies',
     'react-npm-explorer': 'Dependencies',
     'react-repo-map': 'Dependencies',
+    'react-graphify-viewer': 'Dependencies',
     'react-agent-replay': 'Paths and routes',
     'react-npm-time-machine': 'Version comparison',
     'react-fraud-investigation': 'Paths and routes',

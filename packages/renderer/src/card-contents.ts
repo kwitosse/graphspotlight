@@ -1,7 +1,13 @@
 import { differentEdges, differentPlaces } from './changed-places.js'
-import type { RenderNode, RenderSnapshot } from './contract.js'
+import type {
+  RenderLabel,
+  RenderNode,
+  RenderSnapshot,
+  ResolvedTheme
+} from './contract.js'
 import type {
   CanvasNodeVisual,
+  CanvasVisualRuntime,
   ResolvedCanvasVisuals
 } from './custom-visuals.js'
 import { hasNodeDecorations } from './node-decorations.js'
@@ -132,6 +138,90 @@ export const isCard = <N, E>(
 ): boolean =>
   (visuals?.nodes.get(key)?.definition as CardVisual<N, E> | undefined)
     ?.isCard === true
+
+/** Graph units between the name and the border of the box in a file. */
+const PICTURE_PADDING = 8
+
+/**
+ * The graph as a file shows it. Cards are elements of the page, so boxes of the
+ * same size with the names of the nodes take their place. Returns the snapshot
+ * itself if it has no cards.
+ */
+export function withCardPictures<N, E>(
+  snapshot: RenderSnapshot<N, E>,
+  runtime: CanvasVisualRuntime<N, E>
+): RenderSnapshot<N, E> {
+  const visualOf = runtime['options'].node
+  const labels: RenderLabel[] = []
+  const nodes = snapshot.nodes.map((node) => {
+    const visual: CardVisual<N, E> | null | undefined =
+      node.style.visible && visualOf ? visualOf(node, snapshot) : null
+    if (!visual?.isCard) return node
+    const picture = pictureOf(node, snapshot.theme)
+    runtime.cardPictures.add(picture)
+    labels.push(nameOf(node, snapshot.theme))
+    return picture
+  })
+  return labels.length > 0
+    ? { ...snapshot, nodes, labels: [...snapshot.labels, ...labels] }
+    : snapshot
+}
+
+/** A box in the color of the node. Without a measured size, the node itself. */
+function pictureOf<N>(node: RenderNode<N>, theme: ResolvedTheme) {
+  const { style } = node
+  if (node.boundary !== 'rectangle') return { ...node }
+  return {
+    ...node,
+    style: {
+      ...style,
+      shape: 'rounded-rect' as const,
+      fill: theme.backgroundColor,
+      // The outline of a dot has the color of the page.
+      stroke: style.stroke === theme.node.stroke ? style.fill : style.stroke,
+      strokeWidth: Math.max(1.5, style.strokeWidth)
+    }
+  }
+}
+
+/** The name fills the box and grows with it. */
+function nameOf(node: RenderNode, theme: ResolvedTheme): RenderLabel {
+  const { id, key, position, size, style } = node
+  const { label, backgroundColor } = theme
+  const lineHeight = label.lineHeight ?? label.fontSize * 1.2
+  const isBox = node.boundary === 'rectangle'
+  return {
+    id: `node:${key}:label`,
+    ownerType: 'node',
+    ownerId: id,
+    ownerKey: key,
+    text: node.label ?? String(id),
+    position,
+    ...(isBox && { scalesWithZoom: true }),
+    style: {
+      ...label,
+      visible: true,
+      fill: faded(label.fill, backgroundColor, style.opacity),
+      ...(isBox && {
+        placement: 'inside',
+        maxWidth: Math.max(1, size.width - 2 * PICTURE_PADDING),
+        maxLines: Math.max(
+          1,
+          Math.floor((size.height - PICTURE_PADDING) / lineHeight)
+        )
+      })
+    }
+  }
+}
+
+/** The name of a node that fades still has to be readable. */
+function faded(color: string, behind: string, opacity: number): string {
+  const from = parseOpaqueColor(behind),
+    to = parseOpaqueColor(color)
+  if (opacity >= 1 || !from || !to) return color
+  const share = Math.max(0.6, opacity)
+  return `rgb(${to.map((part, i) => Math.round(from[i] + (part - from[i]) * share)).join()})`
+}
 
 const isSameCard = <N, E>(
   before: RenderNode<N>,
