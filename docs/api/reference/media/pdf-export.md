@@ -28,6 +28,9 @@ export async function downloadPdf(graph: GraphPdfSource) {
 }
 ```
 
+For an entry in the context menu, use [`getDownloadMenuItems`](../guides/explore.md#context-menu)
+instead of your own code.
+
 Pass the renderer, or the graph handle: `ref` in React and Vue, `bind:this` in
 Svelte and the component from `viewChild(GraphComponent)` in Angular. `SlimGraph`
 has no export.
