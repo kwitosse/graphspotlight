@@ -82,8 +82,9 @@ export function currentSplitEntry<N, E>(
   plan: EdgeSplitPlan<N, E>
 ): EditHistoryEntry | undefined {
   const proof = validated.get(plan)
-  if (proof?.store === store && store.getVersion() === plan.baseVersion)
-    return proof.entry
+  return proof?.store === store && store.getVersion() === plan.baseVersion
+    ? proof.entry
+    : undefined
 }
 
 const validId = (id: unknown): id is GraphId =>

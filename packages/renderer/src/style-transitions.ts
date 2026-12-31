@@ -6,7 +6,7 @@ import type {
 } from './contract.js'
 import type { SpatialScene } from './spatial-scene.js'
 import { isPreparedRenderSnapshot } from './immutable-snapshot.js'
-import { PresentationEnvironment } from './presentation-environment.js'
+import type { PresentationEnvironment } from './presentation-environment.js'
 import {
   interpolateOpaqueColor,
   parseOpaqueColor,
@@ -201,7 +201,7 @@ export class StyleTransitionRuntime {
   private viewDomain: string | null = null
   private nodes = new Map<string, Item>()
   private edges = new Map<string, Item>()
-  private active = new Set<Item>()
+  private readonly active = new Set<Item>()
   private activeChannels = 0
   private inspected = 0
   private diagnostics: Record<string, number> = {}

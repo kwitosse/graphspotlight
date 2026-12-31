@@ -298,8 +298,8 @@ export class SvgWriter {
       throw new TypeError('Invalid SVG primitive.')
     const attr = (name: string, value: number) =>
       ` ${name}="${svgNumber(value)}"`
-    let attributes = '',
-      content = ''
+    let attributes: string
+    let content = ''
     let type: string = primitive.type
     const p = primitive
     switch (p.type) {

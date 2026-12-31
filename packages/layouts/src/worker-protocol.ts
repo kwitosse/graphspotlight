@@ -167,7 +167,7 @@ export function createLayoutWorkerInput<N = unknown, E = unknown>(
         node.position === null
           ? null
           : finitePoint(node.position, `node ${node.key} position`),
-      needsLayout: node.needsLayout === true,
+      needsLayout: node.needsLayout,
       ...(fields === undefined ? {} : { fields })
     }
   })
@@ -184,7 +184,7 @@ export function createLayoutWorkerInput<N = unknown, E = unknown>(
       target: graphId(edge.target, 'edge target'),
       sourceKey: edge.sourceKey,
       targetKey: edge.targetKey,
-      directed: edge.directed !== false,
+      directed: edge.directed,
       ...plainEdgeGroups(edge),
       ...(fields === undefined ? {} : { fields })
     }

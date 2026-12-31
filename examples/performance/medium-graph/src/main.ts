@@ -427,7 +427,7 @@ async function measureHighlightRender(
     renderBeforeAt ??= performance.now()
   })
   renderer.beginRenderMeasurement()
-  let canvasRenderMs = 0
+  let canvasRenderMs: number
 
   try {
     update()

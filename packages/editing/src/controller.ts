@@ -1536,6 +1536,7 @@ export function createEdgeEditing<N = unknown, E = unknown>(
               ? staleMessage
               : 'This connection is no longer active.'
           )
+        return undefined
       }
       const unavailable = () =>
         retired() ??

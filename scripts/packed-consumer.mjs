@@ -126,7 +126,10 @@ export async function withPackedConsumer(
           if (error.code !== 'ENOENT') throw error
           const parent = path.dirname(current)
           if (parent === current)
-            throw new Error(`Missing installed dependency ${name} from ${from}`)
+            throw new Error(
+              `Missing installed dependency ${name} from ${from}`,
+              { cause: error }
+            )
           current = parent
         }
       }

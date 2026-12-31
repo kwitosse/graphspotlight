@@ -27,8 +27,8 @@ async function nativePool(configs: string[]) {
   }
 }
 function legacy(config: string) {
-  let output = '',
-    passed = true
+  let output: string
+  let passed = true
   try {
     output = execFileSync(
       process.execPath,

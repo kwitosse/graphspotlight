@@ -64,7 +64,7 @@ export function createFullScreen<NodeData, EdgeData>(
   document.addEventListener('fullscreenchange', change)
 
   return {
-    isAvailable: () => document.fullscreenEnabled === true,
+    isAvailable: () => document.fullscreenEnabled,
     isActive,
     toggle() {
       if (isActive()) return void document.exitFullscreen()

@@ -158,7 +158,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
   let frame: number | null = null
   let wantsAutoPlay =
     initialOptions.autoPlay === true &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true
+    !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
   // The first filter to run, so its context holds the whole graph.
   const read = ({
@@ -372,7 +372,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
 
   /** Takes over new data or options. */
   function refresh(): void {
-    let usable = false
+    let usable: boolean
     try {
       usable = readRange()
     } catch (error) {

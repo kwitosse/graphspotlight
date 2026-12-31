@@ -61,17 +61,17 @@ const anchorBudgets = {
 } as const
 function budgets<T extends object>(
   input: T | undefined,
-  limits: Record<string, readonly [number, number]>
+  limits: Readonly<Record<string, readonly [number, number]>>
 ): Required<T> {
   const raw = ownRecord(input === undefined ? {} : input, Object.keys(limits)),
     out = Object.create(null) as Record<string, number>
-  for (const name of Object.keys(limits)) {
-    const value = raw[name] === undefined ? limits[name][0] : raw[name]
+  for (const [name, [usual, most]] of Object.entries(limits)) {
+    const value = raw[name] === undefined ? usual : raw[name]
     if (
       typeof value !== 'number' ||
       !Number.isSafeInteger(value) ||
       value < 1 ||
-      value > limits[name][1]
+      value > most
     )
       throw new GeoAdapterError(
         'options',

@@ -395,7 +395,7 @@ function createLayer<N, E>(
           model.empty ||
           gesture !== null ||
           pointer.button !== 0 ||
-          pointer.isPrimary === false
+          !pointer.isPrimary
         )
           return
         const point = local(pointer),

@@ -196,7 +196,7 @@ export function styleAttribution(host: MapLibreHost): readonly string[] {
 
 /** Leaves no "<" behind. A tag that never ends goes as well. */
 function withoutTags(html: string): string {
-  const [start, ...parts] = html.split('<')
+  const [start = '', ...parts] = html.split('<')
   return parts.reduce((text, part) => {
     const end = part.indexOf('>')
     return end < 0 ? text : text + part.slice(end + 1)
@@ -296,8 +296,8 @@ export function captureComposite(
       const fatal = context.fatal()
       if (fatal) throw new GeoAdapterError('state', `geo-export-${fatal}`)
       if (host.isStyleLoaded() !== true) return
-      if (host.areTilesLoaded && host.areTilesLoaded() !== true) return
-      if (host.isMoving && host.isMoving() === true) return
+      if (host.areTilesLoaded && !host.areTilesLoaded()) return
+      if (host.isMoving && host.isMoving()) return
       if (!context.isCurrent()) return
       const revision = context.revision()
       if (!revision) return

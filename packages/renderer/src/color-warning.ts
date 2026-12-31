@@ -11,7 +11,7 @@ export function warnUndrawableColor(color: string): void {
   if (checked.has(color) || checked.size >= MAX_CHECKED) return
   checked.add(color)
   const variable = /\bvar\(\s*(--[^\s,)]+)/i.exec(color)?.[1]
-  if (!variable && globalThis.CSS?.supports?.('color', color) !== false) return
+  if (!variable && globalThis.CSS?.supports?.('color', color)) return
   warnLater((texts) => texts.undrawableColor(color, variable))
 }
 

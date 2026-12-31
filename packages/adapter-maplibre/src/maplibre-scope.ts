@@ -1,6 +1,6 @@
 /** Own inverse operations before acquisition; late acquisition is guarded by the caller. */
 export class GeoScope {
-  private cleanups: (() => void)[] = []
+  private readonly cleanups: (() => void)[] = []
   closed = false
   own(cleanup: () => void): void {
     if (this.closed) cleanup()

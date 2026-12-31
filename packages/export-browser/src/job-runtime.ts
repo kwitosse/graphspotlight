@@ -144,7 +144,10 @@ export async function installExportNetworkGuard(
   })
   await context.routeWebSocket('**/*', (socket) => {
     denied()
-    socket.close({ code: 1008, reason: 'Network disabled for graph export' })
+    return socket.close({
+      code: 1008,
+      reason: 'Network disabled for graph export'
+    })
   })
 }
 

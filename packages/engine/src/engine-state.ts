@@ -27,17 +27,14 @@ import type {
   GraphEngineLifecycleObserverErrorHandler,
   GraphEngineRenderReason
 } from './lifecycle.js'
-import {
-  type ResolvedGraphStyleRules,
-  type EvaluatedStyles,
-  GraphStyleEvaluationError
-} from './style-rules.js'
-import {
-  type GraphFilterControl,
-  type GraphViewSnapshot,
-  type ViewEdgeProvenance,
-  type ViewNodeProvenance,
-  GraphViewRuntime
+import type { GraphStyleEvaluationError } from './style-rules.js'
+import type { ResolvedGraphStyleRules, EvaluatedStyles } from './style-rules.js'
+import type { GraphViewRuntime } from './view.js'
+import type {
+  GraphFilterControl,
+  GraphViewSnapshot,
+  ViewEdgeProvenance,
+  ViewNodeProvenance
 } from './view.js'
 import { ArrangedNodes } from './arranged-nodes.js'
 import type { ClearItems } from './clear-items.js'

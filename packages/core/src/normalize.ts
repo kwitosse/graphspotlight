@@ -238,7 +238,8 @@ export function matchesRawGraph<NodeData, EdgeData>(
     nodes.every((node, index) => {
       const raw = graph.nodes[index]
       return (
-        Object.is(node.id, raw?.id) &&
+        raw !== undefined &&
+        Object.is(node.id, raw.id) &&
         node.label === labelText(raw.label) &&
         Object.is(node.data, raw.data) &&
         Object.is(node.position?.x, raw.position?.x) &&
@@ -249,7 +250,8 @@ export function matchesRawGraph<NodeData, EdgeData>(
     edges.every((edge, index) => {
       const raw = rawEdges[index]
       return (
-        Object.is(edge.source, raw?.source) &&
+        raw !== undefined &&
+        Object.is(edge.source, raw.source) &&
         Object.is(edge.generatedId ? undefined : edge.id, raw.id) &&
         Object.is(edge.target, raw.target) &&
         edge.label === labelText(raw.label) &&

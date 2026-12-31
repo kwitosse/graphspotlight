@@ -207,7 +207,7 @@ class DiagnosticsRecorder implements GraphDiagnostics {
   private generation = 0
   private revision = 0
   private entries: GraphDiagnosticsEntry[] = []
-  private pending = new Map<string, number>()
+  private readonly pending = new Map<string, number>()
   private observed = 0
   private evicted = 0
   private dropped = 0

@@ -158,7 +158,7 @@ export function serializeGexf(
     close()
     open('edges', { count: String(document.graph.edges!.length) })
     for (const edge of document.graph.edges!) {
-      const metadata = document.edgeMetadata[String(edge.id)]
+      const metadata = document.edgeMetadata[String(edge.id)]!
       open('edge', {
         id: String(edge.id),
         source: String(edge.source),

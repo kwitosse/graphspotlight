@@ -48,8 +48,8 @@ chromium.launchServer = async function (...args) {
 // change with the default graph marks.
 const pixelRatio = 1.234
 let result,
-  abortChecked = false,
-  unavailableChecked = false,
+  abortChecked,
+  unavailableChecked,
   busyChecked = false
 try {
   let busy

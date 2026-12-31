@@ -17,7 +17,7 @@ export function createRings(rootId: GraphId | undefined) {
       const layout = createRadialLayout({
         ...(input.nodes.some(({ id }) => id === middle) && { rootId: middle })
       })
-      const result = await layout.run(input, context)
+      const result = layout.run(input, context)
       // New data can give another node more neighbors. The picture stays calm.
       middle ??= layout.getDiagnostics()?.components[0]?.rootId ?? undefined
       return result

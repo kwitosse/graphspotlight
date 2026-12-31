@@ -39,7 +39,7 @@ export class ArrangedNodes {
   /** Set by the automatic layout once a group opened inside a picture. */
   earlier: EarlierPictures | undefined
 
-  private runs = new Map<string, number>()
+  private readonly runs = new Map<string, number>()
   private run = 0
   private automatic: { readonly structure?: GraphStructure } | undefined
   private last: PreviousArrangement | undefined

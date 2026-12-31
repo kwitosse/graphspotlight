@@ -430,7 +430,7 @@ export function createCanvasImageVisual<N = unknown, E = unknown>(
       context.fillStyle = background
       context.fillRect(bounds.minX, bounds.minY, width, height)
       const state = asset.getState()
-      if (state.status !== 'ready' || state.exportReady !== true) {
+      if (state.status !== 'ready' || !state.exportReady) {
         context.fillStyle = state.status === 'loading' ? '#64748b' : '#be123c'
         fallback.draw(context, visual)
         outline(context, bounds, visual)
@@ -467,7 +467,7 @@ export function createCanvasImageVisual<N = unknown, E = unknown>(
     },
     exportStatus() {
       const state = asset.getState()
-      return state.status === 'ready' && state.exportReady === true
+      return state.status === 'ready' && state.exportReady
         ? { status: 'ready' as const }
         : {
             status: 'fallback' as const,

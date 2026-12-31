@@ -42,10 +42,10 @@ import {
   type SemanticAggregateProvenance,
   type EdgeAggregationReport
 } from './edge-aggregation.js'
-import {
-  type EdgeMerging,
-  type GraphMergedEdge,
-  type MergedPicture
+import type {
+  EdgeMerging,
+  GraphMergedEdge,
+  MergedPicture
 } from './merged-edges.js'
 import {
   evaluateProjection,

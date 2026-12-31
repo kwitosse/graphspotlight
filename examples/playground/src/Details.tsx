@@ -21,7 +21,7 @@ export function Details({
   )
   let title: string
   let data: Fields
-  let near: string[] = []
+  let near: string[]
   if (selection.type === 'node') {
     const node = parsed.nodes.find(({ id }) => id === selection.id)
     if (!node) return null

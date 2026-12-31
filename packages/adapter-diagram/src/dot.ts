@@ -607,7 +607,7 @@ class DotReader {
 
   private marker(name: string, line: number): Marker {
     // `l` and `r` ask for one half, and several names stand in a row.
-    const [, o, main] = /^(o?)[lr]?([a-z]+)$/.exec(name) ?? []
+    const [, o, main = ''] = /^(o?)[lr]?([a-z]+)$/.exec(name) ?? []
     const known = MARKERS[name] ?? MARKERS[main]
     const style = known ?? NORMAL
     const marker = o && !MARKERS[name] ? { ...style, hollow: true } : style

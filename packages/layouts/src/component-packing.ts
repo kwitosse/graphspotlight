@@ -171,7 +171,6 @@ export function packMeasuredComponents<NodeData, EdgeData>(
       x = startX
       y += rowHeight + gap + numericGap
       rowHeight = 0
-      rowHasItems = false
     }
     const translation = { x: x - group.bounds.minX, y: y - group.bounds.minY }
     validatePoint(translation, 'Component translation')

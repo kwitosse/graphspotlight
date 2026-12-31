@@ -36,8 +36,8 @@ export type { ScreenBounds }
 /** Bounded grid with one-axis buckets for long, narrow rectangles. */
 export class ScreenIndex {
   private readonly buckets = new Map<string, number[]>()
-  private columns?: Map<number, number[]>
-  private rows?: Map<number, number[]>
+  private readonly columns?: Map<number, number[]>
+  private readonly rows?: Map<number, number[]>
   private readonly overflow: number[] = []
   private readonly envelope: ScreenBounds
   private readonly boxes: ScreenBoxes

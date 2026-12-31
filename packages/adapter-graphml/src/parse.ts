@@ -344,7 +344,7 @@ export function parseGraphMl(
           extension = a.value
           continue
         }
-        if (a.uri || !allowed[name].includes(a.local)) {
+        if (a.uri || !allowed[name]!.includes(a.local)) {
           unknown.push(a.name)
           continue
         }
@@ -366,7 +366,7 @@ export function parseGraphMl(
       const required = (attribute: string) => {
         if (!Object.hasOwn(attrs, attribute))
           fail('GRAPHML_STRUCTURE', `Missing ${name} ${attribute}.`, where())
-        return attrs[attribute]
+        return attrs[attribute]!
       }
       if (name === 'graphml') {
         if (parent || ++roots !== 1)

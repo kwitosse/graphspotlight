@@ -57,14 +57,14 @@ export class PresentationEnvironment {
       this.document === document && this.generation === generation
     const update = () => {
       if (this.document !== document || this.generation !== generation) return
-      const hidden = document.hidden === true,
+      const hidden = document.hidden,
         reduced = media?.matches === true
       if (hidden === this.hidden && reduced === this.reduced) return
       this.hidden = hidden
       this.reduced = reduced
       this.changed()
     }
-    this.hidden = document.hidden === true
+    this.hidden = document.hidden
     this.reduced = media?.matches === true
     try {
       if (typeof document.addEventListener === 'function') {

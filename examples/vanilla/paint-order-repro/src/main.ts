@@ -149,7 +149,7 @@ function run() {
       attributes: { [rankKey]: 1 }
     }
   ] as const
-  let saved = ''
+  let saved: string
   let promoted: ReturnType<typeof probe>
   try {
     check(

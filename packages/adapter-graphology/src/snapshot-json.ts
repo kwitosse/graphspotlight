@@ -221,10 +221,10 @@ export class JsonWork {
         // Track ancestors of input, while freezing the separate detached output.
         jobs.push({ exit: value, output })
         for (let index = names.length - 1; index >= 0; index--) {
-          const key = names[index]
+          const key = names[index]!
           this.text(key)
           jobs.push({
-            input: descriptors[key].value,
+            input: descriptors[key]!.value,
             target: output,
             key,
             depth: job.depth + 1,

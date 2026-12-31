@@ -42,7 +42,7 @@ export class InteractionFade {
       typeof view?.requestAnimationFrame === 'function' &&
       sameFrame(from, to) &&
       (blendsItems(from, to) || onlyInteractionChanged(from, to)) &&
-      view.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true
+      !view.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     )
   }
 

@@ -112,7 +112,7 @@ function preflight(canvas: object) {
       }
   )
   let widthsMatch = true
-  let restored = false
+  let restored: boolean
   try {
     for (let i = 0; i < 4; i++)
       widthsMatch = knownNativeMeasureCaller() === expected && widthsMatch

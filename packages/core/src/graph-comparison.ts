@@ -45,11 +45,11 @@ export function compareGraphSourceContents<N, E>(
     // A refresh rarely changes membership or order. Lookups are only needed then.
     if (
       before.length === after.length &&
-      before.every((item, index) => item.key === after[index].key)
+      before.every((item, index) => item.key === after[index]!.key)
     ) {
       const changed = new Set<string>()
       for (const [index, item] of after.entries())
-        if (!identical(before[index], item)) changed.add(item.key)
+        if (!identical(before[index]!, item)) changed.add(item.key)
       return { changed, reordered: false }
     }
     const next = new Map(after.map((item) => [item.key, item]))

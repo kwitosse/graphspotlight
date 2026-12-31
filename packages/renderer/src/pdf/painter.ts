@@ -1,4 +1,5 @@
-import { BrowserTools, type Pixels } from './browser.js'
+import type { BrowserTools } from './browser.js'
+import type { Pixels } from './browser.js'
 import {
   Bounds,
   ellipsePath,

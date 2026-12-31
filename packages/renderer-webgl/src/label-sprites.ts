@@ -81,7 +81,7 @@ export class LabelSprites {
   private readonly buffer: WebGLBuffer
   private readonly strip: CanvasRenderingContext2D
   private readonly textures: WebGLTexture[] = []
-  private sprites = new Map<string, Sprite>()
+  private readonly sprites = new Map<string, Sprite>()
   /** Saves the key. A label keeps its layout while its text and font stay. */
   private known = new WeakMap<LabelTextLayout, Sprite>()
   private readonly styleKeys = new WeakMap<object, string>()

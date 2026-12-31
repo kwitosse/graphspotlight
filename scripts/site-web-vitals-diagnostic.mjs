@@ -658,7 +658,7 @@ const warmTarget = Boolean(options.warm)
 assert(!warmTarget || remote, 'Warm visits need an HTTP URL with real caching.')
 let server
 let origin
-let revision = null
+let revision
 if (remote) {
   origin = new URL(target).origin
   const response = await globalThis.fetch(origin + '/revision.txt')

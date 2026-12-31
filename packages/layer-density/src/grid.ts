@@ -194,7 +194,7 @@ export function paintDensityGrid(
       continue
     const t = Math.sqrt(cell.value / grid.maxValue)
     const channel = (index: number) =>
-      Math.round(low[index] + (high[index] - low[index]) * t)
+      Math.round(low[index]! + (high[index]! - low[index]!) * t)
     context.fillStyle = `rgba(${channel(0)}, ${channel(1)}, ${channel(2)}, ${opacity * (0.35 + 0.65 * t)})`
     context.fillRect(x, y, size, size)
     painted++

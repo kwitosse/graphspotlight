@@ -1045,7 +1045,7 @@ export function createSpatialRenderer(
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return
-    let next: SpatialCamera | null = null
+    let next: SpatialCamera | null
     const pan = event.shiftKey
     switch (event.key) {
       case 'ArrowLeft':

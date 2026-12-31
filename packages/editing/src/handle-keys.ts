@@ -1,9 +1,4 @@
-import {
-  type GraphEdge,
-  type GraphId,
-  type GraphNode,
-  type Point
-} from '@graphspotlight/core'
+import type { GraphEdge, GraphId, GraphNode, Point } from '@graphspotlight/core'
 import type { GraphEngine, GraphExtension } from '@graphspotlight/engine'
 import { worldToScreen, type ScreenPoint } from '@graphspotlight/renderer'
 import type { ConnectionEndpoint, EdgeEnd } from './connections.js'
