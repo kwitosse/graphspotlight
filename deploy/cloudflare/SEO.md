@@ -44,8 +44,8 @@ claims about performance, feature parity, production support or npm availability
 | Find a supported API or install path | GraphSpotlight TypeScript API, GraphSpotlight npm or alpha status                                                                         | `/docs/api/reference/` or `/docs/project-status` → task-based docs or source setup  |
 
 These are intent hypotheses grounded in the available workflows. The public
-registry check on December 30 returned `0.1.0-alpha.9` under the `latest` tag
-for all 26 packages. Install commands name no tag. Recheck registry availability before approving launch.
+registry check on December 30 returned `0.1.0-alpha.10` under the `latest` tag
+for all 27 packages. Install commands name no tag. Recheck registry availability before approving launch.
 
 ## Crawl policy
 
@@ -79,8 +79,8 @@ outside the export.
 Held pages carry a noindex tag of their own. The launch headers repeat it for
 whole folders of previews and embeds, including `/blog/demos/`. A rule for each
 approved page would exceed the 100 header rules that Cloudflare reads. Only an
-approved page inside such a folder, currently the npm explorer, gets exact rules
-that lift the header again. A missing page elsewhere returns 404 without the
+approved page inside such a folder, such as the npm explorer or the graphify
+viewer, gets exact rules that lift the header again. A missing page elsewhere returns 404 without the
 header, and the error page keeps its noindex tag.
 
 Preview keeps private, no-store caching. In launch mode browsers may store

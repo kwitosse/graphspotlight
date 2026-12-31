@@ -62,6 +62,7 @@ class CompactTests(unittest.TestCase):
         for _, route, guide in compact.APPS:
             for name in (route + "index.html", "docs/" + guide):
                 links = {"https://openfreemap.org/"} if route.startswith("geo-") and name.startswith("docs/") else set()
+                links |= compact.SOURCES.get(name, set())
                 with self.subTest(name=name):
                     self.assertEqual(compact.checked_html(name, page(links)), page(links))
                     with self.assertRaises(ValueError):
@@ -120,7 +121,7 @@ class CompactTests(unittest.TestCase):
             self.assertEqual(compact.mask_reviewed("docs/any.html", command).strip(), b"</code>")
         for command in (b"npm install @graphspotlight/unknown</code>", b"npm install @graphspotlight/reactive</code>",
                         b"npm install @graphspotlight/core@latest</code>",
-                        b"npm install @graphspotlight/core@0.1.0-alpha.10</code>",
+                        b"npm install @graphspotlight/core@0.1.0-alpha.11</code>",
                         b"npm install @graphspotlight/core other-package</code>",
                         b"npm install @graphspotlight/core neo4j-driver other-package</code>",
                         b"npm install @graphspotlight/engine maplibre-gl@6.19.0 other-package</code>",
@@ -220,6 +221,26 @@ class CompactTests(unittest.TestCase):
                 with self.subTest(name=name, link=link), self.assertRaisesRegex(ValueError, "Duplicate"):
                     compact.checked_html(name, cards + page([*links, link]))
 
+    def test_guides_link_only_to_listed_sources(self):
+        root = Path(__file__).resolve().parents[2]
+        for name, links in compact.SOURCES.items():
+            for link in links:
+                self.assertTrue((root / link.removeprefix(compact.REPOSITORY + "/blob/main/")).is_file(), link)
+            scan_markers(name, compact.mask_reviewed(name, page(links)))
+            chunk = "docs/assets/" + name[5:-5].replace("/", "_") + ".md.AbCd-_12.js"
+            scan_markers(chunk, compact.mask_reviewed(chunk, page(links)))
+        guide = "docs/guides/service-map.html"
+        listed = compact.SOURCES[guide]
+        compact.checked_html(guide, page(listed))
+        source = min(listed)
+        for held in (source + "?raw=1", source.replace("main", "other"), source.replace("graphspotlight", "private"),
+                     min(compact.SOURCES["docs/guides/repo-map.html"])):
+            with self.subTest(held=held):
+                with self.assertRaises(ValueError):
+                    compact.checked_html(guide, page(listed | {held}))
+                with self.assertRaises(ValueError):
+                    scan_markers(guide, compact.mask_reviewed(guide, page([held])))
+
     def test_home_install_command_is_exact(self):
         command = compact.HOME_INSTALL
         for replacement in (b"", command + command, command.replace(b"layouts", b"unknown"),
@@ -246,7 +267,7 @@ class CompactTests(unittest.TestCase):
         self.assertIn(compact.ALPHA_STATUS, projected)
         self.assertNotIn(b"Verified preview capabilities", projected)
         with self.assertRaises(ValueError):
-            compact.public_status(source.replace(b"All 26", b"All 27"))
+            compact.public_status(source.replace(b"All 27", b"All 28"))
         old_status = b"The complete SDK is not yet available on npm."
         old_onboarding = b"The GraphSpotlight repository is public. " + old_status
         self.assertFalse(compact.check_registry_status(old_onboarding))
@@ -254,7 +275,7 @@ class CompactTests(unittest.TestCase):
         self.assertTrue(compact.check_registry_status(compact.ALPHA_GETTING_STARTED))
         with self.assertRaises(ValueError):
             compact.check_registry_status(compact.ALPHA_GETTING_STARTED + old_onboarding)
-        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.9</code>."
+        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.10</code>."
         alpha_page = alpha_status + page([compact.INSTALL_ANCHOR])
         compact.checked_html(compact.STATUS, alpha_page, True)
         with self.assertRaises(ValueError):

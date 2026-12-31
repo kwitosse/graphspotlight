@@ -23,8 +23,8 @@ bash deploy/cloudflare/preflight.sh "$archive" "$manifest" dist/worker-check
 The golden test produces two independent exports, checks both against
 [reviewed.json](reviewed.json), then compares the ZIP, sorted manifest and
 receipt byte for byte. Preflight requires a fresh output directory and a free
-loopback port 8787. It checks every asset, eight redirects with query preservation
-and 22 real 404s through local Wrangler. Run `prepare.py` with the same arguments
+loopback port 8787. It checks every asset, every redirect with query preservation
+and that held pages return a real 404 through local Wrangler. Run `prepare.py` with the same arguments
 for packaging alone. An optional `--origin` must equal the reviewed HTTPS origin.
 
 The current source revision, file count, sizes and SHA-256 values are in
@@ -48,11 +48,11 @@ each at 25 MiB, total at 200 MiB, ZIP at 64 MiB and manifest at 4 MiB.
   synthetic fixtures. Replace four Storybook icons with the site icon and
   remove four unconfirmed Nunito files and their declarations.
 - The site uses system fonts, so the export refuses every font file.
-- Retain the pinned 171-file attribution inventory, including module lists. Verify all module records against their
+- Retain the pinned 174-file attribution inventory, including module lists. Verify all module records against their
   notices. No rights are inferred for future inputs from passing this test.
 - Two compiled example chunks display paths without private source links.
-  Both onboarding HTML and hydration code explain that this preview has no
-  public npm install. Corrections match exact known chunks and occurrence counts.
+  Outside the compact profile, onboarding HTML and hydration code explain that
+  such a preview has no public npm install. Corrections match exact known chunks and occurrence counts.
 - A preview keeps noindex on every page, disallows crawling and sets private,
   no-store. These are not authentication controls. A launch follows
   [the search rules](SEO.md). Canonical links exclude 404 pages and Storybook.

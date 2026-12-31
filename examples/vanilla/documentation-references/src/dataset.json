@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:88e303bdbbdcd170b731ce15d44baee17e1741e257db9cdbe8f2632253d0deb7",
+    "revision": "sha256:cc266fdb3830ec61d9c602d2ac4e27257fafa9fbc34c29ecfaaaf2ac0b140d45",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -128,8 +128,8 @@
       "id": "graph-library/docs/getting-started/index.md",
       "title": "Getting started",
       "category": "getting-started",
-      "bytes": 4577,
-      "sha256": "dc99fb5159bfce93b0b477134f39f43f00c43127d65a0454312c644fc3942783",
+      "bytes": 4578,
+      "sha256": "47a07106a364f41da76d940009cdd4c8abc8a9760f4264ff75b94341647c5634",
       "exclusions": {
         "external": 5,
         "unsupported": 3,
@@ -165,7 +165,7 @@
       "title": "Explore a dependency graph",
       "category": "guides",
       "bytes": 6379,
-      "sha256": "fd434dc5c6d34622e00b46833c0d0daf679d9018b990e84220bbadbcc7936d65",
+      "sha256": "db34e8e6a35bc7074569b5c219ae105ac2517774aeca46afb942997732217d85",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
