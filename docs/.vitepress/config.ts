@@ -155,7 +155,7 @@ export default defineConfig({
         // These pages/files belong to sibling applications, not VitePress.
         // An explicit target preserves file extensions and uses native navigation.
         if (
-          /\/(?:api\/reference|reference|playground|templates|source\/examples|(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+)\//.test(
+          /\/(?:api\/reference|reference|playground|templates|source\/[^/]+|(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+)\//.test(
             href
           ) ||
           /\.jsonl(?:[?#].*)?$/.test(href)
