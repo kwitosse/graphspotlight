@@ -169,6 +169,8 @@ export const Budget = () => (
   the largest column. Use `scale` instead if several diagrams must be comparable.
   `column` takes the column from your data, and `align` decides where nodes go that
   fit into several columns.
+- **Names:** with `placement: 'outside'` in the label style, they stand next to the
+  bars. On a phone they break into lines, so that the bands keep most of the width.
 - **Cycles:** the bands with the smallest amounts run back below the picture. See
   <a href="/storybook/?path=/story/sankey-loop--where-bottles-go" target="_self">a loop with refill and recycling</a>.
 - **Chord:** the part of the ring shows everything a node sends and receives. Each

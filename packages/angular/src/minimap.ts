@@ -38,8 +38,8 @@ export class GraphMinimapComponent {
   /** Only needed outside the graph: the engine from its `ready` output. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- See GraphComponent.
   readonly engine = input<GraphEngine<any, any> | null>()
-  readonly width = input(180)
-  readonly height = input(120)
+  readonly width = input<number>()
+  readonly height = input<number>()
   /** Accessible name. Defaults to `Graph overview`. */
   readonly label = input<string>()
   /**

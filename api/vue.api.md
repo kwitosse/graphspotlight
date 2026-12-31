@@ -2112,10 +2112,7 @@ const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes
     appearance: {
         type: PropType<MinimapAppearance<any, any>>;
     };
-    height: {
-        default: number;
-        type: NumberConstructor;
-    };
+    height: NumberConstructor;
     label: {
         type: StringConstructor;
     };
@@ -2126,20 +2123,14 @@ const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes
     view: {
         type: PropType<GraphExpose<any, any> | null>;
     };
-    width: {
-        default: number;
-        type: NumberConstructor;
-    };
+    width: NumberConstructor;
 }>, () => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
     [key: string]: any;
 }>, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     appearance: {
         type: PropType<MinimapAppearance<any, any>>;
     };
-    height: {
-        default: number;
-        type: NumberConstructor;
-    };
+    height: NumberConstructor;
     label: {
         type: StringConstructor;
     };
@@ -2150,14 +2141,9 @@ const GraphMinimap: import("vue").DefineComponent<import("vue").ExtractPropTypes
     view: {
         type: PropType<GraphExpose<any, any> | null>;
     };
-    width: {
-        default: number;
-        type: NumberConstructor;
-    };
+    width: NumberConstructor;
 }>> & Readonly<{}>, {
-    height: number;
     position: GraphPanelPosition;
-    width: number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 // GraphNamedView

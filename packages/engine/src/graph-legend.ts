@@ -4,6 +4,7 @@ import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
+import { createPanelFold } from './panel-fold.js'
 import { createSpanSlider, INSET, keySteps } from './timeline-span.js'
 import type { GraphViewFilter } from './view.js'
 import { setViewPart } from './view-parts.js'
@@ -172,6 +173,8 @@ export function attachLegend<NodeData, EdgeData>(
   let applied = ''
   let suspended = engine.getDiagnostics().runtime.activeLayouts > 0
   const owner = {}
+  const fold = hasFrame ? createPanelFold(element, engine) : null
+  const body = fold?.body ?? element
 
   function report(error: unknown): void {
     if (options.onError) options.onError(error)
@@ -355,15 +358,16 @@ export function attachLegend<NodeData, EdgeData>(
     )?.[0]
     buttons.clear()
     style(theme)
-    element.replaceChildren(
+    body.replaceChildren(
       ...sections.map((section, index) => {
         const group = drawSection(section, theme)
         if (index > 0) group.style.marginTop = '8px'
         return group
       })
     )
-    element.style.display = element.childElementCount > 0 ? 'block' : 'none'
+    element.style.display = body.childElementCount > 0 ? 'block' : 'none'
     paintButtons()
+    fold?.update(options.label ?? 'Legend')
     if (focused !== undefined) buttons.get(focused)?.focus()
   }
 
@@ -690,6 +694,7 @@ export function attachLegend<NodeData, EdgeData>(
     stopEvents()
     stopGraph()
     point(null)
+    fold?.dispose()
     element.replaceChildren()
     for (const [name, value] of attributes)
       if (value === null) element.removeAttribute(name)

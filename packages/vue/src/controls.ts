@@ -203,8 +203,8 @@ export const GraphMinimap = /* @__PURE__ */ defineComponent({
       type: String as PropType<GraphPanelPosition>,
       default: 'bottom-right'
     },
-    width: { type: Number, default: 180 },
-    height: { type: Number, default: 120 },
+    width: Number,
+    height: Number,
     /** Accessible name. Defaults to `Graph overview`. */
     label: { type: String },
     /**

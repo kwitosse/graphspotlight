@@ -325,8 +325,8 @@ their width.
 
 For results of an [analysis](./analytics.md), return the value of the node from
 `nodeValue`. The choice wins over your `styleRules` for color and size, and `None` gives
-your own look back. A graph can have one picker. On a phone it covers much of the
-graph, so place it next to the graph there.
+your own look back. A graph can have one picker. On a phone it starts as a button,
+and a tap opens the menus.
 <a href="../../storybook/?path=/story/react-building-blocks--style-picker" target="_self">Try
 the menus in Storybook</a>.
 

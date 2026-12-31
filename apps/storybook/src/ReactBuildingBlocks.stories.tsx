@@ -438,13 +438,18 @@ export const GroupPickerWithoutReact = {
           Give the engine an empty element. The control draws the boxes and
           arranges the graph itself.
         </p>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <div
             ref={surface}
             role="group"
             aria-label="Garden"
             tabIndex={0}
-            style={{ position: 'relative', flex: 1, minWidth: 0, height: 460 }}
+            style={{
+              position: 'relative',
+              flex: '1 1 320px',
+              minWidth: 0,
+              height: 460
+            }}
           />
           <div>
             <div ref={picker} />
@@ -556,17 +561,29 @@ export const NarrowDownWithoutReact = {
       <Chrome>
         <h1>Filter, hide and color without React</h1>
         <p>Give the engine an empty element for each part.</p>
-        <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8,
+            margin: '12px 0'
+          }}
+        >
           <div ref={filter} />
           <div ref={note} />
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <div
             ref={surface}
             role="group"
             aria-label="Lakes"
             tabIndex={0}
-            style={{ position: 'relative', flex: 1, minWidth: 0, height: 360 }}
+            style={{
+              position: 'relative',
+              flex: '1 1 320px',
+              minWidth: 0,
+              height: 360
+            }}
           />
           <div>
             <div ref={picker} />
@@ -1305,7 +1322,14 @@ export const PathsAndHistoryWithoutReact = {
       <Chrome>
         <h1>Paths, history and description without React</h1>
         <p>Give the engine an empty element for each part.</p>
-        <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8,
+            margin: '12px 0'
+          }}
+        >
           <div ref={finder} />
           <div ref={history} />
         </div>
@@ -1726,7 +1750,14 @@ export const ExploreWithoutReact = {
           Give the engine an empty element for each part. They can stand next to
           the graph.
         </p>
-        <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8,
+            margin: '12px 0'
+          }}
+        >
           <div style={{ width: 240 }}>
             <div ref={search} />
           </div>

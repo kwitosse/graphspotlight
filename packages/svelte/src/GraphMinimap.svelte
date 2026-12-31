@@ -21,8 +21,8 @@
   const surrounding = getGraphEngine()
   const engine = $derived(props.engine ?? surrounding.current)
   // Unchanged values must not install the minimap again.
-  const width = $derived(props.width ?? 180)
-  const height = $derived(props.height ?? 120)
+  const width = $derived(props.width)
+  const height = $derived(props.height)
   const label = $derived(props.label)
   const appearance = $derived(props.appearance ?? DEFAULT_APPEARANCE)
   let container = $state<HTMLElement>()
