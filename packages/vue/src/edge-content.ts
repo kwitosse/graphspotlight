@@ -25,14 +25,10 @@ import {
   type EdgeContentHost
 } from '@graphspotlight/engine/internal'
 
-import { useControl, viewProp, type Handle } from './explore.js'
+import { useControl, viewProp, type Any } from './control.js'
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- Vue components are not generic at runtime. */
-type Edge = GraphEdgeContentItem<any>
-type Line = GraphEdgeLineItem<any>
-type Options = GraphEdgeContentOptions<any>
-type LineOptions = GraphEdgeLineOptions<any>
-/* eslint-enable @typescript-eslint/no-explicit-any */
+type Edge = GraphEdgeContentItem<Any>
+type Line = GraphEdgeLineItem<Any>
 
 /** One component per edge, so that a change on one edge renders only that one. */
 const Content = /* @__PURE__ */ defineComponent({
@@ -99,16 +95,16 @@ export const GraphEdgeContent = /* @__PURE__ */ defineComponent({
     const contents = createEdgeContentHost((next) => {
       entries.value = next
     })
-    const { host } = useControl<Options, Handle<Options>>(
+    const { host } = useControl(
       props,
-      () => ({
+      (): GraphEdgeContentOptions<Any> => ({
         when: props.when,
         at: props.at,
         fixedSize: props.fixedSize,
         keepLabel: props.keepLabel,
         minZoom: props.minZoom
       }),
-      (engine, options, layer) =>
+      (layer, engine, options) =>
         contents.connect(engine as never, layer, options)
     )
     return () => {
@@ -151,10 +147,13 @@ export const GraphEdgeLine = /* @__PURE__ */ defineComponent({
     const lines = createEdgeLineHost((next) => {
       entries.value = next
     }) as unknown as EdgeContentHost
-    const { host } = useControl<LineOptions, Handle<LineOptions>>(
+    const { host } = useControl(
       props,
-      () => ({ when: props.when, minZoom: props.minZoom }),
-      (engine, options, layer) => lines.connect(engine as never, layer, options)
+      (): GraphEdgeLineOptions<Any> => ({
+        when: props.when,
+        minZoom: props.minZoom
+      }),
+      (layer, engine, options) => lines.connect(engine as never, layer, options)
     )
     return () => {
       const content = (edge: Line) => slots.default?.({ edge })

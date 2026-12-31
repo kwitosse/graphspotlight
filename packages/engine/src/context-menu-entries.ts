@@ -71,6 +71,14 @@ export function cleanEntries(
  * @internal
  */
 export function mapMenuEntries<Entry>(
+  entries: readonly Entry[],
+  change: (item: Exclude<Entry, string | false | null | undefined>) => unknown
+): readonly GraphMenuEntry[]
+export function mapMenuEntries<Entry>(
+  entries: readonly Entry[] | Promise<readonly Entry[]>,
+  change: (item: Exclude<Entry, string | false | null | undefined>) => unknown
+): GraphMenuEntries
+export function mapMenuEntries<Entry>(
   entries: readonly Entry[] | Promise<readonly Entry[]>,
   change: (item: Exclude<Entry, string | false | null | undefined>) => unknown
 ): GraphMenuEntries {

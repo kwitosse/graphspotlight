@@ -115,3 +115,25 @@ export {
 } from './clear-items.js'
 export { createSpanSlider } from './timeline-span.js'
 export { readItemColors } from './item-colors.js'
+export {
+  forwardMethods,
+  idleAnalysis,
+  idleChanges,
+  idleContextMenu,
+  idleExpand,
+  idleFilter,
+  idleGroupPicker,
+  idleHistory,
+  idleLayoutPicker,
+  idleMergedEdges,
+  idleNotes,
+  idlePathFinder,
+  idlePatternFinder,
+  idleSavedViews,
+  idleSearch,
+  idleStylePicker,
+  idleTimeline,
+  type ControlHandle,
+  type ControlMethods,
+  type HistoryMethods
+} from './idle-controls.js'
