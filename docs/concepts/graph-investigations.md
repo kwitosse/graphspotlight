@@ -224,9 +224,9 @@ The model checks reachability, weighted shortest travel time and maximum
 throughput independently for each selected destination. **Reset scenario**
 restores the starting view and target T.
 
-The <a href="../../source/apps/storybook/src/recipes/network-outage.tsx.html" target="_self">React view</a>,
-<a href="../../source/apps/storybook/src/recipes/network-outage-model.ts.html" target="_self">model</a>
-and <a href="../../source/apps/storybook/src/recipes/network-outage.css.html" target="_self">styles</a>
+The [React view](../../source/apps/storybook/src/recipes/network-outage.tsx.html),
+[model](../../source/apps/storybook/src/recipes/network-outage-model.ts.html)
+and [styles](../../source/apps/storybook/src/recipes/network-outage.css.html)
 use the same code in the example and Storybook.
 
 `analyzeWhatIf(snapshot, scenario, options)` answers a bounded question: which

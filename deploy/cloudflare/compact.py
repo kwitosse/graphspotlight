@@ -217,6 +217,11 @@ ONCE = {HOME, "docs/index.html", EXAMPLES, GETTING_STARTED, INSTALL}
 SOURCES = {name: {REPOSITORY + "/blob/main/" + path for path in paths.split()} for name, paths in {
     "docs/concepts/data-reconciliation.html": "examples/vanilla/data-roundtrip/src/graphology-demo.ts",
     "docs/concepts/graph-data.html": "examples/vanilla/expand-collapse/src/main.ts",
+    "docs/concepts/graph-investigations.html": """
+        apps/storybook/src/recipes/network-outage-model.ts
+        apps/storybook/src/recipes/network-outage.css
+        apps/storybook/src/recipes/network-outage.tsx
+    """,
     "docs/guides/agent-replay.html": """
         examples/react/agent-replay/src/layout.ts
         examples/react/agent-replay/src/player.ts
@@ -253,12 +258,14 @@ SOURCES = {name: {REPOSITORY + "/blob/main/" + path for path in paths.split()} f
         examples/react/graphify-viewer/src/open-large.ts
         examples/react/graphify-viewer/src/read-graph.ts
     """,
+    "docs/guides/hop-rings.html": "examples/vanilla/hop-rings/src/recipe.ts",
     "docs/guides/integration-inspector.html": "examples/vanilla/integration-inspector/index.html",
     "docs/guides/interactions.html": "examples/vanilla/interaction/src/main.ts",
     "docs/guides/layout-lab.html": """
         examples/vanilla/visual-recipes/src/main.ts
         examples/vanilla/visual-recipes/src/style.css
     """,
+    "docs/guides/network-topology.html": "examples/vanilla/network-topology/src/main.ts",
     "docs/guides/npm-explorer.html": """
         examples/react/npm-explorer/src/insights.ts
         examples/react/npm-explorer/src/package-graph.tsx
