@@ -1,7 +1,7 @@
 import * as React from 'react'
 import {
-  attachGraphChanges,
   attachGraphAnalysis,
+  attachGraphChanges,
   attachGraphContextMenu,
   attachGraphDescription,
   attachGraphDetails,
@@ -11,25 +11,24 @@ import {
   attachGraphGroupPicker,
   attachGraphHiddenNote,
   attachGraphHistory,
-  attachGraphLoading,
   attachGraphLayoutPicker,
+  attachGraphLoading,
   attachGraphMergedEdges,
   attachGraphNeighborhood,
   attachGraphNotes,
-  attachGraphSavedViews,
   attachGraphPathFinder,
   attachGraphPatternFinder,
   attachGraphPopover,
+  attachGraphSavedViews,
   attachGraphSearch,
   attachGraphStylePicker,
   attachGraphTable,
   attachGraphToolbar,
-  type GraphContextMenuHandle,
-  type GraphChangesHandle,
-  type GraphChangesOptions,
-  type GraphChangesVersion,
   type GraphAnalysisHandle,
   type GraphAnalysisOptions,
+  type GraphChangesHandle,
+  type GraphChangesOptions,
+  type GraphContextMenuHandle,
   type GraphContextMenuOptions,
   type GraphDescriptionOptions,
   type GraphDetailsOptions,
@@ -40,246 +39,105 @@ import {
   type GraphGridOptions,
   type GraphGroupPickerOptions,
   type GraphHiddenNoteOptions,
-  type GraphHistoryHandle,
   type GraphHistoryOptions,
-  type GraphHistoryState,
   type GraphItem,
   type GraphItemControlOptions,
+  type GraphLayoutPickerHandle,
+  type GraphLayoutPickerOptions,
   type GraphLoadingOptions,
-  type GraphMenuEntry as EngineMenuEntry,
-  type GraphMenuItem as EngineMenuItem,
   type GraphMenuTarget,
   type GraphMergedEdgesHandle,
   type GraphMergedEdgesOptions,
   type GraphNeighborhoodOptions,
-  type GraphPathFinderHandle,
-  type GraphNamedView,
   type GraphNotesHandle,
   type GraphNotesOptions,
-  type GraphLayoutPickerHandle,
-  type GraphLayoutPickerOptions,
-  type GraphSavedViewsHandle,
-  type GraphSavedViewsOptions,
+  type GraphPathFinderHandle,
   type GraphPathFinderOptions,
   type GraphPatternFinderHandle,
   type GraphPatternFinderOptions,
-  type GraphPatternFinderTarget,
   type GraphPopoverOptions,
+  type GraphSavedViewsHandle,
+  type GraphSavedViewsOptions,
   type GraphSearchControlOptions,
   type GraphStylePickerOptions,
-  type GraphSubmenu as EngineSubmenu,
   type GraphTableOptions,
-  type GraphToolbarOptions
+  type GraphToolbarOptions,
+  type GraphMenuItem as EngineMenuItem,
+  type GraphSubmenu as EngineSubmenu,
+  type GraphMenuEntry as EngineMenuEntry
 } from '@graphspotlight/engine'
 import {
+  PANEL_MAX_HEIGHT,
   fitIcon,
-  LIST_PANEL_Z_INDEX,
+  idleAnalysis,
+  idleChanges,
+  idleContextMenu,
+  idleExpand,
+  idleHistory,
+  idleLayoutPicker,
+  idleMergedEdges,
+  idleNotes,
+  idlePathFinder,
+  idlePatternFinder,
+  idleSavedViews,
   mapMenuEntries,
-  PANEL_MAX_HEIGHT
+  type ControlMethods,
+  type HistoryMethods
 } from '@graphspotlight/engine/internal'
-import type { GraphId } from '@graphspotlight/core'
-import type {
-  GraphAnnotationAnchor,
-  GraphItemRef
-} from '@graphspotlight/renderer'
 
-import { selectionProposals } from './companion.js'
-import { GraphPanel, type GraphPanelPosition } from './controls.js'
+import {
+  useControl,
+  useCornerControl,
+  useElementControl,
+  useMethods,
+  type CornerProps,
+  type Reports,
+  type ViewProps
+} from './control.js'
 import type { GraphRef } from './index.js'
-import { graphViewInternals, useGraphView } from './view.js'
 
-interface Handle<Options> {
-  (): void
-  update(options: Options): void
-}
-
-/** Connects a control of the engine with the lifetime of a component. */
-export function useControl<
-  N,
-  E,
-  Options,
-  Attached extends Handle<Options> = Handle<Options>
->(
-  viewProp: GraphRef<N, E> | null | undefined,
-  options: Options,
-  attach: (engine: GraphEngine<N, E>, options: Options) => Attached | undefined
-): React.RefObject<Attached> {
-  const contextView = useGraphView<N, E>()
-  const view = viewProp ?? contextView
-  const handleRef = React.useRef<Attached | null>(null)
-  const latest = React.useRef({ options, attach })
-
-  const connect = (own: Options): Options => {
-    const internals = view && graphViewInternals.get(view)
-    const report: GraphItemControlOptions & {
-      onError(error: unknown): void
-    } = {
-      onViewportChange: (viewport) => internals?.onViewportChange(viewport),
-      onSelectionChange: (selection) =>
-        view && selectionProposals.get(view)?.(selection),
-      onError(error) {
-        if (internals) internals.onError(error)
-        else throw error
-      }
-    }
-    return { ...own, ...report }
-  }
-
-  React.useEffect(() => {
-    latest.current = { options, attach }
-    handleRef.current?.update(connect(options))
-  })
-  React.useEffect(() => {
-    const engine = view?.getEngine()
-    if (!engine) return undefined
-    try {
-      const { options, attach } = latest.current
-      const handle = attach(engine, connect(options))
-      if (!handle) return undefined
-      handleRef.current = handle
-      return () => {
-        handleRef.current = null
-        handle()
-      }
-    } catch (error) {
-      graphViewInternals.get(view!)?.onError(error)
-      return undefined
-    }
-  }, [view])
-  return handleRef
-}
-
-/** The middle of an edge, for a panel in its left corner. */
-const CENTERED: React.CSSProperties = {
-  right: 12,
-  width: 'fit-content',
-  margin: '0 auto'
-}
-
-/** An element for the engine to fill, in a corner of the graph. */
-function placed<N, E>(
-  element: React.RefObject<HTMLDivElement>,
-  {
-    position,
-    view,
-    className,
-    style
-  }: Pick<GraphSearchProps<N, E>, 'position' | 'view' | 'className' | 'style'>
-): React.ReactElement {
-  const host = React.createElement('div', { ref: element })
-  return position === 'static' || view !== undefined
-    ? React.createElement('div', { className, style }, host)
-    : React.createElement(
-        GraphPanel,
-        {
-          position: position!,
-          className,
-          // An open list covers the details.
-          style: { zIndex: LIST_PANEL_Z_INDEX, ...style }
-        },
-        host
-      )
-}
-
-export interface GraphSearchProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<
-  GraphSearchControlOptions<NodeData, EdgeData>,
-  keyof GraphItemControlOptions
-> {
-  /**
-   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
-   * it, for example next to another control in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphSearchProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData>,
+    Omit<GraphSearchControlOptions<NodeData, EdgeData>, Reports> {}
 
 /**
  * A search field for the graph. Arrow keys and Enter, or a click, choose a
  * result. The graph then selects it and moves to it. Put it inside `Graph`.
  * Works with every renderer.
  */
-export function GraphSearch<NodeData = unknown, EdgeData = unknown>({
-  position = 'top-left',
-  view,
-  className,
-  style,
-  ...options
-}: GraphSearchProps<NodeData, EdgeData>): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  useControl<NodeData, EdgeData, GraphSearchControlOptions<NodeData, EdgeData>>(
-    view,
-    options,
-    (engine, connected) =>
-      attachGraphSearch(element.current!, engine, connected)
-  )
-  return placed(element, { position, view, className, style })
+export function GraphSearch<NodeData = unknown, EdgeData = unknown>(
+  props: GraphSearchProps<NodeData, EdgeData>
+): React.ReactElement {
+  return useCornerControl(props, attachGraphSearch, 'top-left')[0]
 }
 
-export interface GraphFilterProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<GraphFilterOptions<NodeData, EdgeData>, 'onError'> {
-  /**
-   * Corner of the graph. Defaults to `top-right`. `static` leaves it where you put
-   * it, for example next to another control in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphFilterProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData>,
+    Omit<GraphFilterOptions<NodeData, EdgeData>, Reports> {}
 
 /**
  * A button that opens lists of the values in your data. Switching a value off
  * hides its nodes or edges, and the others keep their places. Put it inside
  * `Graph`. Works with every renderer.
  */
-export function GraphFilter<NodeData = unknown, EdgeData = unknown>({
-  position = 'top-right',
-  view,
-  className,
-  style,
-  ...options
-}: GraphFilterProps<NodeData, EdgeData>): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  useControl<NodeData, EdgeData, GraphFilterOptions<NodeData, EdgeData>>(
-    view,
-    options,
-    (engine, connected) =>
-      attachGraphFilter(element.current!, engine, connected)
-  )
-  return placed(element, { position, view, className, style })
+export function GraphFilter<NodeData = unknown, EdgeData = unknown>(
+  props: GraphFilterProps<NodeData, EdgeData>
+): React.ReactElement {
+  return useCornerControl(props, attachGraphFilter, 'top-right')[0]
 }
 
-export interface GraphStylePickerProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<GraphStylePickerOptions<NodeData, EdgeData>, 'onError'> {
-  /**
-   * Corner of the graph. Defaults to `top-right`. `static` leaves it where you put
-   * it, for example next to another control in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
+export interface GraphStylePickerProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData>,
+    Omit<GraphStylePickerOptions<NodeData, EdgeData>, Reports> {}
+
+// A long legend scrolls inside the graph.
+const STYLE_PANEL: React.CSSProperties = {
+  zIndex: 100,
+  display: 'flex',
+  maxHeight: PANEL_MAX_HEIGHT
 }
 
 /**
@@ -287,54 +145,21 @@ export interface GraphStylePickerProps<
  * show, each with its legend. Keep `fields` outside the component. Put it inside
  * `Graph`. Works with every renderer.
  */
-export function GraphStylePicker<NodeData = unknown, EdgeData = unknown>({
-  position = 'top-right',
-  view,
-  className,
-  style,
-  ...options
-}: GraphStylePickerProps<NodeData, EdgeData>): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  useControl<NodeData, EdgeData, GraphStylePickerOptions<NodeData, EdgeData>>(
-    view,
-    options,
-    (engine, connected) =>
-      attachGraphStylePicker(element.current!, engine, connected)
-  )
-  // A long legend scrolls inside the graph.
-  const inside = position !== 'static' && view === undefined
-  return placed(element, {
-    position,
-    view,
-    className,
-    style: inside
-      ? {
-          zIndex: 100,
-          display: 'flex',
-          maxHeight: PANEL_MAX_HEIGHT,
-          ...style
-        }
-      : style
-  })
+export function GraphStylePicker<NodeData = unknown, EdgeData = unknown>(
+  props: GraphStylePickerProps<NodeData, EdgeData>
+): React.ReactElement {
+  return useCornerControl(
+    props,
+    attachGraphStylePicker,
+    'top-right',
+    STYLE_PANEL
+  )[0]
 }
 
-export interface GraphGroupPickerProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<GraphGroupPickerOptions<NodeData>, 'onError'> {
-  /**
-   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
-   * it, for example next to another control in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphGroupPickerProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData>,
+    Omit<GraphGroupPickerOptions<NodeData>, Reports> {}
 
 /**
  * A menu with which people group the nodes by a field of your data, and by a
@@ -343,67 +168,26 @@ export interface GraphGroupPickerProps<
  * `fields` outside the component. Put it inside `Graph`. Needs the Canvas
  * renderer.
  */
-export function GraphGroupPicker<NodeData = unknown, EdgeData = unknown>({
-  position = 'top-left',
-  view,
-  className,
-  style,
-  ...options
-}: GraphGroupPickerProps<NodeData, EdgeData>): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  useControl<NodeData, EdgeData, GraphGroupPickerOptions<NodeData>>(
-    view,
-    options,
-    (engine, connected) =>
-      attachGraphGroupPicker(element.current!, engine, connected)
-  )
-  return placed(element, { position, view, className, style })
+export function GraphGroupPicker<NodeData = unknown, EdgeData = unknown>(
+  props: GraphGroupPickerProps<NodeData, EdgeData>
+): React.ReactElement {
+  return useCornerControl(props, attachGraphGroupPicker, 'top-left')[0]
 }
 
-export interface GraphHiddenNoteProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends GraphHiddenNoteOptions {
-  /**
-   * Defaults to `bottom`, the middle of the lower edge. `static` leaves it where
-   * you put it, for example in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'bottom' | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphHiddenNoteProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData, 'bottom'>,
+    Omit<GraphHiddenNoteOptions, Reports> {}
 
 /**
  * Tells how many items `hideItems` and `showOnlyItems` have hidden, with buttons
  * to undo and to show all. Without hidden items, it is not visible. Put it
  * inside `Graph`. Works with every renderer.
  */
-export function GraphHiddenNote<NodeData = unknown, EdgeData = unknown>({
-  position = 'bottom',
-  view,
-  className,
-  style,
-  ...options
-}: GraphHiddenNoteProps<NodeData, EdgeData>): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  useControl<NodeData, EdgeData, GraphHiddenNoteOptions>(
-    view,
-    options,
-    (engine, connected) =>
-      attachGraphHiddenNote(element.current!, engine, connected)
-  )
-  const isCentered = position === 'bottom' && view === undefined
-  return placed(element, {
-    position: position === 'bottom' ? 'bottom-left' : position,
-    view,
-    className,
-    style: isCentered ? { ...CENTERED, ...style } : style
-  })
+export function GraphHiddenNote<NodeData = unknown, EdgeData = unknown>(
+  props: GraphHiddenNoteProps<NodeData, EdgeData>
+): React.ReactElement {
+  return useCornerControl(props, attachGraphHiddenNote, 'bottom')[0]
 }
 
 export interface GraphDetailsProps<
@@ -523,15 +307,8 @@ export interface GraphContextMenuProps<
   readonly view?: GraphRef<NodeData, EdgeData> | null
 }
 
-export interface GraphContextMenuRef {
-  /**
-   * Opens the menu for a node or an edge, or for the background with `null`. With
-   * `anchor`, such as a button, the menu opens at this element, and a second call
-   * closes it. Returns false when no menu is open afterwards.
-   */
-  open(item: GraphItemRef | null, anchor?: Element): boolean
-  close(): void
-}
+/** What `ref` on a `GraphContextMenu` gives. */
+export type GraphContextMenuRef = ControlMethods<GraphContextMenuHandle>
 
 export type GraphContextMenuComponent = <
   NodeData = unknown,
@@ -633,14 +410,7 @@ function GraphContextMenuInner<NodeData, EdgeData>(
       },
       attachGraphContextMenu
     )
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      open: (item, anchor) => handle.current?.open(item, anchor) ?? false,
-      close: () => handle.current?.close()
-    }),
-    []
-  )
+  useMethods(ref, idleContextMenu, handle)
   // The menu takes the inner elements in while it is open. React only removes the
   // outer ones, so it never misses one.
   return React.createElement(
@@ -664,13 +434,10 @@ export const GraphContextMenu = /* @__PURE__ */ React.forwardRef(
   GraphContextMenuInner
 ) as GraphContextMenuComponent
 
-export interface GraphNeighborhoodProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<GraphNeighborhoodOptions, 'onViewportChange' | 'onError'> {
-  /** Only needed outside `Graph`: the view passed to `onReady`. */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-}
+export interface GraphNeighborhoodProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    ViewProps<NodeData, EdgeData>,
+    Omit<GraphNeighborhoodOptions, Reports> {}
 
 /**
  * Shows only what is within a number of steps of a node, and hides or fades the
@@ -681,59 +448,22 @@ export function GraphNeighborhood<NodeData = unknown, EdgeData = unknown>({
   view,
   ...options
 }: GraphNeighborhoodProps<NodeData, EdgeData>): null {
-  useControl<NodeData, EdgeData, GraphNeighborhoodOptions>(
-    view,
-    options,
-    attachGraphNeighborhood
-  )
+  useControl(view, options, attachGraphNeighborhood)
   return null
 }
 
-export interface GraphExpandProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<
-  GraphExpandOptions<NodeData, EdgeData>,
-  'onViewportChange' | 'onError'
-> {
-  /** Only needed outside `Graph`: the view passed to `onReady`. */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-}
+export interface GraphExpandProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    ViewProps<NodeData, EdgeData>,
+    Omit<GraphExpandOptions<NodeData, EdgeData>, Reports> {}
 
-export interface GraphExpandRef {
-  /** Shows neighbors of a node, or the next part of them. */
-  open(nodeId: GraphId): void
-  /** Hides the neighbors that no other opened node needs. */
-  close(nodeId: GraphId): void
-  getOpened(): readonly GraphId[]
-}
+/** What `ref` on a `GraphExpand` gives. */
+export type GraphExpandRef = ControlMethods<GraphExpandHandle>
 
 export type GraphExpandComponent = <NodeData = unknown, EdgeData = unknown>(
   props: GraphExpandProps<NodeData, EdgeData> &
     React.RefAttributes<GraphExpandRef>
 ) => React.ReactElement | null
-
-function GraphExpandInner<NodeData, EdgeData>(
-  { view, ...options }: GraphExpandProps<NodeData, EdgeData>,
-  ref: React.ForwardedRef<GraphExpandRef>
-): null {
-  const handle = useControl<
-    NodeData,
-    EdgeData,
-    GraphExpandOptions<NodeData, EdgeData>,
-    GraphExpandHandle<NodeData, EdgeData>
-  >(view, options, attachGraphExpand)
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      open: (nodeId) => handle.current?.open(nodeId),
-      close: (nodeId) => handle.current?.close(nodeId),
-      getOpened: () => handle.current?.getOpened() ?? []
-    }),
-    []
-  )
-  return null
-}
 
 /**
  * Lets people grow the graph: a button on a node, or a double click, loads its
@@ -741,16 +471,18 @@ function GraphExpandInner<NodeData, EdgeData>(
  * its place. Put it inside `Graph`. The buttons need the Canvas or WebGL renderer.
  */
 export const GraphExpand = /* @__PURE__ */ React.forwardRef(
-  GraphExpandInner
+  function GraphExpand<NodeData, EdgeData>(
+    { view, ...options }: GraphExpandProps<NodeData, EdgeData>,
+    ref: React.ForwardedRef<GraphExpandRef>
+  ) {
+    const handle = useControl(view, options, attachGraphExpand)
+    useMethods(ref, idleExpand, handle)
+    return null
+  }
 ) as GraphExpandComponent
 
-export interface GraphGridProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends GraphGridOptions {
-  /** Only needed outside `Graph`: the view passed to `onReady`. */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-}
+export interface GraphGridProps<NodeData = unknown, EdgeData = unknown>
+  extends ViewProps<NodeData, EdgeData>, Omit<GraphGridOptions, Reports> {}
 
 /**
  * A grid of dots or lines behind the graph. It moves and scales with the camera
@@ -761,29 +493,17 @@ export function GraphGrid<NodeData = unknown, EdgeData = unknown>({
   view,
   ...options
 }: GraphGridProps<NodeData, EdgeData>): null {
-  useControl<NodeData, EdgeData, GraphGridOptions>(
-    view,
-    options,
-    attachGraphGrid
-  )
+  useControl(view, options, attachGraphGrid)
   return null
 }
 
-export interface GraphMergedEdgesProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<GraphMergedEdgesOptions<EdgeData>, 'onError'> {
-  /** Only needed outside `Graph`: the view passed to `onReady`. */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-}
+export interface GraphMergedEdgesProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    ViewProps<NodeData, EdgeData>,
+    Omit<GraphMergedEdgesOptions<EdgeData>, Reports> {}
 
-export interface GraphMergedEdgesRef {
-  /** Shows each edge of a line. Takes the id of the line or of an edge in it. */
-  open(edgeId: GraphId): void
-  /** Draws the edges as one line again. Without an id, all of them. */
-  close(edgeId?: GraphId): void
-  getOpened(): readonly GraphId[]
-}
+/** What `ref` on a `GraphMergedEdges` gives. */
+export type GraphMergedEdgesRef = ControlMethods<GraphMergedEdgesHandle>
 
 export type GraphMergedEdgesComponent = <
   NodeData = unknown,
@@ -793,102 +513,34 @@ export type GraphMergedEdgesComponent = <
     React.RefAttributes<GraphMergedEdgesRef>
 ) => React.ReactElement | null
 
-function GraphMergedEdgesInner<NodeData, EdgeData>(
-  { view, ...options }: GraphMergedEdgesProps<NodeData, EdgeData>,
-  ref: React.ForwardedRef<GraphMergedEdgesRef>
-): null {
-  const handle = useControl<
-    NodeData,
-    EdgeData,
-    GraphMergedEdgesOptions<EdgeData>,
-    GraphMergedEdgesHandle<EdgeData>
-  >(view, options, attachGraphMergedEdges)
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      open: (edgeId) => handle.current?.open(edgeId),
-      close: (edgeId) => handle.current?.close(edgeId),
-      getOpened: () => handle.current?.getOpened() ?? []
-    }),
-    []
-  )
-  return null
-}
-
 /**
  * Draws all edges in one direction between the same two nodes as one line that
  * gets wider with their number. A double click shows each of them. Your graph
  * stays as it is. Put it inside `Graph`. Works with every renderer.
  */
 export const GraphMergedEdges = /* @__PURE__ */ React.forwardRef(
-  GraphMergedEdgesInner
+  function GraphMergedEdges<NodeData, EdgeData>(
+    { view, ...options }: GraphMergedEdgesProps<NodeData, EdgeData>,
+    ref: React.ForwardedRef<GraphMergedEdgesRef>
+  ) {
+    const handle = useControl(view, options, attachGraphMergedEdges)
+    useMethods(ref, idleMergedEdges, handle)
+    return null
+  }
 ) as GraphMergedEdgesComponent
 
-export interface GraphPathFinderProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<
-  GraphPathFinderOptions<EdgeData>,
-  keyof GraphItemControlOptions | 'onError'
-> {
-  /**
-   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
-   * it, for example next to another control in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphPathFinderProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData>,
+    Omit<GraphPathFinderOptions<EdgeData>, Reports> {}
 
-export interface GraphPathFinderRef {
-  /** Opens the panel, for example from a menu entry. */
-  open(ends?: {
-    readonly sourceId?: GraphId | null
-    readonly targetId?: GraphId | null
-    readonly moreIds?: readonly GraphId[]
-  }): void
-  close(): void
-}
+/** What `ref` on a `GraphPathFinder` gives. */
+export type GraphPathFinderRef = ControlMethods<GraphPathFinderHandle>
 
 export type GraphPathFinderComponent = <NodeData = unknown, EdgeData = unknown>(
   props: GraphPathFinderProps<NodeData, EdgeData> &
     React.RefAttributes<GraphPathFinderRef>
 ) => React.ReactElement | null
-
-function GraphPathFinderInner<NodeData, EdgeData>(
-  {
-    position = 'top-left',
-    view,
-    className,
-    style,
-    ...options
-  }: GraphPathFinderProps<NodeData, EdgeData>,
-  ref: React.ForwardedRef<GraphPathFinderRef>
-): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  const handle = useControl<
-    NodeData,
-    EdgeData,
-    GraphPathFinderOptions<EdgeData>,
-    GraphPathFinderHandle<EdgeData>
-  >(view, options, (engine, connected) =>
-    attachGraphPathFinder(element.current!, engine, connected)
-  )
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      open: (ends) => handle.current?.open(ends),
-      close: () => handle.current?.close()
-    }),
-    []
-  )
-  return placed(element, { position, view, className, style })
-}
 
 /**
  * A button that finds the paths between two nodes. People choose both by a click
@@ -896,72 +548,32 @@ function GraphPathFinderInner<NodeData, EdgeData>(
  * everything else. Put it inside `Graph`. Works with every renderer.
  */
 export const GraphPathFinder = /* @__PURE__ */ React.forwardRef(
-  GraphPathFinderInner
+  function GraphPathFinder<NodeData, EdgeData>(
+    props: GraphPathFinderProps<NodeData, EdgeData>,
+    ref: React.ForwardedRef<GraphPathFinderRef>
+  ) {
+    const [element, handle] = useCornerControl(
+      props,
+      attachGraphPathFinder,
+      'top-left'
+    )
+    useMethods(ref, idlePathFinder, handle)
+    return element
+  }
 ) as GraphPathFinderComponent
 
-export interface GraphChangesProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<
-  GraphChangesOptions<NodeData, EdgeData>,
-  keyof GraphItemControlOptions | 'onError'
-> {
-  /**
-   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
-   * it, for example in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphChangesProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData>,
+    Omit<GraphChangesOptions<NodeData, EdgeData>, Reports> {}
 
-export interface GraphChangesRef {
-  /** Goes to the next change, and from the last one to the first. */
-  next(): void
-  previous(): void
-  setVersion(version: GraphChangesVersion): void
-}
+/** What `ref` on a `GraphChanges` gives. */
+export type GraphChangesRef = ControlMethods<GraphChangesHandle>
 
 export type GraphChangesComponent = <NodeData = unknown, EdgeData = unknown>(
   props: GraphChangesProps<NodeData, EdgeData> &
     React.RefAttributes<GraphChangesRef>
 ) => React.ReactElement | null
-
-function GraphChangesInner<NodeData, EdgeData>(
-  {
-    position = 'top-left',
-    view,
-    className,
-    style,
-    ...options
-  }: GraphChangesProps<NodeData, EdgeData>,
-  ref: React.ForwardedRef<GraphChangesRef>
-): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  const handle = useControl<
-    NodeData,
-    EdgeData,
-    GraphChangesOptions<NodeData, EdgeData>,
-    GraphChangesHandle<NodeData, EdgeData>
-  >(view, options, (engine, connected) =>
-    attachGraphChanges(element.current!, engine, connected)
-  )
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      next: () => handle.current?.next(),
-      previous: () => handle.current?.previous(),
-      setVersion: (version) => handle.current?.setVersion(version)
-    }),
-    []
-  )
-  return placed(element, { position, view, className, style })
-}
 
 /**
  * Shows what differs between an earlier version and the graph. New, removed and
@@ -971,37 +583,26 @@ function GraphChangesInner<NodeData, EdgeData>(
  * renderer.
  */
 export const GraphChanges = /* @__PURE__ */ React.forwardRef(
-  GraphChangesInner
+  function GraphChanges<NodeData, EdgeData>(
+    props: GraphChangesProps<NodeData, EdgeData>,
+    ref: React.ForwardedRef<GraphChangesRef>
+  ) {
+    const [element, handle] = useCornerControl(
+      props,
+      attachGraphChanges,
+      'top-left'
+    )
+    useMethods(ref, idleChanges, handle)
+    return element
+  }
 ) as GraphChangesComponent
 
-export interface GraphNotesProps extends Omit<
-  GraphNotesOptions,
-  keyof GraphItemControlOptions | 'onError'
-> {
-  /**
-   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
-   * it, for example in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  readonly view?: GraphRef<any, any> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphNotesProps
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The control reads no data.
+  extends CornerProps<any, any>, Omit<GraphNotesOptions, Reports> {}
 
-export interface GraphNotesRef {
-  /** Selects a note and moves the camera to its place. */
-  goTo(id: string): void
-  /**
-   * Opens the form for a new note, for example from a context menu. Without an
-   * anchor, the note goes to the selected node or edge.
-   */
-  add(anchor?: GraphAnnotationAnchor): void
-}
+/** What `ref` on a `GraphNotes` gives. */
+export type GraphNotesRef = ControlMethods<GraphNotesHandle>
 
 /**
  * Notes on the graph, and a list of all of them. People filter the notes by type
@@ -1012,94 +613,28 @@ export interface GraphNotesRef {
 export const GraphNotes = /* @__PURE__ */ React.forwardRef<
   GraphNotesRef,
   GraphNotesProps
->(function GraphNotes(
-  { position = 'top-left', view, className, style, ...options },
-  ref
-) {
-  const element = React.useRef<HTMLDivElement>(null)
-  const handle = useControl<
-    unknown,
-    unknown,
-    GraphNotesOptions,
-    GraphNotesHandle
-  >(view, options, (engine, connected) =>
-    attachGraphNotes(element.current!, engine, connected)
+>(function GraphNotes(props, ref) {
+  const [element, handle] = useCornerControl(
+    props,
+    attachGraphNotes,
+    'top-left'
   )
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      goTo: (id) => handle.current?.goTo(id),
-      add: (anchor) => handle.current?.add(anchor)
-    }),
-    []
-  )
-  return placed(element, { position, view, className, style })
+  useMethods(ref, idleNotes, handle)
+  return element
 })
 
-export interface GraphLayoutPickerProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<GraphLayoutPickerOptions<NodeData, EdgeData>, 'onError'> {
-  /**
-   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
-   * it, for example in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphLayoutPickerProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData>,
+    Omit<GraphLayoutPickerOptions<NodeData, EdgeData>, Reports> {}
 
-export interface GraphLayoutPickerRef {
-  /** The ID of the chosen layout, or null for the one of the graph itself. */
-  getChoice(): string | null
-  /**
-   * Arranges the graph with this layout. Null goes back to how the graph looked
-   * before. The current choice arranges the graph again. Resolves once the nodes
-   * have their new places.
-   */
-  setChoice(choice: string | null): Promise<void>
-}
+/** What `ref` on a `GraphLayoutPicker` gives. */
+export type GraphLayoutPickerRef = ControlMethods<GraphLayoutPickerHandle>
 
 type GraphLayoutPickerComponent = <NodeData = unknown, EdgeData = unknown>(
   props: GraphLayoutPickerProps<NodeData, EdgeData> &
     React.RefAttributes<GraphLayoutPickerRef>
 ) => React.ReactElement | null
-
-function GraphLayoutPickerInner<NodeData, EdgeData>(
-  {
-    position = 'top-left',
-    view,
-    className,
-    style,
-    ...options
-  }: GraphLayoutPickerProps<NodeData, EdgeData>,
-  ref: React.ForwardedRef<GraphLayoutPickerRef>
-): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  const handle = useControl<
-    NodeData,
-    EdgeData,
-    GraphLayoutPickerOptions<NodeData, EdgeData>,
-    GraphLayoutPickerHandle<NodeData, EdgeData>
-  >(view, options, (engine, connected) =>
-    attachGraphLayoutPicker(element.current!, engine, connected)
-  )
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      getChoice: () => handle.current?.getChoice() ?? null,
-      setChoice: (choice) =>
-        handle.current?.setChoice(choice) ?? Promise.resolve()
-    }),
-    []
-  )
-  return placed(element, { position, view, className, style })
-}
 
 /**
  * A list of layouts from which people choose how the graph is arranged, such as
@@ -1109,43 +644,26 @@ function GraphLayoutPickerInner<NodeData, EdgeData>(
  * inside `Graph`. Works with every renderer.
  */
 export const GraphLayoutPicker = /* @__PURE__ */ React.forwardRef(
-  GraphLayoutPickerInner
+  function GraphLayoutPicker<NodeData, EdgeData>(
+    props: GraphLayoutPickerProps<NodeData, EdgeData>,
+    ref: React.ForwardedRef<GraphLayoutPickerRef>
+  ) {
+    const [element, handle] = useCornerControl(
+      props,
+      attachGraphLayoutPicker,
+      'top-left'
+    )
+    useMethods(ref, idleLayoutPicker, handle)
+    return element
+  }
 ) as GraphLayoutPickerComponent
 
-export interface GraphSavedViewsProps extends Omit<
-  GraphSavedViewsOptions,
-  keyof GraphItemControlOptions | 'onError'
-> {
-  /**
-   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
-   * it, for example in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  readonly view?: GraphRef<any, any> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphSavedViewsProps
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The control reads no data.
+  extends CornerProps<any, any>, Omit<GraphSavedViewsOptions, Reports> {}
 
-export interface GraphSavedViewsRef {
-  /**
-   * Saves what the graph shows now. Without a name, it gets one such as `View 3`.
-   * Null before the first layout is ready.
-   */
-  save(name?: string): GraphNamedView | null
-  /**
-   * Shows the graph as it was in this view. Returns false when there is no such
-   * view.
-   */
-  open(id: string): boolean
-  getViews(): readonly GraphNamedView[]
-  /** Replaces all views, for example with those from your server. */
-  setViews(views: readonly GraphNamedView[]): void
-}
+/** What `ref` on a `GraphSavedViews` gives. */
+export type GraphSavedViewsRef = ControlMethods<GraphSavedViewsHandle>
 
 /**
  * A list of views that people save under a name and open again: closed groups,
@@ -1156,111 +674,28 @@ export interface GraphSavedViewsRef {
 export const GraphSavedViews = /* @__PURE__ */ React.forwardRef<
   GraphSavedViewsRef,
   GraphSavedViewsProps
->(function GraphSavedViews(
-  { position = 'top-left', view, className, style, ...options },
-  ref
-) {
-  const element = React.useRef<HTMLDivElement>(null)
-  const handle = useControl<
-    unknown,
-    unknown,
-    GraphSavedViewsOptions,
-    GraphSavedViewsHandle
-  >(view, options, (engine, connected) =>
-    attachGraphSavedViews(element.current!, engine, connected)
+>(function GraphSavedViews(props, ref) {
+  const [element, handle] = useCornerControl(
+    props,
+    attachGraphSavedViews,
+    'top-left'
   )
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      save: (name) => handle.current?.save(name) ?? null,
-      open: (id) => handle.current?.open(id) ?? false,
-      getViews: () => handle.current?.getViews() ?? [],
-      setViews: (views) => handle.current?.setViews(views)
-    }),
-    []
-  )
-  return placed(element, { position, view, className, style })
+  useMethods(ref, idleSavedViews, handle)
+  return element
 })
 
-export interface GraphHistoryProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<GraphHistoryOptions, keyof GraphItemControlOptions | 'onError'> {
-  /**
-   * Defaults to `top`, the middle of the upper edge. `static` leaves it where you
-   * put it, for example in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'top' | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData, 'top'>,
+    Omit<GraphHistoryOptions, Reports> {}
 
-export interface GraphHistoryRef {
-  /** Returns false when there is no earlier step. */
-  back(): boolean
-  /** Returns false when there is no later step. */
-  forward(): boolean
-  /**
-   * Goes to the step with this place in the list. The current one shows the graph
-   * as it was in this step, for example after `setState`.
-   */
-  goTo(index: number): boolean
-  /** Null while there is no graph. */
-  getState(): GraphHistoryState | null
-  /** Replaces the steps. The graph itself stays as it is. */
-  setState(state: GraphHistoryState): void
-  /** Forgets all steps and starts again from what the graph shows now. */
-  clear(): void
-}
+/** What `ref` on a `GraphHistory` gives. */
+export type GraphHistoryRef = HistoryMethods
 
 export type GraphHistoryComponent = <NodeData = unknown, EdgeData = unknown>(
   props: GraphHistoryProps<NodeData, EdgeData> &
     React.RefAttributes<GraphHistoryRef>
 ) => React.ReactElement | null
-
-function GraphHistoryInner<NodeData, EdgeData>(
-  {
-    position = 'top',
-    view,
-    className,
-    style,
-    ...options
-  }: GraphHistoryProps<NodeData, EdgeData>,
-  ref: React.ForwardedRef<GraphHistoryRef>
-): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  const handle = useControl<
-    NodeData,
-    EdgeData,
-    GraphHistoryOptions,
-    GraphHistoryHandle
-  >(view, options, (engine, connected) =>
-    attachGraphHistory(element.current!, engine, connected)
-  )
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      back: () => handle.current?.back() ?? false,
-      forward: () => handle.current?.forward() ?? false,
-      goTo: (index) => handle.current?.goTo(index) ?? false,
-      getState: () => handle.current?.getState() ?? null,
-      setState: (state) => handle.current?.setState(state),
-      clear: () => handle.current?.clear()
-    }),
-    []
-  )
-  return placed(element, {
-    position: position === 'top' ? 'top-left' : position,
-    view,
-    className,
-    style: position === 'top' ? { ...CENTERED, ...style } : style
-  })
-}
 
 /**
  * Buttons that go back and forward through what a person did with the graph:
@@ -1269,52 +704,37 @@ function GraphHistoryInner<NodeData, EdgeData>(
  * an editor. Put it inside `Graph`. Works with every renderer.
  */
 export const GraphHistory = /* @__PURE__ */ React.forwardRef(
-  GraphHistoryInner
+  function GraphHistory<NodeData, EdgeData>(
+    props: GraphHistoryProps<NodeData, EdgeData>,
+    ref: React.ForwardedRef<GraphHistoryRef>
+  ) {
+    const [element, handle] = useCornerControl(props, attachGraphHistory, 'top')
+    useMethods(ref, idleHistory, handle)
+    return element
+  }
 ) as GraphHistoryComponent
 
-export interface GraphDescriptionProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<GraphDescriptionOptions, 'onError'> {
-  /**
-   * Corner of the graph. Defaults to `bottom-left`. `static` leaves it where you
-   * put it.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`, for example to show the text below it: the view
-   * passed to `onReady`. It then stays where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphDescriptionProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData>,
+    Omit<GraphDescriptionOptions, Reports> {}
+
+const DESCRIPTION_PANEL: React.CSSProperties = { zIndex: 100 }
 
 /**
  * Shows the description of the graph in words to everyone. Without it, `Graph`
  * gives the same text to screen readers only. It follows filters and groups. Put
  * it inside `Graph`, or below it with `view`. Works with every renderer.
  */
-export function GraphDescription<NodeData = unknown, EdgeData = unknown>({
-  position = 'bottom-left',
-  view,
-  className,
-  style,
-  ...options
-}: GraphDescriptionProps<NodeData, EdgeData>): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  useControl<NodeData, EdgeData, GraphDescriptionOptions>(
-    view,
-    options,
-    (engine, connected) =>
-      attachGraphDescription(element.current!, engine, connected)
-  )
-  return placed(element, {
-    position,
-    view,
-    className,
-    style: { zIndex: 100, ...style }
-  })
+export function GraphDescription<NodeData = unknown, EdgeData = unknown>(
+  props: GraphDescriptionProps<NodeData, EdgeData>
+): React.ReactElement {
+  return useCornerControl(
+    props,
+    attachGraphDescription,
+    'bottom-left',
+    DESCRIPTION_PANEL
+  )[0]
 }
 
 export interface GraphPopoverProps<
@@ -1529,10 +949,7 @@ export function GraphLoading<NodeData = unknown, EdgeData = unknown>({
 export interface GraphTableProps<
   NodeData = unknown,
   EdgeData = unknown
-> extends Omit<
-  GraphTableOptions<NodeData, EdgeData>,
-  keyof GraphItemControlOptions | 'onError'
-> {
+> extends Omit<GraphTableOptions<NodeData, EdgeData>, Reports> {
   /** The view passed to `onReady` of the graph. Null until then. */
   readonly view: GraphRef<NodeData, EdgeData> | null
   readonly className?: string
@@ -1546,101 +963,31 @@ export interface GraphTableProps<
  * camera with a double click, and copy the rows or save them as CSV. Works with
  * every renderer.
  */
-export function GraphTable<NodeData = unknown, EdgeData = unknown>({
-  view,
-  className,
-  style,
-  ...options
-}: GraphTableProps<NodeData, EdgeData>): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  useControl<NodeData, EdgeData, GraphTableOptions<NodeData, EdgeData>>(
-    view,
-    options,
-    (engine, connected) => attachGraphTable(element.current!, engine, connected)
-  )
-  return React.createElement(
-    'div',
-    { className, style: { height: '100%', ...style } },
-    React.createElement('div', { ref: element })
-  )
+export function GraphTable<NodeData = unknown, EdgeData = unknown>(
+  props: GraphTableProps<NodeData, EdgeData>
+): React.ReactElement {
+  return useElementControl(props, attachGraphTable, { height: '100%' })[0]
 }
 
-export interface GraphAnalysisProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<
-  GraphAnalysisOptions<NodeData, EdgeData>,
-  keyof GraphItemControlOptions | 'onError'
-> {
-  /**
-   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
-   * it, for example next to another control in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphAnalysisProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData>,
+    Omit<GraphAnalysisOptions<NodeData, EdgeData>, Reports> {}
 
-export interface GraphAnalysisRef {
-  /** Asks the question with this ID. Null takes the answer away. */
-  ask(questionId: string | null): void
-  /** The question that has an answer or is being answered. */
-  getQuestion(): string | null
-}
+/** What `ref` on a `GraphAnalysis` gives. */
+export type GraphAnalysisRef = ControlMethods<GraphAnalysisHandle>
 
 export type GraphAnalysisComponent = <NodeData = unknown, EdgeData = unknown>(
   props: GraphAnalysisProps<NodeData, EdgeData> &
     React.RefAttributes<GraphAnalysisRef>
 ) => React.ReactElement | null
 
-function GraphAnalysisInner<NodeData, EdgeData>(
-  {
-    position = 'top-left',
-    view,
-    className,
-    style,
-    ...options
-  }: GraphAnalysisProps<NodeData, EdgeData>,
-  ref: React.ForwardedRef<GraphAnalysisRef>
-): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  const handle = useControl<
-    NodeData,
-    EdgeData,
-    GraphAnalysisOptions<NodeData, EdgeData>,
-    GraphAnalysisHandle<NodeData, EdgeData>
-  >(view, options, (engine, connected) =>
-    attachGraphAnalysis(element.current!, engine, connected)
-  )
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      ask: (questionId) => handle.current?.ask(questionId),
-      getQuestion: () => handle.current?.getQuestion() ?? null
-    }),
-    []
-  )
-  // A long answer scrolls. The buttons in the other corners stay free.
-  const inside = position !== 'static' && view === undefined
-  return placed(element, {
-    position,
-    view,
-    className,
-    style: inside
-      ? {
-          zIndex: 100,
-          display: 'flex',
-          maxHeight: 'max(50%, 100% - 160px)',
-          maxWidth: 'calc(100% - 108px)',
-          ...style
-        }
-      : style
-  })
+// A long answer scrolls. The buttons in the other corners stay free.
+const ANALYSIS_PANEL: React.CSSProperties = {
+  zIndex: 100,
+  display: 'flex',
+  maxHeight: 'max(50%, 100% - 160px)',
+  maxWidth: 'calc(100% - 108px)'
 }
 
 /**
@@ -1650,35 +997,28 @@ function GraphAnalysisInner<NodeData, EdgeData>(
  * visible. Put it inside `Graph`. Works with every renderer.
  */
 export const GraphAnalysis = /* @__PURE__ */ React.forwardRef(
-  GraphAnalysisInner
+  function GraphAnalysis<NodeData, EdgeData>(
+    props: GraphAnalysisProps<NodeData, EdgeData>,
+    ref: React.ForwardedRef<GraphAnalysisRef>
+  ) {
+    const [element, handle] = useCornerControl(
+      props,
+      attachGraphAnalysis,
+      'top-left',
+      ANALYSIS_PANEL
+    )
+    useMethods(ref, idleAnalysis, handle)
+    return element
+  }
 ) as GraphAnalysisComponent
 
-export interface GraphPatternFinderProps<
-  NodeData = unknown,
-  EdgeData = unknown
-> extends Omit<
-  GraphPatternFinderOptions<NodeData, EdgeData>,
-  keyof GraphItemControlOptions | 'onError'
-> {
-  /**
-   * Corner of the graph. Defaults to `top-left`. `static` leaves it where you put
-   * it, for example next to another control in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`: the view passed to `onReady`. It then stays
-   * where you put it.
-   */
-  readonly view?: GraphRef<NodeData, EdgeData> | null
-  readonly className?: string
-  readonly style?: React.CSSProperties
-}
+export interface GraphPatternFinderProps<NodeData = unknown, EdgeData = unknown>
+  extends
+    CornerProps<NodeData, EdgeData>,
+    Omit<GraphPatternFinderOptions<NodeData, EdgeData>, Reports> {}
 
-export interface GraphPatternFinderRef {
-  /** Opens the panel, and searches when there is something to search for. */
-  open(target?: GraphPatternFinderTarget): void
-  close(): void
-}
+/** What `ref` on a `GraphPatternFinder` gives. */
+export type GraphPatternFinderRef = ControlMethods<GraphPatternFinderHandle>
 
 export type GraphPatternFinderComponent = <
   NodeData = unknown,
@@ -1688,36 +1028,6 @@ export type GraphPatternFinderComponent = <
     React.RefAttributes<GraphPatternFinderRef>
 ) => React.ReactElement | null
 
-function GraphPatternFinderInner<NodeData, EdgeData>(
-  {
-    position = 'top-left',
-    view,
-    className,
-    style,
-    ...options
-  }: GraphPatternFinderProps<NodeData, EdgeData>,
-  ref: React.ForwardedRef<GraphPatternFinderRef>
-): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  const handle = useControl<
-    NodeData,
-    EdgeData,
-    GraphPatternFinderOptions<NodeData, EdgeData>,
-    GraphPatternFinderHandle<NodeData, EdgeData>
-  >(view, options, (engine, connected) =>
-    attachGraphPatternFinder(element.current!, engine, connected)
-  )
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      open: (target) => handle.current?.open(target),
-      close: () => handle.current?.close()
-    }),
-    []
-  )
-  return placed(element, { position, view, className, style })
-}
-
 /**
  * A button that finds all places with the same structure. People select a few
  * nodes, choose what has to be equal, and go through the places. They can also
@@ -1725,5 +1035,16 @@ function GraphPatternFinderInner<NodeData, EdgeData>(
  * renderer.
  */
 export const GraphPatternFinder = /* @__PURE__ */ React.forwardRef(
-  GraphPatternFinderInner
+  function GraphPatternFinder<NodeData, EdgeData>(
+    props: GraphPatternFinderProps<NodeData, EdgeData>,
+    ref: React.ForwardedRef<GraphPatternFinderRef>
+  ) {
+    const [element, handle] = useCornerControl(
+      props,
+      attachGraphPatternFinder,
+      'top-left'
+    )
+    useMethods(ref, idlePatternFinder, handle)
+    return element
+  }
 ) as GraphPatternFinderComponent

@@ -16,7 +16,7 @@ import {
   type EdgeContentHost
 } from '@graphspotlight/engine/internal'
 
-import { useControl } from './explore.js'
+import { useControl } from './control.js'
 import type { GraphRef } from './index.js'
 
 export interface GraphEdgeContentProps<

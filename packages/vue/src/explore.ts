@@ -75,7 +75,6 @@ import {
   type GraphStylePickerOptions,
   type GraphTableOptions,
   type GraphToolbarOptions,
-  type GraphMenuEntry as EngineMenuEntry,
   type GraphMenuItem as EngineMenuItem,
   type GraphSubmenu as EngineSubmenu
 } from '@graphspotlight/engine'
