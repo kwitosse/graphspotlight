@@ -55,6 +55,15 @@ interface Card<NodeData> extends GraphNodeContent<NodeData> {
     readonly placed: boolean;
 }
 
+// ControlHandle
+interface ControlHandle<Options> {
+    (): void;
+    update(options: Options): void;
+}
+
+// ControlMethods
+type ControlMethods<Handle> = Omit<Handle, 'update'>;
+
 // EdgeContentEntry
 interface EdgeContentEntry<EdgeData = unknown, Item = GraphEdgeContentItem<EdgeData>> {
     readonly key: string;
@@ -133,6 +142,11 @@ interface GraphRows {
 
 // GroupPick
 type GroupPick = (own: readonly GraphViewGroup[] | undefined) => readonly GraphViewGroup[] | undefined;
+
+// HistoryMethods
+interface HistoryMethods extends Omit<GraphHistoryHandle, 'getState' | 'update'> {
+    getState(): GraphHistoryState | null;
+}
 
 // LINE_AREA_STYLE
 const LINE_AREA_STYLE = "position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1";
@@ -324,6 +338,9 @@ function finishLayout<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData
 // fitIcon @internal
 function fitIcon(place: HTMLElement): void;
 
+// forwardMethods
+function forwardMethods<Methods extends object>(idle: Methods, current: () => Methods | null): Methods;
+
 // getGraphLayers @internal
 function getGraphLayers<NodeData, EdgeData>(renderer: object): GraphLayerRegistrar<NodeData, EdgeData> | null;
 
@@ -338,6 +355,54 @@ function groupBoxAt<N, E>(engine: GraphEngine<N, E>, point: {
 
 // hasNoPlaces
 function hasNoPlaces(graph: RawGraphInput | undefined): boolean;
+
+// idleAnalysis
+const idleAnalysis: ControlMethods<GraphAnalysisHandle>;
+
+// idleChanges
+const idleChanges: ControlMethods<GraphChangesHandle>;
+
+// idleContextMenu
+const idleContextMenu: ControlMethods<GraphContextMenuHandle>;
+
+// idleExpand
+const idleExpand: ControlMethods<GraphExpandHandle>;
+
+// idleFilter
+const idleFilter: ControlMethods<GraphFilterHandle>;
+
+// idleGroupPicker
+const idleGroupPicker: ControlMethods<GraphGroupPickerHandle>;
+
+// idleHistory
+const idleHistory: HistoryMethods;
+
+// idleLayoutPicker
+const idleLayoutPicker: ControlMethods<GraphLayoutPickerHandle>;
+
+// idleMergedEdges
+const idleMergedEdges: ControlMethods<GraphMergedEdgesHandle>;
+
+// idleNotes
+const idleNotes: ControlMethods<GraphNotesHandle>;
+
+// idlePathFinder
+const idlePathFinder: ControlMethods<GraphPathFinderHandle>;
+
+// idlePatternFinder
+const idlePatternFinder: ControlMethods<GraphPatternFinderHandle>;
+
+// idleSavedViews
+const idleSavedViews: ControlMethods<GraphSavedViewsHandle>;
+
+// idleSearch
+const idleSearch: ControlMethods<GraphSearchHandle>;
+
+// idleStylePicker
+const idleStylePicker: ControlMethods<GraphStylePickerHandle>;
+
+// idleTimeline
+const idleTimeline: ControlMethods<GraphTimelineHandle>;
 
 // isArranging
 function isArranging<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): boolean;
@@ -361,6 +426,7 @@ function keepAttributes(element: HTMLElement, names: readonly string[]): () => v
 function keepFitsClearOf<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, getElement: () => HTMLElement | null): () => void;
 
 // mapMenuEntries @internal
+function mapMenuEntries<Entry>(entries: readonly Entry[], change: (item: Exclude<Entry, false | string | null | undefined>) => unknown): readonly GraphMenuEntry[];
 function mapMenuEntries<Entry>(entries: Promise<readonly Entry[]> | readonly Entry[], change: (item: Exclude<Entry, false | string | null | undefined>) => unknown): GraphMenuEntries;
 
 // matches
