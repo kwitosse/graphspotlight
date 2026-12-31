@@ -227,7 +227,7 @@ function guardMenu(surface: HTMLElement, pointerId?: number): void {
   menuGuards.delete(surface)
   if (pointerId === undefined) return
   let pressedRight = false
-  const isHeld = () => surface.hasPointerCapture?.(pointerId)
+  const isHeld = () => surface.hasPointerCapture?.(pointerId) === true
   const move = (event: PointerEvent) => {
     if (isHeld() && (event.buttons & 2) !== 0) pressedRight = true
   }
@@ -625,7 +625,7 @@ export function attachGraphInput<N, E>(
       !menuBlocked() &&
       captured.size === 0 &&
       !event.defaultPrevented &&
-      event.isPrimary &&
+      event.isPrimary !== false &&
       event.pointerType === 'mouse' &&
       event.button === 2 &&
       isGraphInputTarget(surface, event.target)

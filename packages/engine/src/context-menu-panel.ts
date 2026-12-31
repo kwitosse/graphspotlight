@@ -99,7 +99,7 @@ export function openMenuPanel(options: MenuPanelOptions): MenuPanel {
   const window = document.defaultView!
   const apple = isApple(window)
   const isRightToLeft = window.getComputedStyle(parent).direction === 'rtl'
-  const isCoarse = window.matchMedia?.('(pointer: coarse)').matches
+  const isCoarse = window.matchMedia?.('(pointer: coarse)').matches === true
   const danger = dangerColor(theme)
   const rowsByElement = new WeakMap<Element, Row>()
   const levels: Level[] = []

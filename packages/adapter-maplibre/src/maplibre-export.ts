@@ -296,8 +296,8 @@ export function captureComposite(
       const fatal = context.fatal()
       if (fatal) throw new GeoAdapterError('state', `geo-export-${fatal}`)
       if (host.isStyleLoaded() !== true) return
-      if (host.areTilesLoaded && !host.areTilesLoaded()) return
-      if (host.isMoving && host.isMoving()) return
+      if (host.areTilesLoaded && host.areTilesLoaded() !== true) return
+      if (host.isMoving && host.isMoving() === true) return
       if (!context.isCurrent()) return
       const revision = context.revision()
       if (!revision) return

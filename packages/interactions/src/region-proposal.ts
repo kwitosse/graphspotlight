@@ -20,7 +20,7 @@ export function guardRegionPolicy(
     try {
       if (
         active.base.isCurrent() &&
-        active.validate() &&
+        active.validate() === true &&
         owner === active &&
         active.base.isCurrent()
       )

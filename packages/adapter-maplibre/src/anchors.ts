@@ -219,7 +219,7 @@ export function resolveGeoAnchors<N, E>(
     if (!isCurrent) return
     let current = false
     try {
-      current = isCurrent()
+      current = isCurrent() === true
     } catch {
       /* no partial result */
     }

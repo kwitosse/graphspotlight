@@ -308,7 +308,7 @@ export function createCanvasImageCache(
             throw new RangeError(
               'Image exceeds the configured decoded pixel limit.'
             )
-          const exportReady = loaded.exportReady
+          const exportReady = loaded.exportReady === true
           if (!exportReady && !withoutCors)
             throw new Error(
               'Image is not approved for origin-clean Canvas export.'

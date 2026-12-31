@@ -231,7 +231,7 @@ function validateSnapshot<N, E>(
         'Expected unique normalized edge IDs and matching keys.'
       )
     edgeKeys.add(edge.key)
-    if (edge.generatedId)
+    if (edge.generatedId !== false)
       invalidGraph(
         'generatedId',
         'Revision comparison requires explicit stable edge IDs.'
