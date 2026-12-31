@@ -52,6 +52,7 @@
   "first-impression": "visuals",
   "fit-label-sizes": "visuals",
   "flow-diagrams": "layout",
+  "flow-names-on-phones": "layout",
   "force-layout": "layout",
   "geo-anchors": "layout",
   "geo-saved-state": "layout",
