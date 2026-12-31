@@ -16,10 +16,23 @@ import type {
   GraphEngine,
   GraphEngineFitOptions,
   GraphEngineLayoutOptions,
+  GraphAnalysisHandle,
+  GraphChangesHandle,
+  GraphContextMenuHandle,
+  GraphExpandHandle,
+  GraphFilterHandle,
+  GraphGroupPickerHandle,
+  GraphLayoutPickerHandle,
+  GraphMergedEdgesHandle,
+  GraphNotesHandle,
+  GraphPathFinderHandle,
+  GraphPatternFinderHandle,
+  GraphSavedViewsHandle,
+  GraphSearchHandle,
+  GraphStylePickerHandle,
+  GraphTimelineHandle,
   GraphExpandOptions,
-  GraphFilterHidden,
   GraphFilterOptions,
-  GraphFilterRanges,
   GraphFollowNewNodesOptions,
   GraphGroupBackgroundOptions,
   GraphEdgeContentItem,
@@ -27,45 +40,32 @@ import type {
   GraphEdgeLineItem,
   GraphEdgeLineOptions,
   GraphGridOptions,
-  GraphAnalysisChange,
   GraphAnalysisOptions,
-  GraphHiddenItems,
   GraphHiddenNoteOptions,
   GraphHistoryOptions,
-  GraphHistoryState,
   GraphLegendOptions,
   GraphItem,
   GraphItemControlOptions,
   GraphLoadingOptions,
   GraphMenuTarget,
-  GraphNeighborhoodFocus,
   GraphMergedEdgesOptions,
   GraphNeighborhoodOptions,
   GraphNodeContent,
-  GraphChangeSet,
   GraphChangesOptions,
-  GraphChangesVersion,
-  GraphPathFinderChange,
-  GraphNamedView,
   GraphNotesOptions,
   GraphLayoutPickerOptions,
   GraphSavedViewsOptions,
   GraphPathFinderOptions,
-  GraphPatternFinderChange,
   GraphPatternFinderOptions,
-  GraphPatternFinderTarget,
   GraphPopoverOptions,
   GraphToolbarOptions,
   GraphRowPath,
   GraphRowTarget,
   GraphSearchControlOptions,
-  GraphGroupingChoice,
   GraphGroupPickerOptions,
-  GraphStyleChoice,
   GraphStylePickerOptions,
   GraphStyleRules,
   GraphTableOptions,
-  GraphTime,
   GraphTimelineOptions,
   GraphTreeTraversal,
   GraphViewFilter,
@@ -94,6 +94,10 @@ import type {
   SelectionStateInput
 } from '@graphspotlight/interactions'
 import type { GraphHoverEffectOptions } from '@graphspotlight/interactions/internal'
+import type {
+  ControlMethods,
+  HistoryMethods
+} from '@graphspotlight/engine/internal'
 import type { MinimapAppearance } from '@graphspotlight/layer-minimap'
 import type {
   CustomGraphLayout,
@@ -101,11 +105,9 @@ import type {
 } from '@graphspotlight/layouts'
 import type {
   AutomaticLabelOptions,
-  GraphAnnotationAnchor,
   CanvasVisualsOptions,
   GraphImageExport,
   GraphImageExportOptions,
-  GraphItemRef,
   GraphSvgExport,
   GraphSvgExportOptions,
   GraphRenderer,
@@ -455,15 +457,6 @@ export interface GraphPanelProps {
 }
 
 /** @experimental */
-export interface GraphControlsProps
-  extends GraphPanelProps, Omit<GraphControlsOptions, 'onViewportChange'> {
-  /** Defaults to `bottom-left`. */
-  readonly position?: GraphPanelPosition
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-}
-
-/** @experimental */
 export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
   /** Defaults to `bottom-right`. */
   readonly position?: GraphPanelPosition
@@ -482,219 +475,263 @@ export interface GraphMinimapProps extends Omit<GraphPanelProps, 'children'> {
   readonly appearance?: MinimapAppearance<any, any>
 }
 
+/** What the graph around a control takes care of. */
+type Reports = keyof GraphItemControlOptions | 'onError'
+
+/** The options of the engine, with listeners as Svelte spells them. */
+export type ControlOptions<Options> = {
+  readonly [
+    Name in keyof Omit<
+      Options,
+      Reports
+    > as Name extends `on${infer First}${infer Rest}`
+      ? `on${Uncapitalize<First>}${Rest}`
+      : Name
+  ]: Options[Name]
+}
+
+/** @experimental */
+export interface GraphControlProps {
+  /**
+   * Only needed outside `Graph`: the engine passed to `onready`. The control then
+   * stays where you put it.
+   */
+  readonly engine?: GraphEngine<any, any> | null
+}
+interface StyledProps extends GraphControlProps {
+  readonly class?: string
+  readonly style?: string
+}
+interface CornerProps<Edge extends string = never> extends StyledProps {
+  /**
+   * Corner of the graph, or `static` to leave the control where you put it, for
+   * example in a `GraphPanel`.
+   */
+  readonly position?: GraphPanelPosition | 'static' | Edge
+}
+
+/** @experimental */
+export interface GraphControlsProps
+  extends
+    GraphPanelProps,
+    GraphControlProps,
+    ControlOptions<GraphControlsOptions> {}
+
 /** @experimental */
 export interface GraphLegendProps
   extends
     Omit<GraphPanelProps, 'children'>,
-    Omit<GraphLegendOptions<any, any>, 'onError'> {
-  /** Defaults to `top-right`. */
-  readonly position?: GraphPanelPosition
-  /**
-   * Only needed outside `Graph`: the engine passed to `onready`. The legend
-   * then stays where you put it.
-   */
-  readonly engine?: GraphEngine<any, any> | null
-}
+    GraphControlProps,
+    ControlOptions<GraphLegendOptions<any, any>> {}
 
 /** @experimental */
-export interface GraphTimelineProps extends Omit<
-  GraphTimelineOptions<any, any>,
-  'onTimeChange' | 'onSpanChange' | 'onPlayingChange' | 'onError'
-> {
-  /**
-   * Only needed outside `Graph`: the engine passed to `onready`. The timeline
-   * then stays where you put it.
-   */
-  readonly engine?: GraphEngine | null
-  readonly class?: string
-  readonly style?: string
-  /**
-   * Dates arrive in milliseconds, so use `new Date(time)`. With `selectSpan`,
-   * use `onspanChange`.
-   */
-  readonly ontimeChange?: (time: number) => void
-  /** Reports the start and the end with `selectSpan`. Both are included. */
-  readonly onspanChange?: (span: readonly [number, number]) => void
-  readonly onplayingChange?: (playing: boolean) => void
-}
+export interface GraphTimelineProps
+  extends StyledProps, ControlOptions<GraphTimelineOptions<any, any>> {}
 
 /**
  * What `bind:this` on a `GraphTimeline` gives.
  *
  * @experimental
  */
-export interface GraphTimelineExports {
-  /** Starts again from the beginning when the end is reached. */
-  play(): void
-  pause(): void
-  isPlaying(): boolean
-  /** Null while no item has a time. With `selectSpan`, the end of the span. */
-  getTime(): number | null
-  setTime(time: GraphTime): void
-  /** Null without `selectSpan`, and while no item has a time. */
-  getSpan(): readonly [number, number] | null
-  /** Does nothing without `selectSpan`. */
-  setSpan(span: readonly [GraphTime, GraphTime]): void
-}
+export type GraphTimelineExports = ControlMethods<GraphTimelineHandle>
 
 /** @experimental */
 export interface GraphSearchProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<
-      GraphSearchControlOptions<any, any>,
-      keyof GraphItemControlOptions | 'onResult'
-    > {
-  /**
-   * Defaults to `top-left`. `static` leaves it where you put it, for example in
-   * a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** A person chose this result. */
-  readonly onresult?: (item: GraphItem<any, any>) => void
-}
+  extends CornerProps, ControlOptions<GraphSearchControlOptions<any, any>> {}
 
 /**
  * What `bind:this` on a `GraphSearch` gives.
  *
  * @experimental
  */
-export interface GraphSearchExports {
-  /** Moves the keyboard focus into the field, for example for a shortcut. */
-  focus(): void
-}
+export type GraphSearchExports = ControlMethods<GraphSearchHandle>
 
 /** @experimental */
 export interface GraphFilterProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<
-      GraphFilterOptions<any, any>,
-      'onHiddenChange' | 'onRangesChange' | 'onError'
-    > {
-  /**
-   * Defaults to `top-right`. `static` leaves it where you put it, for example
-   * in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  readonly onhiddenChange?: (hidden: GraphFilterHidden) => void
-  /** The limited ranges. Save them to restore them. */
-  readonly onrangesChange?: (ranges: GraphFilterRanges) => void
-}
+  extends CornerProps, ControlOptions<GraphFilterOptions<any, any>> {}
 
 /**
  * What `bind:this` on a `GraphFilter` gives.
  *
  * @experimental
  */
-export interface GraphFilterExports {
-  getHidden(): GraphFilterHidden
-  setHidden(hidden: GraphFilterHidden): void
-  getRanges(): GraphFilterRanges
-  setRanges(ranges: GraphFilterRanges): void
-}
+export type GraphFilterExports = ControlMethods<GraphFilterHandle>
 
 /** @experimental */
 export interface GraphStylePickerProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<GraphStylePickerOptions<any, any>, 'onChoiceChange' | 'onError'> {
-  /**
-   * Defaults to `top-right`. `static` leaves it where you put it, for example
-   * in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** Someone chose another field. */
-  readonly onchoiceChange?: (choice: GraphStyleChoice) => void
-}
+  extends CornerProps, ControlOptions<GraphStylePickerOptions<any, any>> {}
 
 /**
  * What `bind:this` on a `GraphStylePicker` gives.
  *
  * @experimental
  */
-export interface GraphStylePickerExports {
-  getChoice(): GraphStyleChoice
-  setChoice(choice: Partial<GraphStyleChoice>): void
-}
+export type GraphStylePickerExports = ControlMethods<GraphStylePickerHandle>
 
 /** @experimental */
 export interface GraphGroupPickerProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<GraphGroupPickerOptions<any>, 'onGroupingChange' | 'onError'> {
-  /**
-   * Defaults to `top-left`. `static` leaves it where you put it, for example in
-   * a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** The groups changed, for example to store them. */
-  readonly ongroupingChange?: (grouping: GraphGroupingChoice) => void
-}
+  extends CornerProps, ControlOptions<GraphGroupPickerOptions<any>> {}
 
 /**
  * What `bind:this` on a `GraphGroupPicker` gives.
  *
  * @experimental
  */
-export interface GraphGroupPickerExports {
-  getGrouping(): GraphGroupingChoice
-  setGrouping(grouping: Partial<GraphGroupingChoice>): void
-}
+export type GraphGroupPickerExports = ControlMethods<GraphGroupPickerHandle>
+
+/** @experimental */
+export interface GraphPathFinderProps
+  extends CornerProps, ControlOptions<GraphPathFinderOptions<any>> {}
+
+/**
+ * What `bind:this` on a `GraphPathFinder` gives.
+ *
+ * @experimental
+ */
+export type GraphPathFinderExports = ControlMethods<GraphPathFinderHandle>
+
+/** @experimental */
+export interface GraphPatternFinderProps
+  extends CornerProps, ControlOptions<GraphPatternFinderOptions<any, any>> {}
+
+/**
+ * What `bind:this` on a `GraphPatternFinder` gives.
+ *
+ * @experimental
+ */
+export type GraphPatternFinderExports = ControlMethods<GraphPatternFinderHandle>
+
+/** @experimental */
+export interface GraphNotesProps
+  extends CornerProps, ControlOptions<GraphNotesOptions> {}
+
+/**
+ * What `bind:this` on a `GraphNotes` gives.
+ *
+ * @experimental
+ */
+export type GraphNotesExports = ControlMethods<GraphNotesHandle>
+
+/** @experimental */
+export interface GraphChangesProps
+  extends CornerProps, ControlOptions<GraphChangesOptions<any, any>> {}
+
+/**
+ * What `bind:this` on a `GraphChanges` gives.
+ *
+ * @experimental
+ */
+export type GraphChangesExports = ControlMethods<GraphChangesHandle>
+
+/** @experimental */
+export interface GraphLayoutPickerProps
+  extends CornerProps, ControlOptions<GraphLayoutPickerOptions<any, any>> {}
+
+/**
+ * What `bind:this` on a `GraphLayoutPicker` gives.
+ *
+ * @experimental
+ */
+export type GraphLayoutPickerExports = ControlMethods<GraphLayoutPickerHandle>
+
+/** @experimental */
+export interface GraphSavedViewsProps
+  extends CornerProps, ControlOptions<GraphSavedViewsOptions> {}
+
+/**
+ * What `bind:this` on a `GraphSavedViews` gives.
+ *
+ * @experimental
+ */
+export type GraphSavedViewsExports = ControlMethods<GraphSavedViewsHandle>
+
+/** @experimental */
+export interface GraphAnalysisProps
+  extends CornerProps, ControlOptions<GraphAnalysisOptions<any, any>> {}
+
+/**
+ * What `bind:this` on a `GraphAnalysis` gives.
+ *
+ * @experimental
+ */
+export type GraphAnalysisExports = ControlMethods<GraphAnalysisHandle>
 
 /** @experimental */
 export interface GraphHiddenNoteProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<GraphHiddenNoteOptions, 'onHiddenItemsChange'> {
-  /**
-   * Defaults to `bottom`, the middle of the lower edge. `static` leaves it where
-   * you put it, for example in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'bottom' | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** What is hidden after each change, for example to store it. */
-  readonly onhiddenItemsChange?: (items: GraphHiddenItems) => void
-}
+  extends CornerProps<'bottom'>, ControlOptions<GraphHiddenNoteOptions> {}
 
 /** @experimental */
-export interface GraphDetailsProps extends Omit<
-  GraphDetailsOptions<any, any>,
-  keyof GraphItemControlOptions | 'onItemChange'
-> {
-  /**
-   * Only needed outside `Graph`: the engine passed to `onready`. The panel then
-   * stays where you put it.
-   */
-  readonly engine?: GraphEngine<any, any> | null
-  readonly class?: string
-  readonly style?: string
+export interface GraphHistoryProps
+  extends CornerProps<'top'>, ControlOptions<GraphHistoryOptions> {}
+
+/**
+ * What `bind:this` on a `GraphHistory` gives.
+ *
+ * @experimental
+ */
+export type GraphHistoryExports = HistoryMethods
+
+/** @experimental */
+export interface GraphDescriptionProps
+  extends CornerProps, ControlOptions<GraphDescriptionOptions> {}
+
+/** @experimental */
+export interface GraphTableProps
+  extends StyledProps, ControlOptions<GraphTableOptions<any, any>> {}
+
+/** @experimental */
+export interface GraphExpandProps
+  extends GraphControlProps, ControlOptions<GraphExpandOptions<any, any>> {}
+
+/**
+ * What `bind:this` on a `GraphExpand` gives.
+ *
+ * @experimental
+ */
+export type GraphExpandExports = ControlMethods<GraphExpandHandle>
+
+/** @experimental */
+export interface GraphNeighborhoodProps
+  extends GraphControlProps, ControlOptions<GraphNeighborhoodOptions> {}
+
+/** @experimental */
+export interface GraphMergedEdgesProps
+  extends GraphControlProps, ControlOptions<GraphMergedEdgesOptions<any>> {}
+
+/**
+ * What `bind:this` on a `GraphMergedEdges` gives.
+ *
+ * @experimental
+ */
+export type GraphMergedEdgesExports = ControlMethods<GraphMergedEdgesHandle>
+
+/** @experimental */
+export interface GraphGridProps
+  extends GraphControlProps, ControlOptions<GraphGridOptions> {}
+
+/** @experimental */
+export interface GraphDetailsProps
+  extends StyledProps, ControlOptions<GraphDetailsOptions<any, any>> {
   /** Your own content for an item. It replaces the list of its data. */
   readonly children?: Snippet<[GraphItem<any, any>]>
-  /** Null when the panel closes. */
-  readonly onitemChange?: (item: GraphItem<any, any> | null) => void
 }
 
 /** @experimental */
-export interface GraphContextMenuProps extends Omit<
-  GraphContextMenuOptions<any, any>,
-  'content' | 'onOpenChange' | 'onError'
-> {
+export interface GraphPopoverProps
+  extends
+    Omit<StyledProps, 'style'>,
+    ControlOptions<GraphPopoverOptions<any, any>> {
+  /** Your own content for an item. It replaces the list of its data. */
+  readonly children?: Snippet<[GraphItem<any, any>]>
+}
+
+/** @experimental */
+export interface GraphContextMenuProps
+  extends
+    GraphControlProps,
+    Omit<ControlOptions<GraphContextMenuOptions<any, any>>, 'content'> {
   /** Your own content above the entries. */
   readonly children?: Snippet<[GraphMenuTarget<any, any>, () => void]>
-  /** What the menu has opened for, and null when it closes. */
-  readonly onopenChange?: (target: GraphMenuTarget<any, any> | null) => void
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
 }
 
 /**
@@ -702,52 +739,22 @@ export interface GraphContextMenuProps extends Omit<
  *
  * @experimental
  */
-export interface GraphContextMenuExports {
-  /**
-   * Opens the menu for a node or an edge, or for the background with `null`. With
-   * `anchor`, such as a button, the menu opens at this element, and a second call
-   * closes it. Returns false when no menu is open afterwards.
-   */
-  open(item: GraphItemRef | null, anchor?: Element): boolean
-  close(): void
+export type GraphContextMenuExports = ControlMethods<GraphContextMenuHandle>
+
+/** @experimental */
+export interface GraphToolbarProps
+  extends
+    Omit<StyledProps, 'style'>,
+    ControlOptions<GraphToolbarOptions<any, any>> {
+  /** Your own content before the buttons. */
+  readonly children?: Snippet<[readonly GraphItem<any, any>[]]>
 }
 
 /** @experimental */
-export interface GraphExpandProps extends Omit<
-  GraphExpandOptions<any, any>,
-  'onViewportChange' | 'onOpenedChange' | 'onError'
-> {
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** The opened nodes after each change. */
-  readonly onopenedChange?: (nodeIds: readonly GraphId[]) => void
-}
-
-/**
- * What `bind:this` on a `GraphExpand` gives.
- *
- * @experimental
- */
-export interface GraphExpandExports {
-  /** Shows neighbors of a node, or the next part of them. */
-  open(nodeId: GraphId): void
-  /** Hides the neighbors that no other opened node needs. */
-  close(nodeId: GraphId): void
-  getOpened(): readonly GraphId[]
-}
-
-/** @experimental */
-export interface GraphNeighborhoodProps extends Omit<
-  GraphNeighborhoodOptions,
-  'onViewportChange' | 'onFocusChange' | 'onError'
-> {
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /**
-   * A `GraphHistory` went back or forward to another neighborhood. Keep it in
-   * your own state.
-   */
-  readonly onfocusChange?: (focus: GraphNeighborhoodFocus) => void
+export interface GraphLoadingProps
+  extends Omit<StyledProps, 'style'>, ControlOptions<GraphLoadingOptions> {
+  /** Your own content instead of the sign and the text. */
+  readonly children?: Snippet
 }
 
 /** @experimental */
@@ -781,369 +788,4 @@ export interface GraphResultListProps {
   readonly onactivate?: (target: ExplorationTarget) => void
 }
 
-/** @experimental */
-export interface GraphMergedEdgesProps extends Omit<
-  GraphMergedEdgesOptions<any>,
-  'onOpenedChange' | 'onError'
-> {
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** The ids of the open lines after each change. */
-  readonly onopenedChange?: (edgeIds: readonly GraphId[]) => void
-}
-
-/**
- * What `bind:this` on a `GraphMergedEdges` gives.
- *
- * @experimental
- */
-export interface GraphMergedEdgesExports {
-  /** Shows each edge of a line. Takes the id of the line or of an edge in it. */
-  open(edgeId: GraphId): void
-  /** Draws the edges as one line again. Without an id, all of them. */
-  close(edgeId?: GraphId): void
-  getOpened(): readonly GraphId[]
-}
-
-/** @experimental */
-export interface GraphGridProps extends GraphGridOptions {
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-}
-
-/** @experimental */
-export interface GraphPathFinderProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<
-      GraphPathFinderOptions<any>,
-      keyof GraphItemControlOptions | 'onPathChange' | 'onError'
-    > {
-  /**
-   * Defaults to `top-left`. `static` leaves it where you put it, for example in
-   * a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** The start, the end and the path in the graph after each change. */
-  readonly onpathChange?: (change: GraphPathFinderChange) => void
-}
-
-/**
- * What `bind:this` on a `GraphPathFinder` gives.
- *
- * @experimental
- */
-export interface GraphPathFinderExports {
-  /** Opens the panel, for example from a menu entry. */
-  open(ends?: {
-    readonly sourceId?: GraphId | null
-    readonly targetId?: GraphId | null
-    readonly moreIds?: readonly GraphId[]
-  }): void
-  close(): void
-}
-
-/** @experimental */
-export interface GraphNotesProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<GraphNotesOptions, keyof GraphItemControlOptions | 'onError'> {
-  /**
-   * Defaults to `top-left`. `static` leaves it where you put it, for example in
-   * a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-}
-
-/**
- * What `bind:this` on a `GraphNotes` gives.
- *
- * @experimental
- */
-export interface GraphNotesExports {
-  /** Selects a note and moves the camera to its place. */
-  goTo(id: string): void
-  /**
-   * Opens the form for a new note. Without an anchor, the note goes to the
-   * selected node or edge.
-   */
-  add(anchor?: GraphAnnotationAnchor): void
-}
-
-/** @experimental */
-export interface GraphChangesProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<
-      GraphChangesOptions<any, any>,
-      keyof GraphItemControlOptions | 'onChangesChange' | 'onError'
-    > {
-  /**
-   * Defaults to `top-left`. `static` leaves it where you put it, for example in
-   * a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** What differs, and null while there is nothing to compare. */
-  readonly onchangesChange?: (changes: GraphChangeSet | null) => void
-}
-
-/**
- * What `bind:this` on a `GraphChanges` gives.
- *
- * @experimental
- */
-export interface GraphChangesExports {
-  /** Goes to the next change, and from the last one to the first. */
-  next(): void
-  previous(): void
-  setVersion(version: GraphChangesVersion): void
-}
-
-/** @experimental */
-export interface GraphTableProps extends Omit<
-  GraphTableOptions<any, any>,
-  keyof GraphItemControlOptions | 'onError'
-> {
-  /** The engine passed to `onready` of the graph. */
-  readonly engine?: GraphEngine<any, any> | null
-  readonly class?: string
-  /** Fills its parent. Without a height there, it is about ten rows high. */
-  readonly style?: string
-}
-
-/** @experimental */
-export interface GraphLayoutPickerProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<GraphLayoutPickerOptions<any, any>, 'onChoiceChange' | 'onError'> {
-  /**
-   * Defaults to `top-left`. `static` leaves it where you put it, for example in a
-   * `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine | null
-  /** Someone chose a layout. Null is the one of the graph. */
-  readonly onchoiceChange?: (choice: string | null) => void
-}
-
-/**
- * What `bind:this` on a `GraphLayoutPicker` gives.
- *
- * @experimental
- */
-export interface GraphLayoutPickerExports {
-  /** The ID of the chosen layout, or null for the one of the graph itself. */
-  getChoice(): string | null
-  /**
-   * Arranges the graph with this layout. Null goes back to how the graph looked
-   * before. The current choice arranges the graph again.
-   */
-  setChoice(choice: string | null): Promise<void>
-}
-
-/** @experimental */
-export interface GraphSavedViewsProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<
-      GraphSavedViewsOptions,
-      keyof GraphItemControlOptions | 'onViewsChange' | 'onError'
-    > {
-  /**
-   * Defaults to `top-left`. `static` leaves it where you put it, for example in a
-   * `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine | null
-  /** The views after each change. Store them here. */
-  readonly onviewsChange?: (views: readonly GraphNamedView[]) => void
-}
-
-/**
- * What `bind:this` on a `GraphSavedViews` gives.
- *
- * @experimental
- */
-export interface GraphSavedViewsExports {
-  /**
-   * Saves what the graph shows now. Without a name, it gets one such as `View 3`.
-   * Null before the first layout is ready.
-   */
-  save(name?: string): GraphNamedView | null
-  /**
-   * Shows the graph as it was in this view. Returns false when there is no such
-   * view.
-   */
-  open(id: string): boolean
-  getViews(): readonly GraphNamedView[]
-  /** Replaces all views, for example with those from your server. */
-  setViews(views: readonly GraphNamedView[]): void
-}
-
-/** @experimental */
-export interface GraphHistoryProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<
-      GraphHistoryOptions,
-      keyof GraphItemControlOptions | 'onHistoryChange' | 'onError'
-    > {
-  /**
-   * Defaults to `top`, the middle of the upper edge. `static` leaves it where you
-   * put it, for example in a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'top' | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** The steps after each change, for example to store them. */
-  readonly onhistoryChange?: (state: GraphHistoryState) => void
-}
-
-/**
- * What `bind:this` on a `GraphHistory` gives.
- *
- * @experimental
- */
-export interface GraphHistoryExports {
-  /** Returns false when there is no earlier step. */
-  back(): boolean
-  /** Returns false when there is no later step. */
-  forward(): boolean
-  /**
-   * Goes to the step with this place in the list. The current one shows the graph
-   * as it was in this step, for example after `setState`.
-   */
-  goTo(index: number): boolean
-  /** Null while there is no graph. */
-  getState(): GraphHistoryState | null
-  /** Replaces the steps. The graph itself stays as it is. */
-  setState(state: GraphHistoryState): void
-  /** Forgets all steps and starts again from what the graph shows now. */
-  clear(): void
-}
-
-/** @experimental */
-export interface GraphDescriptionProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<GraphDescriptionOptions, 'onError'> {
-  /** Defaults to `bottom-left`. `static` leaves it where you put it. */
-  readonly position?: GraphPanelPosition | 'static'
-  /**
-   * Only needed outside `Graph`, for example to show the text below it: the
-   * engine passed to `onready`.
-   */
-  readonly engine?: GraphEngine<any, any> | null
-}
-
-/** @experimental */
-export interface GraphPopoverProps extends Omit<
-  GraphPopoverOptions<any, any>,
-  keyof GraphItemControlOptions | 'onClose' | 'onItemChange'
-> {
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** For the element around the popover. */
-  readonly class?: string
-  /** Your own content for an item. It replaces the list of its data. */
-  readonly children?: Snippet<[GraphItem<any, any>]>
-  /** A person closed it. Set `nodeId` or `edgeId` to `null` here. */
-  readonly onclose?: () => void
-  /** Null when the popover closes. */
-  readonly onitemChange?: (item: GraphItem<any, any> | null) => void
-}
-
-/** @experimental */
-export interface GraphToolbarProps extends Omit<
-  GraphToolbarOptions<any, any>,
-  'onItemsChange' | 'onError'
-> {
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** For the element around the toolbar. */
-  readonly class?: string
-  /** Your own content before the buttons. */
-  readonly children?: Snippet<[readonly GraphItem<any, any>[]]>
-  /** An empty list when the toolbar closes. */
-  readonly onitemsChange?: (items: readonly GraphItem<any, any>[]) => void
-}
-
-/** @experimental */
-export interface GraphLoadingProps extends GraphLoadingOptions {
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** For the element around the indicator. */
-  readonly class?: string
-  /** Your own content instead of the sign and the text. */
-  readonly children?: Snippet
-}
-
-/** @experimental */
-export interface GraphPatternFinderProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<
-      GraphPatternFinderOptions<any, any>,
-      keyof GraphItemControlOptions | 'onMatchChange' | 'onError'
-    > {
-  /**
-   * Defaults to `top-left`. `static` leaves it where you put it, for example in
-   * a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** What the panel shows after each change, or null without a search. */
-  readonly onmatchChange?: (change: GraphPatternFinderChange | null) => void
-}
-
-/**
- * What `bind:this` on a `GraphPatternFinder` gives.
- *
- * @experimental
- */
-export interface GraphPatternFinderExports {
-  /** Opens the panel, and searches when there is something to search for. */
-  open(target?: GraphPatternFinderTarget): void
-  close(): void
-}
-
-/** @experimental */
-export interface GraphAnalysisProps
-  extends
-    Omit<GraphPanelProps, 'position' | 'children'>,
-    Omit<
-      GraphAnalysisOptions<any, any>,
-      keyof GraphItemControlOptions | 'onAnswerChange' | 'onError'
-    > {
-  /**
-   * Defaults to `top-left`. `static` leaves it where you put it, for example in
-   * a `GraphPanel`.
-   */
-  readonly position?: GraphPanelPosition | 'static'
-  /** Only needed outside `Graph`: the engine passed to `onready`. */
-  readonly engine?: GraphEngine<any, any> | null
-  /** Each new answer, also when the graph has changed. */
-  readonly onanswerChange?: (change: GraphAnalysisChange) => void
-}
-
-/**
- * What `bind:this` on a `GraphAnalysis` gives.
- *
- * @experimental
- */
-export interface GraphAnalysisExports {
-  /** Asks the question with this ID. Null takes the answer away. */
-  ask(questionId: string | null): void
-  /** The question that has an answer or is being answered. */
-  getQuestion(): string | null
-}
 /* eslint-enable @typescript-eslint/no-explicit-any */

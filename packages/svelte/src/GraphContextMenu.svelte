@@ -1,24 +1,21 @@
 <script lang="ts">
-  import { flushSync, untrack } from 'svelte'
+  import { flushSync } from 'svelte'
   import {
     attachGraphContextMenu,
+    type GraphContextMenuHandle,
     type GraphContextMenuOptions,
     type GraphEngine,
-    type GraphContextMenuHandle,
     type GraphMenuTarget
   } from '@graphspotlight/engine'
-  import { isEmptyElement } from '@graphspotlight/engine/internal'
-  import type { GraphItemRef } from '@graphspotlight/renderer'
-  import { reportsOf } from './explore.js'
-  import { getGraphEngine } from './host.js'
+  import { forwardMethods, idleContextMenu, isEmptyElement } from '@graphspotlight/engine/internal'
+  import Control from './Control.svelte'
   import type { GraphContextMenuProps } from './props.js'
 
   const props: GraphContextMenuProps = $props()
-  const surrounding = getGraphEngine()
-  const engine = $derived(props.engine ?? surrounding.current)
-  let handle = $state.raw<GraphContextMenuHandle | null>(null)
+  let control = $state<{ current(): GraphContextMenuHandle | null }>()
   let target = $state.raw<GraphMenuTarget | null>(null)
   let content = $state<HTMLElement>()
+  export const { open, close } = forwardMethods(idleContextMenu, () => control?.current() ?? null)
 
   function draw(next: GraphMenuTarget): HTMLElement | null {
     target = next
@@ -28,54 +25,20 @@
     target = null
     return null
   }
-
-  const options = (source: GraphEngine): GraphContextMenuOptions => ({
-    items: props.items,
-    labels: props.labels,
+  const attach = (_element: HTMLElement, engine: GraphEngine, options: GraphContextMenuOptions) =>
+    attachGraphContextMenu(engine, options)
+  const adapt = (options: GraphContextMenuOptions): GraphContextMenuOptions => ({
+    ...options,
     content: props.children && draw,
     onOpenChange: (next) => {
       if (next === null) target = null
-      props.onopenChange?.(next)
-    },
-    ...reportsOf(source)
+      options.onOpenChange?.(next)
+    }
   })
-
-  // The control calls functions of the app. What they read is not a dependency
-  // of these effects.
-  $effect(() => {
-    const source = engine
-    if (!source) return
-    return untrack(() => {
-      try {
-        const attached = attachGraphContextMenu(source, options(source))
-        handle = attached
-        return () => {
-          handle = null
-          attached()
-        }
-      } catch (error) {
-        reportsOf(source).onError(error)
-      }
-    })
-  })
-
-  $effect(() => {
-    if (!engine) return
-    const next = options(engine)
-    const current = handle
-    untrack(() => current?.update(next))
-  })
-
-  export function open(item: GraphItemRef | null, anchor?: Element): boolean {
-    return handle?.open(item, anchor) ?? false
-  }
-  export function close(): void {
-    handle?.close()
-  }
 </script>
 
+<Control bind:this={control} {props} {attach} {adapt} place={{ kind: 'none' }} />
 <!-- The menu takes the inner element in while it is open. -->
 <div hidden>
   <div bind:this={content}>{#if target}{@render props.children?.(target, close)}{/if}</div>
 </div>
-
