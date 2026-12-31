@@ -15,8 +15,8 @@ The operator-owned upstream filter must supply these additional inputs.
    `vanilla/THIRD_PARTY_NOTICES.txt` and `vanilla/third-party-modules.json` name
    every package of those pages. `compact.check_shared_notices` pins both files.
    After a dependency change, compare them with the bundles before changing the
-   pins. The profile also requires 270 module entries in all and a reviewed
-   171-file notice inventory.
+   pins. The profile also requires 277 module entries in all and a reviewed
+   174-file notice inventory.
 2. Before rebuilding filtered VitePress pages and search data, replace
    `docs/project-status.md` in the disposable copy with the bytes returned by
    `compact.public_status(original_bytes)`. This checks the reviewed introduction.
@@ -62,8 +62,13 @@ getting-started page selects the matching checks. The public installer page
 and its single VitePress hydration file may contain the two reviewed
 Vanilla and React commands without a tag or with `@0.1.0-alpha.10`. The commands
 stay in the checked assets. Elsewhere the scan
-accepts a complete `npm install` command only when it names nothing but the 23
-published packages without a tag or version.
+accepts a complete `npm install` command only when it names nothing but the
+packages in `PUBLISHED`, without a version or with a published one.
+
+Guides link to the source files of the examples they explain. The private filter
+turns links to the hosted copies, which the export leaves out, into GitHub links.
+`SOURCES` in `compact.py` lists each address, and the unit tests check that the
+file exists. Add new ones there before the build.
 
 In the compact browser check, follow **Build your first graph** on Home, then
 **installation guide**, and open each starter guide. Source-checkout and privately supplied preview

@@ -62,6 +62,7 @@ class CompactTests(unittest.TestCase):
         for _, route, guide in compact.APPS:
             for name in (route + "index.html", "docs/" + guide):
                 links = {"https://openfreemap.org/"} if route.startswith("geo-") and name.startswith("docs/") else set()
+                links |= compact.SOURCES.get(name, set())
                 with self.subTest(name=name):
                     self.assertEqual(compact.checked_html(name, page(links)), page(links))
                     with self.assertRaises(ValueError):
@@ -219,6 +220,26 @@ class CompactTests(unittest.TestCase):
             for link in compact.REPOSITORY_LINKS[name]:
                 with self.subTest(name=name, link=link), self.assertRaisesRegex(ValueError, "Duplicate"):
                     compact.checked_html(name, cards + page([*links, link]))
+
+    def test_guides_link_only_to_listed_sources(self):
+        root = Path(__file__).resolve().parents[2]
+        for name, links in compact.SOURCES.items():
+            for link in links:
+                self.assertTrue((root / link.removeprefix(compact.REPOSITORY + "/blob/main/")).is_file(), link)
+            scan_markers(name, compact.mask_reviewed(name, page(links)))
+            chunk = "docs/assets/" + name[5:-5].replace("/", "_") + ".md.AbCd-_12.js"
+            scan_markers(chunk, compact.mask_reviewed(chunk, page(links)))
+        guide = "docs/guides/service-map.html"
+        listed = compact.SOURCES[guide]
+        compact.checked_html(guide, page(listed))
+        source = min(listed)
+        for held in (source + "?raw=1", source.replace("main", "other"), source.replace("graphspotlight", "private"),
+                     min(compact.SOURCES["docs/guides/repo-map.html"])):
+            with self.subTest(held=held):
+                with self.assertRaises(ValueError):
+                    compact.checked_html(guide, page(listed | {held}))
+                with self.assertRaises(ValueError):
+                    scan_markers(guide, compact.mask_reviewed(guide, page([held])))
 
     def test_home_install_command_is_exact(self):
         command = compact.HOME_INSTALL
