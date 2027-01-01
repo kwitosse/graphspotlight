@@ -64,10 +64,11 @@
 /* iPhones zoom into the page when a field with smaller text gets the focus.
    Fields in the cards of a graph keep the size that the graph gives them. */
 @media (pointer: coarse) {
-  :is(textarea, select, input:not([type='checkbox'], [type='radio'])):not(
-    [data-graphspotlight-card] *,
-    .graphora-node-card *
-  ) {
+  :is(
+    textarea,
+    select,
+    input:not([type='checkbox'], [type='radio'], [type='file'])
+  ):not([data-graphspotlight-card] *, .graphora-node-card *) {
     font-size: 16px !important;
   }
 }
