@@ -413,6 +413,8 @@ test('a package-local type cannot hide a public field or credit a different gene
         'export interface Edge { id: string }',
         'export interface First extends Message { type: "first" }',
         'export interface Second extends Message { type: "second" }',
+        'export interface Props extends Message { type: "props" }',
+        'export interface Handle extends Message { type: "handle" }',
         'export interface Result { nodes: readonly Change<Node>[]; edges: readonly Change<Edge>[] }',
         'export {}'
       ].join('\n')
@@ -420,10 +422,18 @@ test('a package-local type cannot hide a public field or credit a different gene
     await writeFile(
       path.join(workspace, 'scene.ts'),
       [
-        "import type { First, Result } from '@graphspotlight/sample'",
-        'export const inspect = (result: Result, first: First) => ({',
+        "import type { First, Handle, Props, Result } from '@graphspotlight/sample'",
+        'export const props: Props & { key?: string } = { type: "props", revision: 1 }',
+        'export const inspect = (',
+        '  result: Result,',
+        '  first: First,',
+        '  handle: Handle | null,',
+        '  either: First | Handle',
+        ') => ({',
         '  previous: result.nodes[0].before.id,',
-        '  revision: first.revision',
+        '  revision: first.revision,',
+        '  current: handle?.revision,',
+        '  unclear: either.inherited',
         '})'
       ].join('\n')
     )
@@ -448,7 +458,9 @@ test('a package-local type cannot hide a public field or credit a different gene
     const errors = coverageErrors(map, index)
     for (const id of [
       entry + '#Result.nodes[].before',
-      entry + '#First.revision'
+      entry + '#First.revision',
+      entry + '#Props.revision',
+      entry + '#Handle.revision'
     ]) {
       assert.ok(
         proof.has(id),

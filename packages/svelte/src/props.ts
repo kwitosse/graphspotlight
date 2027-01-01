@@ -498,10 +498,8 @@ export interface GraphControlProps {
    */
   readonly engine?: GraphEngine<any, any> | null
 }
-interface StyledProps extends GraphControlProps {
-  readonly class?: string
-  readonly style?: string
-}
+interface StyledProps
+  extends GraphControlProps, Pick<GraphPanelProps, 'class' | 'style'> {}
 interface CornerProps<Edge extends string = never> extends StyledProps {
   /**
    * Corner of the graph, or `static` to leave the control where you put it, for

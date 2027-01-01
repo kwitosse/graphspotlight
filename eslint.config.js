@@ -81,18 +81,14 @@ export default tseslint.config(
     }
   },
   {
-    // Limits for new code. What was there before is counted per file in
-    // eslint-suppressions.json, and the numbers may only go down.
+    // Casts that hide a wrong type. What was there before is counted per file in
+    // eslint-suppressions.json, and the numbers may only go down. There are no
+    // limits on length or branches: a long function that reads from top to
+    // bottom is better than one cut up to satisfy a number.
     files: ['packages/*/src/**/*.ts'],
     ignores: ['**/*.d.ts'],
     rules: {
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
-      complexity: ['error', 15],
-      'max-depth': ['error', 4],
-      'max-lines-per-function': [
-        'error',
-        { max: 100, skipBlankLines: true, skipComments: true }
-      ],
       'no-restricted-syntax': [
         'error',
         {

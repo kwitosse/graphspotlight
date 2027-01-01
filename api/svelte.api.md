@@ -1526,8 +1526,6 @@ interface SearchOptions {
 type SingleValue = Date | boolean | number | string;
 
 // StyledProps
-interface StyledProps extends GraphControlProps {
-    readonly class?: string;
-    readonly style?: string;
+interface StyledProps extends GraphControlProps, Pick<GraphPanelProps, 'class' | 'style'> {
 }
 ```
