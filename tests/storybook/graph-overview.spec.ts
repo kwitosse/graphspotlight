@@ -15,6 +15,7 @@ test('a large graph opens in groups and looks like the page', async ({
   const graph = page.getByLabel('A parcel network', { exact: true })
   const items = graph.locator('[data-graphspotlight-item-list]')
   await expect(items).toContainText('Around Depot')
+  const choice = page.locator('.catalog-controls select')
   const canvas = graph.locator('canvas').first()
   /** The corner of the picture, which shows its background. */
   const corner = () =>
@@ -25,10 +26,10 @@ test('a large graph opens in groups and looks like the page', async ({
   await page.getByLabel('Dark page').check()
   await expect.poll(corner).toEqual([15, 23, 42, 255])
 
-  await page.getByLabel('Show', { exact: true }).selectOption('Groups by region')
+  await choice.selectOption('Groups by region')
   await expect(items).toContainText('Islands')
   await expect(items).not.toContainText('Around')
-  await page.getByLabel('Show', { exact: true }).selectOption('Every node')
+  await choice.selectOption('Every node')
   await expect(items).toContainText('Depot 1')
   await expect(items).not.toContainText('Islands')
   expect(errors).toEqual([])

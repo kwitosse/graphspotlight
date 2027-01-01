@@ -3,7 +3,10 @@ import type {
   RenderThemeInput,
   ResolvedTheme
 } from '@graphspotlight/renderer'
-import { resolveThemeOnPage } from '@graphspotlight/renderer/internal'
+import {
+  namesColor,
+  resolveThemeOnPage
+} from '@graphspotlight/renderer/internal'
 
 import type { EngineState } from './engine-state.js'
 
@@ -18,43 +21,50 @@ export const themeOnPage = <NodeData, EdgeData>(
 
 /**
  * A graph without colors of its own is light on a light page and dark on a
- * dark one. Calls back when that changes, until the returned function is
- * called.
+ * dark one. Reads the page now and, while the graph is mounted, calls back when
+ * it changes. Call it again for another theme. Returns whether the page looks
+ * different from last time.
  */
 export function followPage<NodeData, EdgeData>(
   state: EngineState<NodeData, EdgeData>,
-  surface: HTMLElement,
   onChange: () => void
-): () => void {
+): boolean {
+  state.stopFollowingPage?.()
+  state.stopFollowingPage = null
+  const surface = state.mountOwner?.container
+  if (!surface || namesColor(state.ownTheme)) return false
   const document = surface.ownerDocument
   const view = document?.defaultView
   // Hosts in tests and on servers have no page.
-  if (!view?.getComputedStyle || !document.documentElement) return () => {}
+  if (!view?.getComputedStyle || !document.documentElement) return false
   const read = () => {
-    const scheme = pageScheme(surface, view)
-    if (scheme === state.pageScheme) return
-    state.pageScheme = scheme
-    onChange()
+    const before = state.pageScheme
+    state.pageScheme = pageScheme(surface, view)
+    return state.pageScheme !== before
   }
-  read()
+  const hasChanged = read()
+  const update = () => {
+    if (read()) onChange()
+  }
 
-  const observer = view.MutationObserver && new view.MutationObserver(read)
+  const observer = view.MutationObserver && new view.MutationObserver(update)
   for (let at = surface.parentElement; at; at = at.parentElement)
     observer?.observe(at, { attributes: true, attributeFilter: SWITCHES })
   const system = view.matchMedia?.('(prefers-color-scheme: dark)')
   // Pages often fade from one color to the other, or load their styles late.
   const faded = ({ propertyName }: TransitionEvent) => {
-    if (propertyName.startsWith('background')) read()
+    if (propertyName.startsWith('background')) update()
   }
-  system?.addEventListener?.('change', read)
+  system?.addEventListener?.('change', update)
   document.addEventListener('transitionend', faded)
-  view.addEventListener('load', read)
-  return () => {
+  view.addEventListener('load', update)
+  state.stopFollowingPage = () => {
     observer?.disconnect()
-    system?.removeEventListener?.('change', read)
+    system?.removeEventListener?.('change', update)
     document.removeEventListener('transitionend', faded)
-    view.removeEventListener('load', read)
+    view.removeEventListener('load', update)
   }
+  return hasChanged
 }
 
 function pageScheme(surface: HTMLElement, view: Window): RenderColorScheme {

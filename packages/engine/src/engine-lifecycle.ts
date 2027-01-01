@@ -48,9 +48,8 @@ export function mount<NodeData, EdgeData>(
   runtime.mountOwner = owner
   runtime.regionBlocked = false
   // Before the first picture, or it would flash in the other look.
-  runtime.stopFollowingPage = followPage(runtime, container, () =>
-    setTheme(runtime, runtime.ownTheme)
-  )
+  const applyTheme = () => setTheme(runtime, runtime.ownTheme)
+  if (followPage(runtime, applyTheme)) applyTheme()
   if (runtime.mountOwner !== owner) return
 
   try {

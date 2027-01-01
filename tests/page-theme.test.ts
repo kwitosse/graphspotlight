@@ -114,3 +114,20 @@ describe('a theme with colors', () => {
     expect(mount(theme).getTheme()).toEqual(light)
   })
 })
+
+it('listens to the page only without colors of its own', () => {
+  const add = vi.spyOn(document, 'addEventListener')
+  const remove = vi.spyOn(document, 'removeEventListener')
+  const count = (spy: typeof add) =>
+    spy.mock.calls.filter(([type]) => String(type) === 'transitionend').length
+  const engine = mount(GRAPHORA_LIGHT_THEME)
+  expect(count(add)).toBe(0)
+  paint('rgb(10, 10, 10)')
+  engine.setTheme(undefined)
+  expect(engine.getTheme()).toEqual(GRAPHORA_DARK_THEME)
+  expect(count(add)).toBe(1)
+  engine.setTheme(GRAPHORA_LIGHT_THEME)
+  expect(engine.getTheme()).toEqual(GRAPHORA_LIGHT_THEME)
+  expect(count(remove as typeof add)).toBe(1)
+  vi.restoreAllMocks()
+})
