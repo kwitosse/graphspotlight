@@ -27,6 +27,10 @@ export default defineConfig({
         /index\.js$/,
         'browser.js'
       ),
+      '@graphspotlight/analytics/internal': packageEntry('analytics').replace(
+        /index\.js$/,
+        'internal.js'
+      ),
       '@graphspotlight/layouts/internal': packageEntry('layouts').replace(
         /index\.js$/,
         'internal.js'

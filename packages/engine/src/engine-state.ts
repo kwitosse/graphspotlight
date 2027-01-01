@@ -6,6 +6,8 @@ import type { EngineMount } from './engine-lifecycle.js'
 import type { GraphEngine } from './graph-engine.js'
 import type {
   GraphRenderer,
+  RenderColorScheme,
+  RenderThemeInput,
   ResolvedTheme,
   ResolvedInteractionStyleSet,
   GraphNodeDragGroupSession,
@@ -46,11 +48,13 @@ import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphAnimationHandle } from './animation.js'
 import type { LayoutTransition } from './layout-transition.js'
-import type { Point, Unsubscribe } from '@graphspotlight/core'
+import type { GraphViewGrouping } from './grouped-view.js'
+import type { Point, RawGraphInput, Unsubscribe } from '@graphspotlight/core'
 import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
 import type { OpenNeighbors } from './loaded-neighbors.js'
 import type { KnownPart } from './view-parts.js'
+import type { GraphOverviewOptions } from './overview.js'
 import type { GraphGroupingControl, GroupPick } from './graph-grouping.js'
 import type {
   CustomGraphLayout,
@@ -102,6 +106,11 @@ export class EngineState<NodeData, EdgeData> {
   lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler
 
   theme!: ResolvedTheme
+  /** What the app passed. Without colors, it follows the page. */
+  ownTheme: RenderThemeInput | undefined
+  /** The look of the page around the graph, known while it is mounted. */
+  pageScheme: RenderColorScheme = 'light'
+  stopFollowingPage: (() => void) | null = null
 
   /** The rules of the app, then those of a control. */
   styleRules!: ResolvedGraphStyleRules<NodeData, EdgeData>
@@ -260,6 +269,19 @@ export class EngineState<NodeData, EdgeData> {
   pickGroups: ((pick: GroupPick | null) => void) | null = null
   /** The groups that a person chose. Set once something offers the choice. */
   grouping: GraphGroupingControl<NodeData, EdgeData> | null = null
+  /** See `GraphEngineOptions.overview`. */
+  overview: boolean | GraphOverviewOptions<NodeData> | undefined
+  /** Another graph came, whose first layout finds new groups. */
+  overviewIsOld = false
+  stopOverview: (() => void) | null = null
+  /** Whether a host still has to show new nodes in their groups. */
+  overviewIsLate: (() => boolean) | null = null
+  /** The overview for data that is about to arrive. */
+  overviewFor:
+    | ((
+        graph: RawGraphInput<NodeData, EdgeData>
+      ) => GraphViewGrouping | undefined)
+    | null = null
   /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()
   /** What stays clear while everything else fades, unless items are highlighted. */

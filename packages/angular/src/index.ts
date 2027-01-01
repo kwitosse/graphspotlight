@@ -47,6 +47,7 @@ import {
   type GraphEngineFitOptions,
   type GraphEngineLayoutOptions,
   type GraphFollowNewNodesOptions,
+  type GraphOverviewOptions,
   type GraphGroupBackgroundOptions,
   type GraphStyleRules,
   type GraphTreeTraversal,
@@ -451,6 +452,14 @@ export class GraphComponent implements OnDestroy {
    */
   readonly makeRoom = input(false)
   /**
+   * Whether a large graph starts as an overview of closed groups that people can
+   * open. By default, a graph of more than 2,000 nodes does when `Graph` arranges
+   * it and the app passes no groups and no pinned nodes. `false` always draws
+   * every node. `true`, or an object that says by what to group, already makes
+   * groups from 200 nodes on.
+   */
+  readonly overview = input<boolean | GraphOverviewOptions>()
+  /**
    * Nodes that keep their place in every layout and update. People can still
    * drag them. The graph takes over a list with other ids than before. People
    * can change the pins in between, so use `[(pinnedNodeIds)]` to keep both in
@@ -726,7 +735,7 @@ export class GraphComponent implements OnDestroy {
     ReturnType<typeof createComponentRenderer>['update'] | undefined
   private appliedFactory: (() => GraphRenderer) | undefined
   private readonly positionMemory = createGraphPositionMemory()
-  private readonly pins = createGraphPins((ids) =>
+  private readonly pins = createGraphPins<unknown>((ids) =>
     this.pinnedNodeIdsChange.emit(ids)
   )
   private run: { cancel(): void; dispose(): void } | undefined
@@ -1132,7 +1141,8 @@ export class GraphComponent implements OnDestroy {
       pinnedNodeIds: this.pinnedNodeIds(),
       pinOnDrag: this.pinOnDrag(),
       rerouteOnDrag: this.rerouteOnDrag(),
-      makeRoom: this.makeRoom()
+      makeRoom: this.makeRoom(),
+      overview: this.overview()
     }
   }
 

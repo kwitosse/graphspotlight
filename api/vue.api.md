@@ -124,6 +124,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: BooleanConstructor;
     };
+    overview: {
+        default: undefined;
+        type: PropType<GraphOverviewOptions | boolean>;
+    };
     pinOnDrag: {
         default: boolean;
         type: BooleanConstructor;
@@ -314,6 +318,10 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
         default: boolean;
         type: BooleanConstructor;
     };
+    overview: {
+        default: undefined;
+        type: PropType<GraphOverviewOptions | boolean>;
+    };
     pinOnDrag: {
         default: boolean;
         type: BooleanConstructor;
@@ -407,6 +415,7 @@ const Graph: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     itemList: GraphItemListOptions<any, any> | boolean;
     layout: CustomGraphLayout<any, any> | null;
     makeRoom: boolean;
+    overview: GraphOverviewOptions | boolean;
     pinOnDrag: boolean;
     rearrangeOnCollapse: boolean;
     rerouteOnDrag: ObstacleRouterOptions | boolean;

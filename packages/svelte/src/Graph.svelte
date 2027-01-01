@@ -144,7 +144,7 @@
     if (graph) untrack(() => reportSkippedEdges(skippedEdges, props.onedgesSkipped))
   })
 
-  const pins = createGraphPins((ids) => props.onpinnedNodesChange?.(ids))
+  const pins = createGraphPins<unknown>((ids) => props.onpinnedNodesChange?.(ids))
 
   const structure = createGraphStructure({
     onChange: () => (ownCollapse += 1),
@@ -525,10 +525,17 @@
   })
 
   $effect(() => {
-    const { pinnedNodeIds, pinOnDrag, rerouteOnDrag, makeRoom } = props
+    const { pinnedNodeIds, pinOnDrag, rerouteOnDrag, makeRoom, overview } =
+      props
     untrack(() => {
       try {
-        pins.update({ pinnedNodeIds, pinOnDrag, rerouteOnDrag, makeRoom })
+        pins.update({
+          pinnedNodeIds,
+          pinOnDrag,
+          rerouteOnDrag,
+          makeRoom,
+          overview
+        })
       } catch (error) {
         report(error)
       }

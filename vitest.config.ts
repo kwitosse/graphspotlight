@@ -21,6 +21,10 @@ export default defineConfig({
         './packages/interactions/src/internal.ts',
         import.meta.url
       ).pathname,
+      '@graphspotlight/analytics/internal': new URL(
+        './packages/analytics/src/internal.ts',
+        import.meta.url
+      ).pathname,
       '@graphspotlight/renderer/internal': new URL(
         './packages/renderer/src/internal.ts',
         import.meta.url

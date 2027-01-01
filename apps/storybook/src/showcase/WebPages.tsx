@@ -1,5 +1,3 @@
-import { createOverviewGroups } from '@graphspotlight/analytics'
-import { createGraphStore } from '@graphspotlight/core'
 import {
   Graph,
   GraphControls,
@@ -45,7 +43,6 @@ const graph = {
     })
   )
 }
-const overview = createOverviewGroups(createGraphStore(graph).snapshot())
 
 export function WebPages() {
   const look = useLook()
@@ -54,7 +51,6 @@ export function WebPages() {
       className="surface"
       ariaLabel="Pages of a website in groups"
       graph={graph}
-      {...overview}
       theme={look.theme}
       interactionStyles={look.interactionStyles}
     >

@@ -56,6 +56,7 @@ const rollupBinary =
     ? '@rollup/rollup-darwin-' + process.arch
     : '@rollup/rollup-linux-' + process.arch + '-' + libc
 const family = [
+  'analytics',
   'core',
   'engine',
   'interactions',

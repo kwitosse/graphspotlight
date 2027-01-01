@@ -1,3 +1,4 @@
+import type { GraphOverviewOptions } from './overview.js'
 import type {
   GraphRenderer,
   FitBoundsOptions,
@@ -219,6 +220,15 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
    * opens. They go back when it shrinks again. Pinned nodes stay. Off by default.
    */
   makeRoom?: boolean
+  /**
+   * Whether a large graph starts as an overview of closed groups that people can
+   * open. By default, a graph of more than 2,000 nodes does when the automatic
+   * layout draws it for the first time and it has no groups and no pinned nodes.
+   * Without a framework component, `createGraphStructure` has to be mounted.
+   * `false` always draws every node. `true`, or an object that says by what to
+   * group, already makes groups from 200 nodes on.
+   */
+  overview?: boolean | GraphOverviewOptions<NodeData>
   renderScheduler?: GraphEngineRenderScheduler
   resizeObserverFactory?: GraphEngineResizeObserverFactory | null
   lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler

@@ -18,7 +18,7 @@ const csp = [
 const jsPath = /^assets\/index-[A-Za-z0-9_-]+\.js$/
 const cssPath = /^assets\/index-[A-Za-z0-9_-]+\.css$/
 const approvedPackageModule =
-  /^packages\/(?:core|engine|interactions|layouts|renderer)\/dist\/[a-z0-9/-]+\.js$/
+  /^packages\/(?:analytics|core|engine|interactions|layouts|renderer)\/dist\/[a-z0-9/-]+\.js$/
 const demoModules = new Set([
   `${demo}/index.html`,
   `${demo}/src/main.ts`,

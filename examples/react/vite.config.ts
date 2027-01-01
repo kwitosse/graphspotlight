@@ -38,6 +38,10 @@ export default defineConfig({
         'pdf.js'
       ),
       '@graphspotlight/adapter-neo4j': packageEntry('adapter-neo4j'),
+      '@graphspotlight/analytics/internal': packageEntry('analytics').replace(
+        /index\.js$/,
+        'internal.js'
+      ),
       '@graphspotlight/analytics': packageEntry('analytics'),
       '@graphspotlight/core': packageEntry('core'),
       '@graphspotlight/engine': packageEntry('engine'),

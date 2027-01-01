@@ -255,6 +255,7 @@ class GraphComponent implements OnDestroy {
     readonly fitToViewOnLayout: import("@angular/core").InputSignal<GraphEngineFitOptions | boolean | undefined>;
     readonly followNewNodes: import("@angular/core").InputSignal<GraphFollowNewNodesOptions | boolean>;
     readonly makeRoom: import("@angular/core").InputSignal<boolean>;
+    readonly overview: import("@angular/core").InputSignal<GraphOverviewOptions | boolean | undefined>;
     readonly pinnedNodeIds: import("@angular/core").InputSignal<readonly GraphId[] | undefined>;
     readonly pinOnDrag: import("@angular/core").InputSignal<boolean>;
     readonly rerouteOnDrag: import("@angular/core").InputSignal<ObstacleRouterOptions | boolean>;
@@ -492,6 +493,11 @@ class GraphComponent implements OnDestroy {
         };
         "makeRoom": {
             "alias": "makeRoom";
+            "isSignal": true;
+            "required": false;
+        };
+        "overview": {
+            "alias": "overview";
             "isSignal": true;
             "required": false;
         };

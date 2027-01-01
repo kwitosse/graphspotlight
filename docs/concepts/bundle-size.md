@@ -27,7 +27,7 @@ export function ServiceMap({ graph }: Pick<GraphProps, 'graph'>) {
 | [Edge flow](edge-flow.md)                                 | Yes     | No          |
 | Style transitions                                         | Yes     | No          |
 | Edge crossing jumps                                       | Yes     | No          |
-| First download with Vite, minified and gzipped            | 210 KB  | 197 KB      |
+| First download with Vite, minified and gzipped            | 211 KB  | 199 KB      |
 
 Sizes are without React and were measured with one component in an otherwise
 empty app. Import only one of the two components. An app that uses both ships
@@ -45,16 +45,17 @@ flow, style transitions and crossing jumps when you first turn them on.
 
 These parts of `Graph` load when an app first needs them, 75 KB in total:
 
-| Part                                                     | Loads when                              |
-| -------------------------------------------------------- | --------------------------------------- |
-| Automatic first layout                                   | Nodes have no positions                 |
-| [Route and label repair](../local-artifact-repair.md)    | It first runs                           |
-| [Edge flow](edge-flow.md), style transitions, line jumps | Your app sets options for one of them   |
-| Tooltips and neighbor highlights                         | `tooltip` or `highlightNeighbors` is on |
-| Selecting with a rectangle or lasso                      | `regionSelection` is on                 |
-| Images in nodes                                          | A node style names an image             |
-| Camera that follows new nodes                            | `followNewNodes` is on                  |
-| Faster picking and labels in large graphs                | A graph has hundreds of items           |
+| Part                                                                          | Loads when                              |
+| ----------------------------------------------------------------------------- | --------------------------------------- |
+| Automatic first layout                                                        | Nodes have no positions                 |
+| [Route and label repair](../local-artifact-repair.md)                         | It first runs                           |
+| [Edge flow](edge-flow.md), style transitions, line jumps                      | Your app sets options for one of them   |
+| Tooltips and neighbor highlights                                              | `tooltip` or `highlightNeighbors` is on |
+| Selecting with a rectangle or lasso                                           | `regionSelection` is on                 |
+| [Overview of a large graph](../guides/large-graphs.md#start-with-an-overview) | The graph has more than 2,000 nodes     |
+| Images in nodes                                                               | A node style names an image             |
+| Camera that follows new nodes                                                 | `followNewNodes` is on                  |
+| Faster picking and labels in large graphs                                     | A graph has hundreds of items           |
 
 What is on screen from the start, such as labels, icons and groups, is always
 part of the first download.

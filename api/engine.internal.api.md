@@ -97,15 +97,16 @@ interface GraphLayerRegistrar<NodeData = unknown, EdgeData = unknown> {
 }
 
 // GraphPins
-interface GraphPins {
-    engineOptions(props: GraphPinProps): {
+interface GraphPins<NodeData = never> {
+    engineOptions(props: GraphPinProps<NodeData>): {
         readonly makeRoom: boolean;
+        readonly overview?: GraphOverviewOptions<NodeData> | boolean;
         readonly pinOnDrag: boolean;
         readonly pinnedNodeIds: readonly GraphId[];
         readonly rerouteOnDrag: ObstacleRouterOptions | boolean;
     };
-    attach<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): () => void;
-    update(props: GraphPinProps): void;
+    attach<EdgeData>(engine: GraphEngine<NodeData, EdgeData>): () => void;
+    update(props: GraphPinProps<NodeData>): void;
 }
 
 // GraphPresentation
@@ -299,7 +300,7 @@ const createEdgeLineHost: <EdgeData = unknown>(onChange: (entries: readonly Edge
 function createFullScreen<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, controls: HTMLElement, onChange: () => void): FullScreen;
 
 // createGraphPins
-function createGraphPins(onChange: (pinnedNodeIds: readonly GraphId[]) => void): GraphPins;
+function createGraphPins<NodeData>(onChange: (pinnedNodeIds: readonly GraphId[]) => void): GraphPins<NodeData>;
 
 // createGraphRows
 function createGraphRows(host: RowHost): GraphRows;
@@ -605,6 +606,9 @@ class EngineState<NodeData, EdgeData> {
     resizeObserverFactory: GraphEngineResizeObserverFactory | null;
     lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler;
     theme: ResolvedTheme;
+    ownTheme: RenderThemeInput | undefined;
+    pageScheme: RenderColorScheme;
+    stopFollowingPage: (() => void) | null;
     styleRules: ResolvedGraphStyleRules<NodeData, EdgeData>;
     controlStyles: {
         readonly app: ResolvedGraphStyleRules<NodeData, EdgeData>;
@@ -687,6 +691,11 @@ class EngineState<NodeData, EdgeData> {
     openNeighbors: OpenNeighbors<NodeData, EdgeData> | null;
     pickGroups: ((pick: GroupPick | null) => void) | null;
     grouping: GraphGroupingControl<NodeData, EdgeData> | null;
+    overview: GraphOverviewOptions<NodeData> | boolean | undefined;
+    overviewIsOld: boolean;
+    stopOverview: (() => void) | null;
+    overviewIsLate: (() => boolean) | null;
+    overviewFor: ((graph: RawGraphInput<NodeData, EdgeData>) => GraphViewGrouping | undefined) | null;
     readonly suspendFilters: Map<GraphFilterControl, () => void>;
     readonly clearItems: Map<GraphFilterControl, (view: GraphViewSnapshot<NodeData, EdgeData>) => ClearItems | null>;
     blendedView: object | null;
@@ -780,11 +789,12 @@ interface GraphGroupingControl<NodeData = unknown, EdgeData = unknown> {
 }
 
 // GraphPinProps
-interface GraphPinProps {
+interface GraphPinProps<NodeData = never> {
     readonly pinnedNodeIds?: readonly GraphId[] | undefined;
     readonly pinOnDrag?: boolean | undefined;
     readonly rerouteOnDrag?: ObstacleRouterOptions | boolean | undefined;
     readonly makeRoom?: boolean | undefined;
+    readonly overview?: GraphOverviewOptions<NodeData> | boolean | undefined;
 }
 
 // GraphStructure

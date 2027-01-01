@@ -14,6 +14,7 @@ assert.equal(
 )
 const required = new Set(
   [
+    'analytics',
     'core',
     'engine',
     'interactions',

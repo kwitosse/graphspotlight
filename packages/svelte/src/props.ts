@@ -34,6 +34,7 @@ import type {
   GraphExpandOptions,
   GraphFilterOptions,
   GraphFollowNewNodesOptions,
+  GraphOverviewOptions,
   GraphGroupBackgroundOptions,
   GraphEdgeContentItem,
   GraphEdgeContentOptions,
@@ -178,6 +179,14 @@ export interface GraphProps {
    * `graph` stay then. Pinned nodes always stay. Off by default.
    */
   readonly makeRoom?: boolean
+  /**
+   * Whether a large graph starts as an overview of closed groups that people can
+   * open. By default, a graph of more than 2,000 nodes does when `Graph` arranges
+   * it and the app passes no groups and no pinned nodes. `false` always draws
+   * every node. `true`, or an object that says by what to group, already makes
+   * groups from 200 nodes on.
+   */
+  readonly overview?: boolean | GraphOverviewOptions
   /**
    * Nodes that keep their place in every layout and update. People can still
    * drag them. The graph takes over a list with other ids than before. People

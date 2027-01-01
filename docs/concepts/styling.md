@@ -320,15 +320,22 @@ const engine = createGraphEngine({
 
 Spread each nested object you override to retain the remaining preset tokens.
 Passing only `node: { radius: 22 }` replaces that input object; omitted fields
-then fall back to built-in light defaults. Nested arrow overrides work the same
+then fall back to built-in defaults. Nested arrow overrides work the same
 way. No merge helper is needed for the existing small token surface.
 
 A node's explicit `GRAPHORA_STYLE_ATTRIBUTE` fill still wins over the preset
 fill. Interaction overlays remain higher priority. Their built-in colors come in
 a light and a dark set, picked from the theme's `backgroundColor`, or from the
 label color if the background is transparent. `renderColorScheme(theme)` returns
-the set that applies. Your own `interactionStyles` are the same for both. Presets do
-not follow OS color preferences. Call `engine.setTheme(theme)` to switch later.
+the set that applies. Your own `interactionStyles` are the same for both.
+
+While a graph is mounted and its theme names no color, it uses the dark preset on a
+dark page and the light one on a light page. It looks at the first background behind
+it that is not see-through, or at the color of an empty page, and again when a
+class, a style or the system setting changes. Any color in the theme, such as
+`node: { fill: '#257de0' }`, turns this off, because it was chosen for one
+background. To keep the light look on every page, pass `GRAPHORA_LIGHT_THEME`. Call
+`engine.setTheme(theme)` to switch yourself.
 
 `haloWidth` on nodes and edges paints a soft glow in the stroke color. Edge
 labels take `edgeLabel` from the theme; omitted fields follow `label`.

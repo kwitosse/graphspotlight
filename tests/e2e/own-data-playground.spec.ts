@@ -601,7 +601,14 @@ test('fresh Vanilla and React consumers import the downloaded graph and reproduc
     response.writeHead(404).end()
   )
   try {
-    for (const name of ['core', 'engine', 'layouts', 'renderer', 'react']) {
+    for (const name of [
+      'analytics',
+      'core',
+      'engine',
+      'layouts',
+      'renderer',
+      'react'
+    ]) {
       const packageDirectory = resolve('packages', name)
       const manifest: { name: string } = JSON.parse(
         await readFile(join(packageDirectory, 'package.json'), 'utf8')
