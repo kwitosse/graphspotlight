@@ -401,7 +401,14 @@ describe('engine container resize', () => {
         minHeight: 400,
         other: 0
       })
-      const engine = createGraphEngine({ graph, renderer })
+      const engine = createGraphEngine({
+        graph,
+        renderer,
+        resizeObserverFactory: () => ({
+          observe: () => undefined,
+          disconnect: () => undefined
+        })
+      })
       engine.mount(container)
       engine.resize({ width: 200, height: 200 })
       expect(engine.getViewport().zoom).toBe(1)
