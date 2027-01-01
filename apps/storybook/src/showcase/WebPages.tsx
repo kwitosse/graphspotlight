@@ -51,6 +51,7 @@ export function WebPages() {
       className="surface"
       ariaLabel="Pages of a website in groups"
       graph={graph}
+      overview
       theme={look.theme}
       interactionStyles={look.interactionStyles}
     >

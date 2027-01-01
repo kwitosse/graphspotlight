@@ -1618,9 +1618,9 @@ export const GraphOverview = {
     <Chrome>
       <h1>Open a large graph in groups</h1>
       <p>
-        A graph with more than 2,000 nodes starts as an overview. Press the
-        number on a group to look inside. Without a theme, the graph is light or
-        dark like the page around it. The network is invented.
+        With <code>overview</code>, a large graph starts as a few groups. Press
+        the number on a group to look inside. Without a theme, the graph is
+        light or dark like the page around it. The network is invented.
       </p>
       <ParcelNetwork />
       <Source source={graphOverviewSource} />

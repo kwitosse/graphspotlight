@@ -31,7 +31,8 @@ function createParts(parts: number, name = 'n') {
   return { nodes, edges }
 }
 const LARGE = createParts(21)
-const SMALL = createParts(4)
+/** Too small for groups. */
+const SMALL = createParts(2)
 
 const shown = (graph: Mounted) => graph.engine().viewSnapshot()
 const groupsOf = (graph: Mounted) =>
@@ -47,8 +48,8 @@ const showsNodes = (graph: Mounted, count: number) =>
   vi.waitFor(() => expect(shown(graph).nodes).toHaveLength(count), 5000)
 
 describe.each(mounts)('the overview of a large graph in %s', (_name, mount) => {
-  it('comes by itself, with names and colors that differ', async () => {
-    const graph = await mount({ graph: LARGE })
+  it('comes with the prop, with names and colors that differ', async () => {
+    const graph = await mount({ graph: LARGE, overview: true })
     await showsGroups(graph)
     const outer = groupsOf(graph).filter(({ parentId }) => !parentId)
     expect(outer.length).toBeGreaterThan(8)
@@ -59,7 +60,7 @@ describe.each(mounts)('the overview of a large graph in %s', (_name, mount) => {
   })
 
   it('takes in new nodes and leaves the others in place', async () => {
-    const graph = await mount({ graph: LARGE })
+    const graph = await mount({ graph: LARGE, overview: true })
     await showsGroups(graph)
     const before = groupsOf(graph)
     await graph.update({
@@ -84,37 +85,41 @@ describe.each(mounts)('the overview of a large graph in %s', (_name, mount) => {
   })
 
   it('finds the groups of another graph, or none', async () => {
-    const graph = await mount({ graph: LARGE })
+    const graph = await mount({ graph: LARGE, overview: true })
     await showsGroups(graph)
     await graph.update({ graph: createParts(22, 'm') })
     await vi.waitFor(() => expect(memberCount(graph)).toBe(2200), 5000)
     await showsGroups(graph)
     await graph.update({ graph: SMALL })
-    await showsNodes(graph, 400)
+    await showsNodes(graph, 200)
     expect(groupsOf(graph)).toEqual([])
   })
 
-  it('goes and comes with the prop', async () => {
-    const graph = await mount({ graph: SMALL })
+  it('stays away unless the app asks, and goes again', async () => {
+    const graph = await mount({ graph: LARGE })
     await settle()
+    expect(shown(graph).nodes).toHaveLength(2100)
     expect(groupsOf(graph)).toEqual([])
     await graph.update({ overview: true })
     await showsGroups(graph)
     await graph.update({ overview: false })
-    await showsNodes(graph, 400)
+    await showsNodes(graph, 2100)
+    await graph.update({ overview: true })
+    await showsGroups(graph)
+    await graph.update({ overview: undefined })
+    await showsNodes(graph, 2100)
   })
 })
 
 const [, mountGraph] = mounts[0]!
 
-describe('the automatic overview', () => {
+describe('the overview option', () => {
   it.each([
     ['overview={false}', { overview: false }],
     ['its own groups', { groups: [{ id: 'g', nodeIds: ['n1', 'n2'] }] }],
-    ['its own layout', { layout: createGridLayout() }],
-    ['pinned nodes', { pinnedNodeIds: ['n1'] }]
+    ['its own layout', { layout: createGridLayout() }]
   ])('stays away from a graph with %s', async (_case, props) => {
-    const graph = await mountGraph({ graph: LARGE, ...props })
+    const graph = await mountGraph({ graph: LARGE, overview: true, ...props })
     await settle()
     expect(groupsOf(graph)).toHaveLength('groups' in props ? 1 : 0)
     expect(shown(graph).nodes).toHaveLength(2100)
@@ -130,7 +135,7 @@ describe('the automatic overview', () => {
   })
 
   it('keeps an opened group open and its colors through a new theme', async () => {
-    const graph = await mountGraph({ graph: LARGE })
+    const graph = await mountGraph({ graph: LARGE, overview: true })
     await showsGroups(graph)
     const colors = () => groupsOf(graph).map(({ style }) => style?.color)
     const light = colors()

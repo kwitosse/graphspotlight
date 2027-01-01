@@ -221,12 +221,11 @@ export interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
    */
   makeRoom?: boolean
   /**
-   * Whether a large graph starts as an overview of closed groups that people can
-   * open. By default, a graph of more than 2,000 nodes does when the automatic
-   * layout draws it for the first time and it has no groups and no pinned nodes.
+   * Shows a graph of more than 200 nodes as an overview of closed groups that
+   * people can open. `true` groups linked nodes, and an object says by what to
+   * group. Applies when the automatic layout draws the graph and it has no groups.
    * Without a framework component, `createGraphStructure` has to be mounted.
-   * `false` always draws every node. `true`, or an object that says by what to
-   * group, already makes groups from 200 nodes on.
+   * By default, every node is drawn.
    */
   overview?: boolean | GraphOverviewOptions<NodeData>
   renderScheduler?: GraphEngineRenderScheduler
