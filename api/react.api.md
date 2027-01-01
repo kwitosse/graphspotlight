@@ -43,11 +43,7 @@ interface GraphAnalysisChange {
 }
 
 // GraphAnalysisProps
-interface GraphAnalysisProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphAnalysisOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphAnalysisProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData>, Omit<GraphAnalysisOptions<NodeData, EdgeData>, Reports> {
 }
 
 // GraphAnalysisQuestion
@@ -61,10 +57,7 @@ interface GraphAnalysisQuestion<NodeData = unknown, EdgeData = unknown> {
 }
 
 // GraphAnalysisRef
-interface GraphAnalysisRef {
-    ask(questionId: string | null): void;
-    getQuestion(): string | null;
-}
+type GraphAnalysisRef = ControlMethods<GraphAnalysisHandle>;
 
 // GraphAnnotation
 interface GraphAnnotation {
@@ -126,19 +119,11 @@ interface GraphChangeSet {
 const GraphChanges: GraphChangesComponent;
 
 // GraphChangesProps
-interface GraphChangesProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphChangesOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphChangesProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData>, Omit<GraphChangesOptions<NodeData, EdgeData>, Reports> {
 }
 
 // GraphChangesRef
-interface GraphChangesRef {
-    next(): void;
-    previous(): void;
-    setVersion(version: GraphChangesVersion): void;
-}
+type GraphChangesRef = ControlMethods<GraphChangesHandle>;
 
 // GraphChangesTexts
 interface GraphChangesTexts {
@@ -222,10 +207,7 @@ interface GraphContextMenuProps<NodeData = unknown, EdgeData = unknown> extends 
 }
 
 // GraphContextMenuRef
-interface GraphContextMenuRef {
-    open(item: GraphItemRef | null, anchor?: Element): boolean;
-    close(): void;
-}
+type GraphContextMenuRef = ControlMethods<GraphContextMenuHandle>;
 
 // GraphControlLabels
 interface GraphControlLabels {
@@ -256,14 +238,10 @@ interface GraphControlsProps<NodeData = unknown, EdgeData = unknown> extends Omi
 }
 
 // GraphDescription
-function GraphDescription<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphDescriptionProps<NodeData, EdgeData>): React.ReactElement;
+function GraphDescription<NodeData = unknown, EdgeData = unknown>(props: GraphDescriptionProps<NodeData, EdgeData>): React.ReactElement;
 
 // GraphDescriptionProps
-interface GraphDescriptionProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphDescriptionOptions, 'onError'> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphDescriptionProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData>, Omit<GraphDescriptionOptions, Reports> {
 }
 
 // GraphDetails
@@ -346,24 +324,14 @@ interface GraphEngineFitOptions extends FitBoundsOptions {
 const GraphEventTimeline: GraphEventTimelineComponent;
 
 // GraphEventTimelineProps
-interface GraphEventTimelineProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphEventTimelineOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+interface GraphEventTimelineProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphEventTimelineOptions<NodeData, EdgeData>, Reports> {
     readonly view: GraphRef<NodeData, EdgeData> | null;
     readonly className?: string;
     readonly style?: React.CSSProperties;
 }
 
 // GraphEventTimelineRef
-interface GraphEventTimelineRef {
-    getRange(): readonly [
-        number,
-        number
-    ] | null;
-    setRange(range: readonly [
-        GraphTime,
-        GraphTime
-    ]): void;
-    showAll(): void;
-}
+type GraphEventTimelineRef = ControlMethods<GraphEventTimelineHandle>;
 
 // GraphEventTimelineSort
 type GraphEventTimelineSort = 'events' | 'first' | 'last' | 'name';
@@ -392,16 +360,11 @@ interface GraphEventTimelineTexts {
 const GraphExpand: GraphExpandComponent;
 
 // GraphExpandProps
-interface GraphExpandProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphExpandOptions<NodeData, EdgeData>, 'onError' | 'onViewportChange'> {
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
+interface GraphExpandProps<NodeData = unknown, EdgeData = unknown> extends ViewProps<NodeData, EdgeData>, Omit<GraphExpandOptions<NodeData, EdgeData>, Reports> {
 }
 
 // GraphExpandRef
-interface GraphExpandRef {
-    open(nodeId: GraphId): void;
-    close(nodeId: GraphId): void;
-    getOpened(): readonly GraphId[];
-}
+type GraphExpandRef = ControlMethods<GraphExpandHandle>;
 
 // GraphExpandTexts
 interface GraphExpandTexts {
@@ -421,7 +384,7 @@ interface GraphExtensionHookOptions {
 }
 
 // GraphFilter
-function GraphFilter<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphFilterProps<NodeData, EdgeData>): React.ReactElement;
+function GraphFilter<NodeData = unknown, EdgeData = unknown>(props: GraphFilterProps<NodeData, EdgeData>): React.ReactElement;
 
 // GraphFilterFacet
 interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
@@ -437,11 +400,7 @@ interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
 type GraphFilterHidden = Readonly<Record<string, readonly string[]>>;
 
 // GraphFilterProps
-interface GraphFilterProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphFilterOptions<NodeData, EdgeData>, 'onError'> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphFilterProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData>, Omit<GraphFilterOptions<NodeData, EdgeData>, Reports> {
 }
 
 // GraphFilterRange
@@ -464,8 +423,7 @@ interface GraphFollowNewNodesOptions {
 function GraphGrid<NodeData = unknown, EdgeData = unknown>({ view, ...options }: GraphGridProps<NodeData, EdgeData>): null;
 
 // GraphGridProps
-interface GraphGridProps<NodeData = unknown, EdgeData = unknown> extends GraphGridOptions {
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
+interface GraphGridProps<NodeData = unknown, EdgeData = unknown> extends ViewProps<NodeData, EdgeData>, Omit<GraphGridOptions, Reports> {
 }
 
 // GraphGroupBackground
@@ -494,14 +452,10 @@ interface GraphGroupMenuTexts {
 }
 
 // GraphGroupPicker
-function GraphGroupPicker<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphGroupPickerProps<NodeData, EdgeData>): React.ReactElement;
+function GraphGroupPicker<NodeData = unknown, EdgeData = unknown>(props: GraphGroupPickerProps<NodeData, EdgeData>): React.ReactElement;
 
 // GraphGroupPickerProps
-interface GraphGroupPickerProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphGroupPickerOptions<NodeData>, 'onError'> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphGroupPickerProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData>, Omit<GraphGroupPickerOptions<NodeData>, Reports> {
 }
 
 // GraphGroupPickerTexts
@@ -529,14 +483,10 @@ interface GraphGroupingChoice {
 type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 
 // GraphHiddenNote
-function GraphHiddenNote<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphHiddenNoteProps<NodeData, EdgeData>): React.ReactElement;
+function GraphHiddenNote<NodeData = unknown, EdgeData = unknown>(props: GraphHiddenNoteProps<NodeData, EdgeData>): React.ReactElement;
 
 // GraphHiddenNoteProps
-interface GraphHiddenNoteProps<NodeData = unknown, EdgeData = unknown> extends GraphHiddenNoteOptions {
-    readonly position?: 'bottom' | 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphHiddenNoteProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData, 'bottom'>, Omit<GraphHiddenNoteOptions, Reports> {
 }
 
 // GraphHistory
@@ -554,22 +504,11 @@ interface GraphHistoryChange {
 type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'layout' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryProps
-interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphHistoryOptions, 'onError' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | 'top' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphHistoryProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData, 'top'>, Omit<GraphHistoryOptions, Reports> {
 }
 
 // GraphHistoryRef
-interface GraphHistoryRef {
-    back(): boolean;
-    forward(): boolean;
-    goTo(index: number): boolean;
-    getState(): GraphHistoryState | null;
-    setState(state: GraphHistoryState): void;
-    clear(): void;
-}
+type GraphHistoryRef = HistoryMethods;
 
 // GraphHistoryState
 interface GraphHistoryState {
@@ -674,18 +613,11 @@ type GraphLayoutName = 'circle' | 'left-right' | 'organic' | 'rings' | 'top-down
 const GraphLayoutPicker: GraphLayoutPickerComponent;
 
 // GraphLayoutPickerProps
-interface GraphLayoutPickerProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphLayoutPickerOptions<NodeData, EdgeData>, 'onError'> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphLayoutPickerProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData>, Omit<GraphLayoutPickerOptions<NodeData, EdgeData>, Reports> {
 }
 
 // GraphLayoutPickerRef
-interface GraphLayoutPickerRef {
-    getChoice(): string | null;
-    setChoice(choice: string | null): Promise<void>;
-}
+type GraphLayoutPickerRef = ControlMethods<GraphLayoutPickerHandle>;
 
 // GraphLayoutPickerTexts
 interface GraphLayoutPickerTexts {
@@ -698,7 +630,7 @@ interface GraphLayoutPickerTexts {
 }
 
 // GraphLegend
-function GraphLegend<NodeData = unknown, EdgeData = unknown>({ view: viewProp, position, className, style, ...options }: GraphLegendProps<NodeData, EdgeData>): React.ReactElement;
+function GraphLegend<NodeData = unknown, EdgeData = unknown>(props: GraphLegendProps<NodeData, EdgeData>): React.ReactElement;
 
 // GraphLegendItem
 interface GraphLegendItem<NodeData = unknown, EdgeData = unknown> {
@@ -711,11 +643,8 @@ interface GraphLegendItem<NodeData = unknown, EdgeData = unknown> {
 }
 
 // GraphLegendProps
-interface GraphLegendProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphLegendOptions<NodeData, EdgeData>, 'onError'> {
+interface GraphLegendProps<NodeData = unknown, EdgeData = unknown> extends Omit<CornerProps<NodeData, EdgeData>, 'position'>, Omit<GraphLegendOptions<NodeData, EdgeData>, Reports> {
     readonly position?: GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
 }
 
 // GraphLegendScale
@@ -807,16 +736,11 @@ interface GraphMergedEdge<EdgeData = unknown> {
 const GraphMergedEdges: GraphMergedEdgesComponent;
 
 // GraphMergedEdgesProps
-interface GraphMergedEdgesProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphMergedEdgesOptions<EdgeData>, 'onError'> {
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
+interface GraphMergedEdgesProps<NodeData = unknown, EdgeData = unknown> extends ViewProps<NodeData, EdgeData>, Omit<GraphMergedEdgesOptions<EdgeData>, Reports> {
 }
 
 // GraphMergedEdgesRef
-interface GraphMergedEdgesRef {
-    open(edgeId: GraphId): void;
-    close(edgeId?: GraphId): void;
-    getOpened(): readonly GraphId[];
-}
+type GraphMergedEdgesRef = ControlMethods<GraphMergedEdgesHandle>;
 
 // GraphMinimap
 function GraphMinimap<NodeData = unknown, EdgeData = unknown>({ view: viewProp, position, width, height, label, appearance, className, style }: GraphMinimapProps<NodeData, EdgeData>): React.ReactElement;
@@ -859,8 +783,7 @@ interface GraphNeighborhoodFocus {
 }
 
 // GraphNeighborhoodProps
-interface GraphNeighborhoodProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphNeighborhoodOptions, 'onError' | 'onViewportChange'> {
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
+interface GraphNeighborhoodProps<NodeData = unknown, EdgeData = unknown> extends ViewProps<NodeData, EdgeData>, Omit<GraphNeighborhoodOptions, Reports> {
 }
 
 // GraphNeighbors
@@ -937,18 +860,11 @@ interface GraphNoteType {
 const GraphNotes: React.ForwardRefExoticComponent<GraphNotesProps & React.RefAttributes<GraphNotesRef>>;
 
 // GraphNotesProps
-interface GraphNotesProps extends Omit<GraphNotesOptions, 'onError' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<any, any> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphNotesProps extends CornerProps<any, any>, Omit<GraphNotesOptions, Reports> {
 }
 
 // GraphNotesRef
-interface GraphNotesRef {
-    goTo(id: string): void;
-    add(anchor?: GraphAnnotationAnchor): void;
-}
+type GraphNotesRef = ControlMethods<GraphNotesHandle>;
 
 // GraphNotesSort
 type GraphNotesSort = 'author' | 'newest' | 'number' | 'type';
@@ -1031,22 +947,11 @@ interface GraphPathFinderChange {
 }
 
 // GraphPathFinderProps
-interface GraphPathFinderProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphPathFinderOptions<EdgeData>, 'onError' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphPathFinderProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData>, Omit<GraphPathFinderOptions<EdgeData>, Reports> {
 }
 
 // GraphPathFinderRef
-interface GraphPathFinderRef {
-    open(ends?: {
-        readonly moreIds?: readonly GraphId[];
-        readonly sourceId?: GraphId | null;
-        readonly targetId?: GraphId | null;
-    }): void;
-    close(): void;
-}
+type GraphPathFinderRef = ControlMethods<GraphPathFinderHandle>;
 
 // GraphPatternField
 interface GraphPatternField<NodeData = unknown, EdgeData = unknown> {
@@ -1070,18 +975,11 @@ interface GraphPatternFinderChange {
 }
 
 // GraphPatternFinderProps
-interface GraphPatternFinderProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphPatternFinderOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphPatternFinderProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData>, Omit<GraphPatternFinderOptions<NodeData, EdgeData>, Reports> {
 }
 
 // GraphPatternFinderRef
-interface GraphPatternFinderRef {
-    open(target?: GraphPatternFinderTarget): void;
-    close(): void;
-}
+type GraphPatternFinderRef = ControlMethods<GraphPatternFinderHandle>;
 
 // GraphPatternFinderTarget
 type GraphPatternFinderTarget = {
@@ -1256,20 +1154,11 @@ interface GraphRowTarget {
 const GraphSavedViews: React.ForwardRefExoticComponent<GraphSavedViewsProps & React.RefAttributes<GraphSavedViewsRef>>;
 
 // GraphSavedViewsProps
-interface GraphSavedViewsProps extends Omit<GraphSavedViewsOptions, 'onError' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<any, any> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphSavedViewsProps extends CornerProps<any, any>, Omit<GraphSavedViewsOptions, Reports> {
 }
 
 // GraphSavedViewsRef
-interface GraphSavedViewsRef {
-    save(name?: string): GraphNamedView | null;
-    open(id: string): boolean;
-    getViews(): readonly GraphNamedView[];
-    setViews(views: readonly GraphNamedView[]): void;
-}
+type GraphSavedViewsRef = ControlMethods<GraphSavedViewsHandle>;
 
 // GraphSavedViewsTexts
 interface GraphSavedViewsTexts {
@@ -1291,14 +1180,10 @@ interface GraphSavedViewsTexts {
 }
 
 // GraphSearch
-function GraphSearch<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphSearchProps<NodeData, EdgeData>): React.ReactElement;
+function GraphSearch<NodeData = unknown, EdgeData = unknown>(props: GraphSearchProps<NodeData, EdgeData>): React.ReactElement;
 
 // GraphSearchProps
-interface GraphSearchProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphSearchControlOptions<NodeData, EdgeData>, keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphSearchProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData>, Omit<GraphSearchControlOptions<NodeData, EdgeData>, Reports> {
 }
 
 // GraphSelectField
@@ -1362,14 +1247,10 @@ interface GraphStyleField<NodeData = unknown, EdgeData = unknown> {
 }
 
 // GraphStylePicker
-function GraphStylePicker<NodeData = unknown, EdgeData = unknown>({ position, view, className, style, ...options }: GraphStylePickerProps<NodeData, EdgeData>): React.ReactElement;
+function GraphStylePicker<NodeData = unknown, EdgeData = unknown>(props: GraphStylePickerProps<NodeData, EdgeData>): React.ReactElement;
 
 // GraphStylePickerProps
-interface GraphStylePickerProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphStylePickerOptions<NodeData, EdgeData>, 'onError'> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphStylePickerProps<NodeData = unknown, EdgeData = unknown> extends CornerProps<NodeData, EdgeData>, Omit<GraphStylePickerOptions<NodeData, EdgeData>, Reports> {
 }
 
 // GraphStyleRules
@@ -1454,7 +1335,7 @@ interface GraphSvgExportOptions extends Pick<GraphImageExportOptions, 'backdrop'
 }
 
 // GraphTable
-function GraphTable<NodeData = unknown, EdgeData = unknown>({ view, className, style, ...options }: GraphTableProps<NodeData, EdgeData>): React.ReactElement;
+function GraphTable<NodeData = unknown, EdgeData = unknown>(props: GraphTableProps<NodeData, EdgeData>): React.ReactElement;
 
 // GraphTableEdgeColumn
 interface GraphTableEdgeColumn<NodeData = unknown, EdgeData = unknown> extends GraphTableColumnBase {
@@ -1469,7 +1350,7 @@ interface GraphTableNodeColumn<NodeData = unknown> extends GraphTableColumnBase 
 }
 
 // GraphTableProps
-interface GraphTableProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphTableOptions<NodeData, EdgeData>, 'onError' | keyof GraphItemControlOptions> {
+interface GraphTableProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphTableOptions<NodeData, EdgeData>, Reports> {
     readonly view: GraphRef<NodeData, EdgeData> | null;
     readonly className?: string;
     readonly style?: React.CSSProperties;
@@ -1497,28 +1378,11 @@ interface GraphTimeSpan {
 const GraphTimeline: GraphTimelineComponent;
 
 // GraphTimelineProps
-interface GraphTimelineProps<NodeData = unknown, EdgeData = unknown> extends Omit<GraphTimelineOptions<NodeData, EdgeData>, 'onError'> {
-    readonly view?: GraphRef<NodeData, EdgeData> | null;
-    readonly className?: string;
-    readonly style?: React.CSSProperties;
+interface GraphTimelineProps<NodeData = unknown, EdgeData = unknown> extends ElementProps<NodeData, EdgeData>, Omit<GraphTimelineOptions<NodeData, EdgeData>, Reports> {
 }
 
 // GraphTimelineRef
-interface GraphTimelineRef {
-    play(): void;
-    pause(): void;
-    isPlaying(): boolean;
-    getTime(): number | null;
-    setTime(time: GraphTime): void;
-    getSpan(): readonly [
-        number,
-        number
-    ] | null;
-    setSpan(span: readonly [
-        GraphTime,
-        GraphTime
-    ]): void;
-}
+type GraphTimelineRef = ControlMethods<GraphTimelineHandle>;
 
 // GraphToolbar
 function GraphToolbar<NodeData = unknown, EdgeData = unknown>({ items, children, view, className, ...options }: GraphToolbarProps<NodeData, EdgeData>): React.ReactElement;
@@ -1679,6 +1543,17 @@ function useGraphView<NodeData = unknown, EdgeData = unknown>(): GraphRef<NodeDa
 ## Used by the exports, but not exported
 
 ```ts
+// CornerProps
+interface CornerProps<NodeData, EdgeData, Edge extends string = never> extends ElementProps<NodeData, EdgeData> {
+    readonly position?: 'static' | Edge | GraphPanelPosition;
+}
+
+// ElementProps
+interface ElementProps<NodeData, EdgeData> extends ViewProps<NodeData, EdgeData> {
+    readonly className?: string;
+    readonly style?: React.CSSProperties;
+}
+
 // FromGraph
 type FromGraph<Data> = [
     Data
@@ -1724,6 +1599,9 @@ interface GraphTableColumnBase {
 // GraphTimelineComponent
 type GraphTimelineComponent = <NodeData = unknown, EdgeData = unknown>(props: GraphTimelineProps<NodeData, EdgeData> & React.RefAttributes<GraphTimelineRef>) => React.ReactElement | null;
 
+// Reports
+type Reports = 'onError' | keyof GraphItemControlOptions;
+
 // SearchOptions
 interface SearchOptions {
     readonly maxMatches: number;
@@ -1732,4 +1610,9 @@ interface SearchOptions {
 
 // SingleValue
 type SingleValue = Date | boolean | number | string;
+
+// ViewProps
+interface ViewProps<NodeData, EdgeData> {
+    readonly view?: GraphRef<NodeData, EdgeData> | null;
+}
 ```

@@ -319,11 +319,11 @@ export class WorldScene {
   private writer: InstanceWriter
   /** First instance of each edge, and the end of the last one. */
   private edgeStarts: Uint32Array
-  private zoomPlaces: readonly number[] = []
+  private readonly zoomPlaces: readonly number[] = []
   /** The same and all edges at nodes with a largest size. */
-  private heldPlaces: readonly number[] = []
+  private readonly heldPlaces: readonly number[] = []
   /** From this zoom on, the largest size holds back at least one node. */
-  private heldFrom = Infinity
+  private readonly heldFrom = Infinity
   private zoom: number
   // Places whose instances differ from the base records.
   private dirtyNodes: ReadonlySet<number> = NO_PLACES
@@ -332,8 +332,8 @@ export class WorldScene {
   private raisedEdges: readonly number[] = []
   private activeZoomDependent = false
   /** Edges whose style moves, and those that show the color of their nodes. */
-  private movingPlaces: readonly number[] = []
-  private hasNodeColors = false
+  private readonly movingPlaces: readonly number[] = []
+  private readonly hasNodeColors: boolean = false
   /** How many edges have a ready-made style. */
   drawnEdges = 0
   private time = 0

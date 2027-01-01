@@ -1,7 +1,7 @@
+import type { ElementRef } from '@angular/core'
 import {
   Component,
   effect,
-  ElementRef,
   input,
   output,
   signal,

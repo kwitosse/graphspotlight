@@ -196,7 +196,7 @@ export function styleAttribution(host: MapLibreHost): readonly string[] {
 
 /** Leaves no "<" behind. A tag that never ends goes as well. */
 function withoutTags(html: string): string {
-  const [start, ...parts] = html.split('<')
+  const [start = '', ...parts] = html.split('<')
   return parts.reduce((text, part) => {
     const end = part.indexOf('>')
     return end < 0 ? text : text + part.slice(end + 1)

@@ -76,6 +76,24 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
   const byId = new Map(
     inventory.symbols.map((contract) => [contract.id, contract])
   )
+  // `Props & RefAttributes` is a use of Props, and `handle?.close()` one of the
+  // handle. A union of several types says nothing about which one was used.
+  const isReceiver = (receiver, type) => {
+    const given = type && checker.getNonNullableType(type)
+    const candidates = given?.isIntersection() ? given.types : [given]
+    return (
+      receiver.key !== undefined &&
+      candidates.some(
+        (candidate) =>
+          receiverIdentity(
+            checker,
+            workspace,
+            candidate,
+            receiver.specialized
+          ) === receiver.key
+      )
+    )
+  }
   const diagnosticsBySource = new Map()
   const evidence = new Map()
   const byDeclaration = new Map()
@@ -215,15 +233,7 @@ export function connectPublicReferences(inventory, targets, workspace = root) {
     ) {
       const declared = (byDeclaration.get(siteKey(declaration)) ?? []).filter(
         ({ conditions, overload, receiver }) =>
-          (!receiver ||
-            (receiver.key !== undefined &&
-              receiver.key ===
-                receiverIdentity(
-                  checker,
-                  workspace,
-                  receiverType,
-                  receiver.specialized
-                ))) &&
+          (!receiver || isReceiver(receiver, receiverType)) &&
           (!overload ||
             (at &&
               ts.isCallExpression(at) &&

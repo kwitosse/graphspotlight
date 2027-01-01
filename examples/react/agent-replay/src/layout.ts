@@ -138,7 +138,6 @@ export function planRun(run: Run): Plan {
       if (previous)
         spineEnds.push({ from: middle(previous), to: middle(batch) })
       column = 0
-      previous = null
     }
     batch.column = column
     section.batches.push({ batch, agent: 0 })

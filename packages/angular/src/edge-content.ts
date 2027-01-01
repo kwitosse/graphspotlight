@@ -32,7 +32,8 @@ import {
   type EdgeContentHost
 } from '@graphspotlight/engine/internal'
 
-import { useControl, type Handle } from './explore.js'
+import type { ControlHandle } from '@graphspotlight/engine/internal'
+import { useControl } from './control.js'
 
 // Templates are not generic. `any` lets an app use its own records in `data`.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -191,7 +192,7 @@ export class GraphEdgeContentComponent {
   constructor() {
     useControl<
       GraphEdgeContentOptions<any>,
-      Handle<GraphEdgeContentOptions<any>>
+      ControlHandle<GraphEdgeContentOptions<any>>
     >(
       this.engine,
       () => ({
@@ -258,7 +259,10 @@ export class GraphEdgeLineComponent {
     viewChild.required<ElementRef<SVGSVGElement>>('layer')
 
   constructor() {
-    useControl<GraphEdgeLineOptions<any>, Handle<GraphEdgeLineOptions<any>>>(
+    useControl<
+      GraphEdgeLineOptions<any>,
+      ControlHandle<GraphEdgeLineOptions<any>>
+    >(
       this.engine,
       () => ({ when: this.when(), minZoom: this.minZoom() }),
       (engine, options) =>

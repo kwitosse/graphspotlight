@@ -157,7 +157,6 @@ function inOrder<E>(
         take(unit)
         end.push(unit)
         best = undefined
-        most = Infinity
         break
       }
       const gain = into === 0 ? Infinity : out - into

@@ -135,7 +135,7 @@ export function parseCsvTable(
     } else {
       const values = Object.freeze(
         Object.fromEntries(
-          columns.map((column, index) => [column, fields[index]])
+          columns.map((column, index) => [column, fields[index]!])
         )
       )
       rows.push(Object.freeze({ line: recordLine, values }))

@@ -46,7 +46,7 @@ function drop(lists: EdgeLists, key: string, edge: GraphEdge): void {
     const list = links
     links = new Map()
     for (let at = 0; at < list.length; at += 2)
-      links.set(list[at], list[at + 1])
+      links.set(list[at]!, list[at + 1]!)
     lists.set(key, links)
   }
   links?.delete(edge.key)
@@ -88,7 +88,7 @@ export class EdgeIndexes<EdgeData> {
   ): void {
     const links = this.read(index).get(key)
     if (Array.isArray(links))
-      for (let at = 1; at < links.length; at += 2) visit(links[at])
+      for (let at = 1; at < links.length; at += 2) visit(links[at]!)
     else links?.forEach(visit)
   }
 

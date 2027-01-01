@@ -1,26 +1,13 @@
-import {
-  Component,
-  computed,
-  effect,
-  ElementRef,
-  input,
-  output,
-  signal,
-  untracked,
-  viewChild
-} from '@angular/core'
+import { Component, input, output } from '@angular/core'
 import type { GraphEdge, GraphNode } from '@graphspotlight/core'
 import {
   attachGraphTimeline,
-  type GraphEngine,
   type GraphItemTime,
   type GraphTime,
-  type GraphTimelineHandle,
-  type GraphTimelineOptions,
   type GraphTimelineTexts
 } from '@graphspotlight/engine'
-
-import { graphHosts, injectGraphEngine } from './host.js'
+import { idleTimeline } from '@graphspotlight/engine/internal'
+import { ElementControl, connectElement } from './control.js'
 
 // Written out, because the compiler would put a path of this repository into the
 // published types of the inputs.
@@ -41,19 +28,14 @@ type EdgeTime = (edge: GraphEdge<any>) => GraphItemTime
   selector: 'graphspotlight-timeline',
   standalone: true,
   // Hidden until the graph is there.
-  template: '<div #bar style="display: none"></div>',
+  template: '<div #element style="display: none"></div>',
   styles: [
     ':host { display: block; }',
     ':host([data-inside]) { position: absolute; right: 12px; bottom: 12px; left: 12px; z-index: 100; }'
   ],
   host: { '[attr.data-inside]': 'engine() === undefined ? "" : null' }
 })
-export class GraphTimelineComponent {
-  /**
-   * Only needed outside the graph: the engine from its `ready` output. The
-   * timeline then stays where you put it.
-   */
-  readonly engine = input<GraphEngine | null>()
+export class GraphTimelineComponent extends ElementControl {
   /**
    * When a node exists. Without it, or without a value, a node exists as long
    * as one of its edges that has a time.
@@ -103,94 +85,41 @@ export class GraphTimelineComponent {
   readonly spanChange = output<readonly [number, number]>()
   readonly playingChange = output<boolean>()
 
-  private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar')
-  private readonly surrounding = injectGraphEngine()
-  private readonly source = computed(() => this.engine() ?? this.surrounding())
-  private readonly handle = signal<GraphTimelineHandle | null>(null)
-
-  constructor() {
-    // The timeline calls functions of the app. What they read is not a
-    // dependency of these effects.
-    effect((onCleanup) => {
-      const engine = this.source()
-      const element = this.bar().nativeElement
-      if (!engine) return
-      untracked(() => {
-        try {
-          const handle = attachGraphTimeline(
-            element,
-            engine,
-            this.options(engine)
-          )
-          this.handle.set(handle)
-          onCleanup(() => {
-            this.handle.set(null)
-            handle()
-          })
-        } catch (error) {
-          graphHosts.get(engine)?.onError(error)
-        }
-      })
-    })
-    effect(() => {
-      const engine = this.source()
-      if (!engine) return
-      const options = this.options(engine)
-      const handle = this.handle()
-      untracked(() => handle?.update(options))
-    })
-  }
+  private readonly control = connectElement(
+    this,
+    attachGraphTimeline,
+    idleTimeline
+  )
 
   /** Starts again from the beginning when the end is reached. */
   play(): void {
-    this.handle()?.play()
+    this.control().play()
   }
 
   pause(): void {
-    this.handle()?.pause()
+    this.control().pause()
   }
 
   isPlaying(): boolean {
-    return this.handle()?.isPlaying() ?? false
+    return this.control().isPlaying()
   }
 
   /** Null while no item has a time. With `selectSpan`, the end of the span. */
   getTime(): number | null {
-    return this.handle()?.getTime() ?? null
+    return this.control().getTime()
   }
 
   setTime(time: GraphTime): void {
-    this.handle()?.setTime(time)
+    this.control().setTime(time)
   }
 
   /** Null without `selectSpan`, and while no item has a time. */
   getSpan(): readonly [number, number] | null {
-    return this.handle()?.getSpan() ?? null
+    return this.control().getSpan()
   }
 
   /** Does nothing without `selectSpan`. */
   setSpan(span: readonly [GraphTime, GraphTime]): void {
-    this.handle()?.setSpan(span)
-  }
-
-  private options(engine: GraphEngine): GraphTimelineOptions {
-    return {
-      nodeTime: this.nodeTime(),
-      edgeTime: this.edgeTime(),
-      range: this.range(),
-      step: this.step(),
-      defaultTime: this.defaultTime(),
-      selectSpan: this.selectSpan(),
-      defaultSpan: this.defaultSpan(),
-      compareSelection: this.compareSelection(),
-      autoPlay: this.autoPlay(),
-      playDurationMs: this.playDurationMs(),
-      formatTime: this.formatTime(),
-      labels: this.labels(),
-      onTimeChange: (time) => this.timeChange.emit(time),
-      onSpanChange: (span) => this.spanChange.emit(span),
-      onPlayingChange: (playing) => this.playingChange.emit(playing),
-      onError: (error) => graphHosts.get(engine)?.onError(error)
-    }
+    this.control().setSpan(span)
   }
 }

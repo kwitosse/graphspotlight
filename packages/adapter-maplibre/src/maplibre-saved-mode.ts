@@ -631,7 +631,7 @@ export function attachGeoSavedMode<N, E>(
             (next.map !== previous.map && next.map !== previous.map + 1) ||
             !sameCamera(actual, c.targetCamera)
           ) {
-            const axes = {
+            const axes: Record<string, [observed: number, expected: number]> = {
               longitude: [
                 actual.center.longitude,
                 c.targetCamera.center.longitude

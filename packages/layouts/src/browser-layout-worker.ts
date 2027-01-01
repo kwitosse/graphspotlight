@@ -14,8 +14,8 @@ import {
   type IncrementalLayoutOptions
 } from './incremental.js'
 import type { LayoutCapabilities, LayoutResult } from './types.js'
+import type { WorkerLayout } from './worker.js'
 import {
-  WorkerLayout,
   createWorkerLayout,
   type WorkerLayoutRequest,
   type WorkerLayoutTransport

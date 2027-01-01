@@ -43,16 +43,10 @@ interface GraphAnalysisChange {
 }
 
 // GraphAnalysisExports @experimental
-interface GraphAnalysisExports {
-    ask(questionId: string | null): void;
-    getQuestion(): string | null;
-}
+type GraphAnalysisExports = ControlMethods<GraphAnalysisHandle>;
 
 // GraphAnalysisProps @experimental
-interface GraphAnalysisProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphAnalysisOptions<any, any>, 'onAnswerChange' | 'onError' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onanswerChange?: (change: GraphAnalysisChange) => void;
+interface GraphAnalysisProps extends CornerProps, ControlOptions<GraphAnalysisOptions<any, any>> {
 }
 
 // GraphAnalysisQuestion
@@ -124,17 +118,10 @@ interface GraphChangeSet {
 const GraphChanges: Component<GraphChangesProps, GraphChangesExports>;
 
 // GraphChangesExports @experimental
-interface GraphChangesExports {
-    next(): void;
-    previous(): void;
-    setVersion(version: GraphChangesVersion): void;
-}
+type GraphChangesExports = ControlMethods<GraphChangesHandle>;
 
 // GraphChangesProps @experimental
-interface GraphChangesProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphChangesOptions<any, any>, 'onChangesChange' | 'onError' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onchangesChange?: (changes: GraphChangeSet | null) => void;
+interface GraphChangesProps extends CornerProps, ControlOptions<GraphChangesOptions<any, any>> {
 }
 
 // GraphChangesTexts
@@ -194,51 +181,38 @@ type GraphContextMenuRequest<N = unknown, E = unknown> = GraphContextMenuEvent<N
 };
 
 // GraphContextMenuExports @experimental
-interface GraphContextMenuExports {
-    open(item: GraphItemRef | null, anchor?: Element): boolean;
-    close(): void;
-}
+type GraphContextMenuExports = ControlMethods<GraphContextMenuHandle>;
 
 // GraphContextMenuProps @experimental
-interface GraphContextMenuProps extends Omit<GraphContextMenuOptions<any, any>, 'content' | 'onError' | 'onOpenChange'> {
+interface GraphContextMenuProps extends GraphControlProps, Omit<ControlOptions<GraphContextMenuOptions<any, any>>, 'content'> {
     readonly children?: Snippet<[
         GraphMenuTarget<any, any>,
         () => void
     ]>;
-    readonly onopenChange?: (target: GraphMenuTarget<any, any> | null) => void;
-    readonly engine?: GraphEngine<any, any> | null;
 }
 
 // GraphControls @experimental
 const GraphControls: Component<GraphControlsProps>;
 
 // GraphControlsProps @experimental
-interface GraphControlsProps extends GraphPanelProps, Omit<GraphControlsOptions, 'onViewportChange'> {
-    readonly position?: GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
+interface GraphControlsProps extends GraphPanelProps, GraphControlProps, ControlOptions<GraphControlsOptions> {
 }
 
 // GraphDescription @experimental
 const GraphDescription: Component<GraphDescriptionProps>;
 
 // GraphDescriptionProps @experimental
-interface GraphDescriptionProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphDescriptionOptions, 'onError'> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
+interface GraphDescriptionProps extends CornerProps, ControlOptions<GraphDescriptionOptions> {
 }
 
 // GraphDetails @experimental
 const GraphDetails: Component<GraphDetailsProps>;
 
 // GraphDetailsProps @experimental
-interface GraphDetailsProps extends Omit<GraphDetailsOptions<any, any>, 'onItemChange' | keyof GraphItemControlOptions> {
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly class?: string;
-    readonly style?: string;
+interface GraphDetailsProps extends StyledProps, ControlOptions<GraphDetailsOptions<any, any>> {
     readonly children?: Snippet<[
         GraphItem<any, any>
     ]>;
-    readonly onitemChange?: (item: GraphItem<any, any> | null) => void;
 }
 
 // GraphDownloadMenuOptions
@@ -329,28 +303,12 @@ interface GraphEngineLayoutOptions {
 const GraphEventTimeline: Component<GraphEventTimelineProps, GraphEventTimelineExports>;
 
 // GraphEventTimelineExports @experimental
-interface GraphEventTimelineExports {
-    getRange(): readonly [
-        number,
-        number
-    ] | null;
-    setRange(range: readonly [
-        GraphTime,
-        GraphTime
-    ]): void;
-    showAll(): void;
-}
+type GraphEventTimelineExports = ControlMethods<GraphEventTimelineHandle>;
 
 // GraphEventTimelineProps @experimental
-interface GraphEventTimelineProps extends Omit<GraphEventTimelineOptions<any, any>, 'onError' | 'onPinnedChange' | 'onRangeChange' | keyof GraphItemControlOptions> {
-    readonly engine?: GraphEngine<any, any> | null;
+interface GraphEventTimelineProps extends GraphControlProps, ControlOptions<GraphEventTimelineOptions<any, any>> {
     readonly class?: string;
     readonly style?: string;
-    readonly onrangeChange?: (range: readonly [
-        number,
-        number
-    ]) => void;
-    readonly onpinnedChange?: (nodeIds: readonly GraphId[]) => void;
 }
 
 // GraphEventTimelineSort
@@ -380,16 +338,10 @@ interface GraphEventTimelineTexts {
 const GraphExpand: Component<GraphExpandProps, GraphExpandExports>;
 
 // GraphExpandExports @experimental
-interface GraphExpandExports {
-    open(nodeId: GraphId): void;
-    close(nodeId: GraphId): void;
-    getOpened(): readonly GraphId[];
-}
+type GraphExpandExports = ControlMethods<GraphExpandHandle>;
 
 // GraphExpandProps @experimental
-interface GraphExpandProps extends Omit<GraphExpandOptions<any, any>, 'onError' | 'onOpenedChange' | 'onViewportChange'> {
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onopenedChange?: (nodeIds: readonly GraphId[]) => void;
+interface GraphExpandProps extends GraphControlProps, ControlOptions<GraphExpandOptions<any, any>> {
 }
 
 // GraphExpandTexts
@@ -408,12 +360,7 @@ interface GraphExpandTexts {
 const GraphFilter: Component<GraphFilterProps, GraphFilterExports>;
 
 // GraphFilterExports @experimental
-interface GraphFilterExports {
-    getHidden(): GraphFilterHidden;
-    setHidden(hidden: GraphFilterHidden): void;
-    getRanges(): GraphFilterRanges;
-    setRanges(ranges: GraphFilterRanges): void;
-}
+type GraphFilterExports = ControlMethods<GraphFilterHandle>;
 
 // GraphFilterFacet
 interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
@@ -429,11 +376,7 @@ interface GraphFilterFacet<NodeData = unknown, EdgeData = unknown> {
 type GraphFilterHidden = Readonly<Record<string, readonly string[]>>;
 
 // GraphFilterProps @experimental
-interface GraphFilterProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphFilterOptions<any, any>, 'onError' | 'onHiddenChange' | 'onRangesChange'> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onhiddenChange?: (hidden: GraphFilterHidden) => void;
-    readonly onrangesChange?: (ranges: GraphFilterRanges) => void;
+interface GraphFilterProps extends CornerProps, ControlOptions<GraphFilterOptions<any, any>> {
 }
 
 // GraphFilterRange
@@ -449,8 +392,7 @@ type GraphFilterRanges = Readonly<Record<string, GraphFilterRange>>;
 const GraphGrid: Component<GraphGridProps>;
 
 // GraphGridProps @experimental
-interface GraphGridProps extends GraphGridOptions {
-    readonly engine?: GraphEngine<any, any> | null;
+interface GraphGridProps extends GraphControlProps, ControlOptions<GraphGridOptions> {
 }
 
 // GraphGroupField
@@ -474,16 +416,10 @@ interface GraphGroupMenuTexts {
 const GraphGroupPicker: Component<GraphGroupPickerProps, GraphGroupPickerExports>;
 
 // GraphGroupPickerExports @experimental
-interface GraphGroupPickerExports {
-    getGrouping(): GraphGroupingChoice;
-    setGrouping(grouping: Partial<GraphGroupingChoice>): void;
-}
+type GraphGroupPickerExports = ControlMethods<GraphGroupPickerHandle>;
 
 // GraphGroupPickerProps @experimental
-interface GraphGroupPickerProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphGroupPickerOptions<any>, 'onError' | 'onGroupingChange'> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly ongroupingChange?: (grouping: GraphGroupingChoice) => void;
+interface GraphGroupPickerProps extends CornerProps, ControlOptions<GraphGroupPickerOptions<any>> {
 }
 
 // GraphGroupPickerTexts
@@ -523,10 +459,7 @@ type GraphHiddenItems = Readonly<Required<GraphItemIds>>;
 const GraphHiddenNote: Component<GraphHiddenNoteProps>;
 
 // GraphHiddenNoteProps @experimental
-interface GraphHiddenNoteProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHiddenNoteOptions, 'onHiddenItemsChange'> {
-    readonly position?: 'bottom' | 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onhiddenItemsChange?: (items: GraphHiddenItems) => void;
+interface GraphHiddenNoteProps extends CornerProps<'bottom'>, ControlOptions<GraphHiddenNoteOptions> {
 }
 
 // GraphHistory @experimental
@@ -541,23 +474,13 @@ interface GraphHistoryChange {
 }
 
 // GraphHistoryExports @experimental
-interface GraphHistoryExports {
-    back(): boolean;
-    forward(): boolean;
-    goTo(index: number): boolean;
-    getState(): GraphHistoryState | null;
-    setState(state: GraphHistoryState): void;
-    clear(): void;
-}
+type GraphHistoryExports = HistoryMethods;
 
 // GraphHistoryPart
 type GraphHistoryPart = 'analysis' | 'camera' | 'changes' | 'filter' | 'focus' | 'grouping' | 'groups' | 'hidden' | 'layout' | 'merged' | 'neighbors' | 'path' | 'pattern' | 'selection' | 'view';
 
 // GraphHistoryProps @experimental
-interface GraphHistoryProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphHistoryOptions, 'onError' | 'onHistoryChange' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | 'top' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onhistoryChange?: (state: GraphHistoryState) => void;
+interface GraphHistoryProps extends CornerProps<'top'>, ControlOptions<GraphHistoryOptions> {
 }
 
 // GraphHistoryState
@@ -656,16 +579,10 @@ type GraphLayoutName = 'circle' | 'left-right' | 'organic' | 'rings' | 'top-down
 const GraphLayoutPicker: Component<GraphLayoutPickerProps, GraphLayoutPickerExports>;
 
 // GraphLayoutPickerExports @experimental
-interface GraphLayoutPickerExports {
-    getChoice(): string | null;
-    setChoice(choice: string | null): Promise<void>;
-}
+type GraphLayoutPickerExports = ControlMethods<GraphLayoutPickerHandle>;
 
 // GraphLayoutPickerProps @experimental
-interface GraphLayoutPickerProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphLayoutPickerOptions<any, any>, 'onChoiceChange' | 'onError'> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine | null;
-    readonly onchoiceChange?: (choice: string | null) => void;
+interface GraphLayoutPickerProps extends CornerProps, ControlOptions<GraphLayoutPickerOptions<any, any>> {
 }
 
 // GraphLayoutPickerTexts
@@ -692,9 +609,7 @@ interface GraphLegendItem<NodeData = unknown, EdgeData = unknown> {
 }
 
 // GraphLegendProps @experimental
-interface GraphLegendProps extends Omit<GraphPanelProps, 'children'>, Omit<GraphLegendOptions<any, any>, 'onError'> {
-    readonly position?: GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
+interface GraphLegendProps extends Omit<GraphPanelProps, 'children'>, GraphControlProps, ControlOptions<GraphLegendOptions<any, any>> {
 }
 
 // GraphLegendScale
@@ -746,9 +661,7 @@ type GraphListItem<NodeData = unknown, EdgeData = unknown> = {
 const GraphLoading: Component<GraphLoadingProps>;
 
 // GraphLoadingProps @experimental
-interface GraphLoadingProps extends GraphLoadingOptions {
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly class?: string;
+interface GraphLoadingProps extends Omit<StyledProps, 'style'>, ControlOptions<GraphLoadingOptions> {
     readonly children?: Snippet;
 }
 
@@ -794,16 +707,10 @@ interface GraphMergedEdge<EdgeData = unknown> {
 const GraphMergedEdges: Component<GraphMergedEdgesProps, GraphMergedEdgesExports>;
 
 // GraphMergedEdgesExports @experimental
-interface GraphMergedEdgesExports {
-    open(edgeId: GraphId): void;
-    close(edgeId?: GraphId): void;
-    getOpened(): readonly GraphId[];
-}
+type GraphMergedEdgesExports = ControlMethods<GraphMergedEdgesHandle>;
 
 // GraphMergedEdgesProps @experimental
-interface GraphMergedEdgesProps extends Omit<GraphMergedEdgesOptions<any>, 'onError' | 'onOpenedChange'> {
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onopenedChange?: (edgeIds: readonly GraphId[]) => void;
+interface GraphMergedEdgesProps extends GraphControlProps, ControlOptions<GraphMergedEdgesOptions<any>> {
 }
 
 // GraphMinimap @experimental
@@ -847,9 +754,7 @@ interface GraphNeighborhoodFocus {
 }
 
 // GraphNeighborhoodProps @experimental
-interface GraphNeighborhoodProps extends Omit<GraphNeighborhoodOptions, 'onError' | 'onFocusChange' | 'onViewportChange'> {
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onfocusChange?: (focus: GraphNeighborhoodFocus) => void;
+interface GraphNeighborhoodProps extends GraphControlProps, ControlOptions<GraphNeighborhoodOptions> {
 }
 
 // GraphNeighbors
@@ -923,15 +828,10 @@ interface GraphNoteType {
 const GraphNotes: Component<GraphNotesProps, GraphNotesExports>;
 
 // GraphNotesExports @experimental
-interface GraphNotesExports {
-    goTo(id: string): void;
-    add(anchor?: GraphAnnotationAnchor): void;
-}
+type GraphNotesExports = ControlMethods<GraphNotesHandle>;
 
 // GraphNotesProps @experimental
-interface GraphNotesProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphNotesOptions, 'onError' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
+interface GraphNotesProps extends CornerProps, ControlOptions<GraphNotesOptions> {
 }
 
 // GraphNotesSort
@@ -1015,20 +915,10 @@ interface GraphPathFinderChange {
 }
 
 // GraphPathFinderExports @experimental
-interface GraphPathFinderExports {
-    open(ends?: {
-        readonly moreIds?: readonly GraphId[];
-        readonly sourceId?: GraphId | null;
-        readonly targetId?: GraphId | null;
-    }): void;
-    close(): void;
-}
+type GraphPathFinderExports = ControlMethods<GraphPathFinderHandle>;
 
 // GraphPathFinderProps @experimental
-interface GraphPathFinderProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphPathFinderOptions<any>, 'onError' | 'onPathChange' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onpathChange?: (change: GraphPathFinderChange) => void;
+interface GraphPathFinderProps extends CornerProps, ControlOptions<GraphPathFinderOptions<any>> {
 }
 
 // GraphPatternField
@@ -1053,16 +943,10 @@ interface GraphPatternFinderChange {
 }
 
 // GraphPatternFinderExports @experimental
-interface GraphPatternFinderExports {
-    open(target?: GraphPatternFinderTarget): void;
-    close(): void;
-}
+type GraphPatternFinderExports = ControlMethods<GraphPatternFinderHandle>;
 
 // GraphPatternFinderProps @experimental
-interface GraphPatternFinderProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphPatternFinderOptions<any, any>, 'onError' | 'onMatchChange' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onmatchChange?: (change: GraphPatternFinderChange | null) => void;
+interface GraphPatternFinderProps extends CornerProps, ControlOptions<GraphPatternFinderOptions<any, any>> {
 }
 
 // GraphPatternFinderTarget
@@ -1091,14 +975,10 @@ interface GraphPatternShape<NodeData = unknown, EdgeData = unknown> {
 const GraphPopover: Component<GraphPopoverProps>;
 
 // GraphPopoverProps @experimental
-interface GraphPopoverProps extends Omit<GraphPopoverOptions<any, any>, 'onClose' | 'onItemChange' | keyof GraphItemControlOptions> {
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly class?: string;
+interface GraphPopoverProps extends Omit<StyledProps, 'style'>, ControlOptions<GraphPopoverOptions<any, any>> {
     readonly children?: Snippet<[
         GraphItem<any, any>
     ]>;
-    readonly onclose?: () => void;
-    readonly onitemChange?: (item: GraphItem<any, any> | null) => void;
 }
 
 // GraphPopoverSide
@@ -1258,18 +1138,10 @@ interface GraphRowTarget {
 const GraphSavedViews: Component<GraphSavedViewsProps, GraphSavedViewsExports>;
 
 // GraphSavedViewsExports @experimental
-interface GraphSavedViewsExports {
-    save(name?: string): GraphNamedView | null;
-    open(id: string): boolean;
-    getViews(): readonly GraphNamedView[];
-    setViews(views: readonly GraphNamedView[]): void;
-}
+type GraphSavedViewsExports = ControlMethods<GraphSavedViewsHandle>;
 
 // GraphSavedViewsProps @experimental
-interface GraphSavedViewsProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphSavedViewsOptions, 'onError' | 'onViewsChange' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine | null;
-    readonly onviewsChange?: (views: readonly GraphNamedView[]) => void;
+interface GraphSavedViewsProps extends CornerProps, ControlOptions<GraphSavedViewsOptions> {
 }
 
 // GraphSavedViewsTexts
@@ -1295,15 +1167,10 @@ interface GraphSavedViewsTexts {
 const GraphSearch: Component<GraphSearchProps, GraphSearchExports>;
 
 // GraphSearchExports @experimental
-interface GraphSearchExports {
-    focus(): void;
-}
+type GraphSearchExports = ControlMethods<GraphSearchHandle>;
 
 // GraphSearchProps @experimental
-interface GraphSearchProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphSearchControlOptions<any, any>, 'onResult' | keyof GraphItemControlOptions> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onresult?: (item: GraphItem<any, any>) => void;
+interface GraphSearchProps extends CornerProps, ControlOptions<GraphSearchControlOptions<any, any>> {
 }
 
 // GraphSelectField
@@ -1343,16 +1210,10 @@ interface GraphStyleField<NodeData = unknown, EdgeData = unknown> {
 const GraphStylePicker: Component<GraphStylePickerProps, GraphStylePickerExports>;
 
 // GraphStylePickerExports @experimental
-interface GraphStylePickerExports {
-    getChoice(): GraphStyleChoice;
-    setChoice(choice: Partial<GraphStyleChoice>): void;
-}
+type GraphStylePickerExports = ControlMethods<GraphStylePickerHandle>;
 
 // GraphStylePickerProps @experimental
-interface GraphStylePickerProps extends Omit<GraphPanelProps, 'children' | 'position'>, Omit<GraphStylePickerOptions<any, any>, 'onChoiceChange' | 'onError'> {
-    readonly position?: 'static' | GraphPanelPosition;
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly onchoiceChange?: (choice: GraphStyleChoice) => void;
+interface GraphStylePickerProps extends CornerProps, ControlOptions<GraphStylePickerOptions<any, any>> {
 }
 
 // GraphStyleRules
@@ -1451,10 +1312,7 @@ interface GraphTableNodeColumn<NodeData = unknown> extends GraphTableColumnBase 
 }
 
 // GraphTableProps @experimental
-interface GraphTableProps extends Omit<GraphTableOptions<any, any>, 'onError' | keyof GraphItemControlOptions> {
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly class?: string;
-    readonly style?: string;
+interface GraphTableProps extends StyledProps, ControlOptions<GraphTableOptions<any, any>> {
 }
 
 // GraphTableSort
@@ -1479,46 +1337,20 @@ interface GraphTimeSpan {
 const GraphTimeline: Component<GraphTimelineProps, Exports>;
 
 // GraphTimelineExports @experimental
-interface GraphTimelineExports {
-    play(): void;
-    pause(): void;
-    isPlaying(): boolean;
-    getTime(): number | null;
-    setTime(time: GraphTime): void;
-    getSpan(): readonly [
-        number,
-        number
-    ] | null;
-    setSpan(span: readonly [
-        GraphTime,
-        GraphTime
-    ]): void;
-}
+type GraphTimelineExports = ControlMethods<GraphTimelineHandle>;
 
 // GraphTimelineProps @experimental
-interface GraphTimelineProps extends Omit<GraphTimelineOptions<any, any>, 'onError' | 'onPlayingChange' | 'onSpanChange' | 'onTimeChange'> {
-    readonly engine?: GraphEngine | null;
-    readonly class?: string;
-    readonly style?: string;
-    readonly ontimeChange?: (time: number) => void;
-    readonly onspanChange?: (span: readonly [
-        number,
-        number
-    ]) => void;
-    readonly onplayingChange?: (playing: boolean) => void;
+interface GraphTimelineProps extends StyledProps, ControlOptions<GraphTimelineOptions<any, any>> {
 }
 
 // GraphToolbar @experimental
 const GraphToolbar: Component<GraphToolbarProps>;
 
 // GraphToolbarProps @experimental
-interface GraphToolbarProps extends Omit<GraphToolbarOptions<any, any>, 'onError' | 'onItemsChange'> {
-    readonly engine?: GraphEngine<any, any> | null;
-    readonly class?: string;
+interface GraphToolbarProps extends Omit<StyledProps, 'style'>, ControlOptions<GraphToolbarOptions<any, any>> {
     readonly children?: Snippet<[
         readonly GraphItem<any, any>[]
     ]>;
-    readonly onitemsChange?: (items: readonly GraphItem<any, any>[]) => void;
 }
 
 // GraphTooltipContent
@@ -1648,8 +1480,23 @@ function getSelectMenuItems<NodeData, EdgeData>(engine: GraphEngine<NodeData, Ed
 ## Used by the exports, but not exported
 
 ```ts
+// ControlOptions
+type ControlOptions<Options> = {
+    readonly [Name in keyof Omit<Options, Reports> as Name extends `on${infer First}${infer Rest}` ? `on${Uncapitalize<First>}${Rest}` : Name]: Options[Name];
+};
+
+// CornerProps
+interface CornerProps<Edge extends string = never> extends StyledProps {
+    readonly position?: 'static' | Edge | GraphPanelPosition;
+}
+
 // Exports
 type Exports = GraphTimelineExports & Record<string, unknown>;
+
+// GraphControlProps @experimental
+interface GraphControlProps {
+    readonly engine?: GraphEngine<any, any> | null;
+}
 
 // GraphMenuRow
 interface GraphMenuRow {
@@ -1666,6 +1513,9 @@ interface GraphTableColumnBase {
     readonly width?: number;
 }
 
+// Reports
+type Reports = 'onError' | keyof GraphItemControlOptions;
+
 // SearchOptions
 interface SearchOptions {
     readonly maxMatches: number;
@@ -1674,4 +1524,8 @@ interface SearchOptions {
 
 // SingleValue
 type SingleValue = Date | boolean | number | string;
+
+// StyledProps
+interface StyledProps extends GraphControlProps, Pick<GraphPanelProps, 'class' | 'style'> {
+}
 ```

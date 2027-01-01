@@ -351,7 +351,7 @@ class MermaidReader {
       )
     const { line } = this.lines.at(this.at)
     this.match(/[ \t]*/y)
-    let id = ''
+    let id: string
     let label: string | undefined
     const quoted = this.match(/"([^"]*)"[ \t]*/y)
     if (quoted) id = label = clean(quoted[1]!)

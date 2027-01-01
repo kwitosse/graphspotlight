@@ -242,7 +242,7 @@ export function parseGexf(
             )
           continue
         }
-        if (!uri && !vocabulary[name].includes(local)) {
+        if (!uri && !vocabulary[name]!.includes(local)) {
           if (temporal.test(local))
             fail(
               'GEXF_UNSUPPORTED',
@@ -251,7 +251,7 @@ export function parseGexf(
           if (local === 'pid')
             fail('GEXF_UNSUPPORTED', 'Hierarchical nodes are not supported.')
         }
-        if (uri || !vocabulary[name].includes(local)) {
+        if (uri || !vocabulary[name]!.includes(local)) {
           unknown.push(qualified.name)
           continue
         }
@@ -260,7 +260,7 @@ export function parseGexf(
       const required = (key: string) => {
           if (!Object.hasOwn(attrs, key))
             fail('GEXF_STRUCTURE', `Missing ${name} ${key}.`)
-          return attrs[key]
+          return attrs[key]!
         },
         once = (parentName: string) => {
           if (parent?.name !== parentName || parent.children.has(name))
@@ -397,7 +397,7 @@ export function parseGexf(
               : {
                   weight: within(
                     attrs.id === undefined ? {} : { itemId: attrs.id },
-                    () => valueText(attrs.weight, 'double', opt)
+                    () => valueText(required('weight'), 'double', opt)
                   )
                 })
           }
@@ -515,7 +515,7 @@ export function parseGexf(
     const generatedEdgeIds: { ordinal: number; id: string }[] = [],
       edgeMetadata: Record<string, unknown> = Object.create(null)
     for (let ordinal = 0; ordinal < pending.length; ordinal++) {
-      const { edge, meta } = pending[ordinal]
+      const { edge, meta } = pending[ordinal]!
       if (!Object.hasOwn(edge, 'id')) {
         let id: string
         do {

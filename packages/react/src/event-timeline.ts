@@ -1,21 +1,18 @@
 import * as React from 'react'
+import type { ControlMethods } from '@graphspotlight/engine/internal'
 import {
   attachGraphEventTimeline,
   type GraphEventTimelineHandle,
   type GraphEventTimelineOptions
 } from '@graphspotlight/event-timeline'
-import type { GraphItemControlOptions, GraphTime } from '@graphspotlight/engine'
 
-import { useControl } from './explore.js'
+import { useElementControl, useMethods, type Reports } from './control.js'
 import type { GraphRef } from './index.js'
 
 export interface GraphEventTimelineProps<
   NodeData = unknown,
   EdgeData = unknown
-> extends Omit<
-  GraphEventTimelineOptions<NodeData, EdgeData>,
-  keyof GraphItemControlOptions | 'onError'
-> {
+> extends Omit<GraphEventTimelineOptions<NodeData, EdgeData>, Reports> {
   /** The view passed to `onReady` of the graph. Null until then. */
   readonly view: GraphRef<NodeData, EdgeData> | null
   readonly className?: string
@@ -23,13 +20,8 @@ export interface GraphEventTimelineProps<
   readonly style?: React.CSSProperties
 }
 
-export interface GraphEventTimelineRef {
-  /** The time in sight, or null while there are no events. */
-  getRange(): readonly [number, number] | null
-  setRange(range: readonly [GraphTime, GraphTime]): void
-  /** Shows the time of all events. */
-  showAll(): void
-}
+/** What `ref` on a `GraphEventTimeline` gives. */
+export type GraphEventTimelineRef = ControlMethods<GraphEventTimelineHandle>
 
 export type GraphEventTimelineComponent = <
   NodeData = unknown,
@@ -39,38 +31,10 @@ export type GraphEventTimelineComponent = <
     React.RefAttributes<GraphEventTimelineRef>
 ) => React.ReactElement | null
 
-function GraphEventTimelineInner<NodeData, EdgeData>(
-  {
-    view,
-    className,
-    style,
-    ...options
-  }: GraphEventTimelineProps<NodeData, EdgeData>,
-  ref: React.ForwardedRef<GraphEventTimelineRef>
-): React.ReactElement {
-  const element = React.useRef<HTMLDivElement>(null)
-  const handle = useControl<
-    NodeData,
-    EdgeData,
-    GraphEventTimelineOptions<NodeData, EdgeData>,
-    GraphEventTimelineHandle<NodeData, EdgeData>
-  >(view, options, (engine, connected) =>
-    attachGraphEventTimeline(element.current!, engine, connected)
-  )
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      getRange: () => handle.current?.getRange() ?? null,
-      setRange: (range) => handle.current?.setRange(range),
-      showAll: () => handle.current?.showAll()
-    }),
-    [handle]
-  )
-  return React.createElement(
-    'div',
-    { className, style: { height: '100%', ...style } },
-    React.createElement('div', { ref: element })
-  )
+const IDLE: GraphEventTimelineRef = {
+  getRange: () => null,
+  setRange() {},
+  showAll() {}
 }
 
 /**
@@ -81,5 +45,16 @@ function GraphEventTimelineInner<NodeData, EdgeData>(
  * renderer.
  */
 export const GraphEventTimeline = /* @__PURE__ */ React.forwardRef(
-  GraphEventTimelineInner
+  function GraphEventTimeline<NodeData, EdgeData>(
+    props: GraphEventTimelineProps<NodeData, EdgeData>,
+    ref: React.ForwardedRef<GraphEventTimelineRef>
+  ) {
+    const [element, handle] = useElementControl(
+      props,
+      attachGraphEventTimeline,
+      { height: '100%' }
+    )
+    useMethods(ref, IDLE, handle)
+    return element
+  }
 ) as GraphEventTimelineComponent

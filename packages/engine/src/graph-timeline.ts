@@ -372,7 +372,7 @@ export function attachGraphTimeline<NodeData, EdgeData>(
 
   /** Takes over new data or options. */
   function refresh(): void {
-    let usable = false
+    let usable: boolean
     try {
       usable = readRange()
     } catch (error) {

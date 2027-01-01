@@ -8,8 +8,7 @@
     type EdgeContentEntry
   } from '@graphspotlight/engine/internal'
   import EdgeContentItem from './EdgeContentItem.svelte'
-  import { reportsOf } from './explore.js'
-  import { getGraphEngine } from './host.js'
+  import { getGraphEngine, graphHosts } from './host.js'
   import type { GraphEdgeContentProps } from './props.js'
 
   const props: GraphEdgeContentProps = $props()
@@ -45,7 +44,7 @@
           attached()
         }
       } catch (error) {
-        reportsOf(source).onError(error)
+        graphHosts.get(source)?.onError(error)
       }
     })
   })

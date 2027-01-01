@@ -45,12 +45,58 @@ export default tseslint.config(
     }
   },
   {
-    // New in the recommended set of ESLint 10. The code does not follow them
-    // yet, so they need a change of their own.
+    // An AggregateError already carries every error that led to it.
+    rules: { 'preserve-caught-error': 'off' }
+  },
+  {
+    // Solid assigns the refs in its JSX.
+    files: ['examples/solid/**/*.tsx'],
+    rules: { 'no-unassigned-vars': 'off' }
+  },
+  {
+    // The rules that only report real faults. They need the types.
+    files: ['packages/*/src/**/*.ts'],
+    ignores: ['**/*.d.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname
+      }
+    },
     rules: {
-      'no-unassigned-vars': 'off',
-      'no-useless-assignment': 'off',
-      'preserve-caught-error': 'off'
+      '@typescript-eslint/await-thenable': 'error',
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        // `typeof import()` names a module that loads on demand.
+        { disallowTypeAnnotations: false }
+      ],
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-import-type-side-effects': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/prefer-readonly': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        { considerDefaultExhaustiveForUnions: true }
+      ]
+    }
+  },
+  {
+    // Casts that hide a wrong type. What was there before is counted per file in
+    // eslint-suppressions.json, and the numbers may only go down. There are no
+    // limits on length or branches: a long function that reads from top to
+    // bottom is better than one cut up to satisfy a number.
+    files: ['packages/*/src/**/*.ts'],
+    ignores: ['**/*.d.ts'],
+    rules: {
+      '@typescript-eslint/no-unsafe-type-assertion': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TSAsExpression > TSAsExpression',
+          message:
+            'Two casts in a row switch the type check off. Give the value its type where it is made, or check it.'
+        }
+      ]
     }
   }
 )

@@ -991,8 +991,8 @@ export class SlimCanvasGraphRenderer<
     partial: boolean
     visuals: ResolvedCanvasVisuals<NodeData, EdgeData> | null
   } {
-    let report: LabelPlacementReport | null = null
-    let paintedLabels: readonly PositionedRenderLabel[] = []
+    let report: LabelPlacementReport | null
+    let paintedLabels: readonly PositionedRenderLabel[]
     const width = snapshot.viewport.width
     const height = snapshot.viewport.height
 
@@ -1302,9 +1302,6 @@ export class SlimCanvasGraphRenderer<
         partial: area !== null,
         visuals
       }
-    } catch (error) {
-      report = null
-      throw error
     } finally {
       page.restore()
     }

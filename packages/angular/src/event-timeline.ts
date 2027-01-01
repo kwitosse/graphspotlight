@@ -1,10 +1,7 @@
-import {
-  Component,
-  type ElementRef,
-  input,
-  output,
-  viewChild
-} from '@angular/core'
+import { Component, input, output } from '@angular/core'
+import type { GraphId } from '@graphspotlight/core'
+import type { GraphTime } from '@graphspotlight/engine'
+import type { ControlMethods } from '@graphspotlight/engine/internal'
 import {
   attachGraphEventTimeline,
   type GraphEventTimelineHandle,
@@ -12,16 +9,18 @@ import {
   type GraphEventTimelineSort,
   type GraphEventTimelineTexts
 } from '@graphspotlight/event-timeline'
-import type { GraphId } from '@graphspotlight/core'
-import type { GraphEngine, GraphTime } from '@graphspotlight/engine'
-
-import { inZone, useControl } from './explore.js'
+import { ElementControl, connectElement } from './control.js'
 
 // The components are not generic. `any` lets an app use its own records.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type EventOptions = GraphEventTimelineOptions<any, any>
-type Engine = GraphEngine<any, any>
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+const IDLE: ControlMethods<GraphEventTimelineHandle> = {
+  getRange: () => null,
+  setRange() {},
+  showAll() {}
+}
 
 /**
  * The edges that have a time, for a place next to `graphspotlight-graph`: one
@@ -37,9 +36,7 @@ type Engine = GraphEngine<any, any>
   template: '<div #element></div>',
   styles: [':host { display: block; height: 100%; }']
 })
-export class GraphEventTimelineComponent {
-  /** The engine from the `ready` output of the graph. */
-  readonly engine = input<Engine | null>()
+export class GraphEventTimelineComponent extends ElementControl {
   /**
    * When an edge happens: a moment, a span or a list of them. Defaults to the
    * field in `data` that holds a date in most edges.
@@ -67,37 +64,21 @@ export class GraphEventTimelineComponent {
   /** The nodes with a pinned row, for example to store them. */
   readonly pinnedChange = output<readonly GraphId[]>()
 
-  private readonly run = inZone()
-  private readonly element =
-    viewChild.required<ElementRef<HTMLElement>>('element')
-  private readonly handle = useControl<EventOptions, GraphEventTimelineHandle>(
-    this.engine,
-    () => ({
-      edgeTime: this.edgeTime(),
-      groupBy: this.groupBy(),
-      defaultSort: this.defaultSort(),
-      defaultPinned: this.defaultPinned(),
-      defaultRange: this.defaultRange(),
-      fadeOutside: this.fadeOutside(),
-      formatTime: this.formatTime(),
-      labels: this.labels(),
-      onRangeChange: (range) => this.run(() => this.rangeChange.emit(range)),
-      onPinnedChange: (nodeIds) =>
-        this.run(() => this.pinnedChange.emit(nodeIds))
-    }),
-    (engine, options) =>
-      attachGraphEventTimeline(this.element().nativeElement, engine, options)
+  private readonly control = connectElement(
+    this,
+    attachGraphEventTimeline,
+    IDLE
   )
 
   /** The time in sight, or null while there are no events. */
   getRange(): readonly [number, number] | null {
-    return this.handle()?.getRange() ?? null
+    return this.control().getRange()
   }
   setRange(range: readonly [GraphTime, GraphTime]): void {
-    this.handle()?.setRange(range)
+    this.control().setRange(range)
   }
   /** Shows the time of all events. */
   showAll(): void {
-    this.handle()?.showAll()
+    this.control().showAll()
   }
 }

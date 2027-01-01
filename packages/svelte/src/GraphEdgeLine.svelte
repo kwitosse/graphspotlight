@@ -8,8 +8,7 @@
     type EdgeLineEntry
   } from '@graphspotlight/engine/internal'
   import EdgeLineItem from './EdgeLineItem.svelte'
-  import { reportsOf } from './explore.js'
-  import { getGraphEngine } from './host.js'
+  import { getGraphEngine, graphHosts } from './host.js'
   import type { GraphEdgeLineProps } from './props.js'
 
   const props: GraphEdgeLineProps = $props()
@@ -42,7 +41,7 @@
           attached()
         }
       } catch (error) {
-        reportsOf(source).onError(error)
+        graphHosts.get(source)?.onError(error)
       }
     })
   })

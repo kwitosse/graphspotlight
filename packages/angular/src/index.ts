@@ -4,6 +4,7 @@
  * @packageDocumentation
  * @experimental
  */
+import type { ElementRef } from '@angular/core'
 import {
   afterNextRender,
   computed,
@@ -11,7 +12,6 @@ import {
   Component,
   type OnDestroy,
   effect,
-  ElementRef,
   inject,
   input,
   NgZone,

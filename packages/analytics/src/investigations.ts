@@ -138,11 +138,11 @@ export function investigateGraph<N, E>(
   if (!['source', 'visible'].includes(request.scope))
     throw new TypeError('Investigation scope must be source or visible.')
   const graph = request.scope === 'source' ? source : visible
-  let nodeIds: readonly GraphId[] = [],
-    edgeIds: readonly GraphId[] = []
-  let details: GraphInvestigationResult['details'] = null
+  let nodeIds: readonly GraphId[]
+  let edgeIds: readonly GraphId[] = []
+  let details: GraphInvestigationResult['details']
   let cycleEvidence: DependencyCycleEvidence | undefined
-  let message = ''
+  let message: string
   const descriptions = new Map<string, string>()
   switch (request.kind) {
     case 'weighted-path': {

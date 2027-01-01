@@ -52,7 +52,7 @@ export abstract class ItemList<Item extends ListedItem> {
   private published: readonly Item[] | undefined
   /** The last array that readers got, and what was replaced since. */
   private last: object | undefined
-  private replaced = new Set<number>()
+  private readonly replaced = new Set<number>()
   private firstHole = Infinity
   private count: number
 

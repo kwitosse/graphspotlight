@@ -173,7 +173,7 @@ export function parseCsvGraph(
   const edgeRows = edgeTable && withoutTrailingBlankRows(edgeTable)
   const nodeLines = new Map<string, number>()
   for (const row of nodeRows) {
-    const id = row.values[nodeMapping.id!]
+    const id = row.values[nodeMapping.id!]!
     if (!id.trim()) {
       issues.add({
         code: 'INVALID_NODE',
@@ -231,7 +231,7 @@ export function parseCsvGraph(
         ...(id === undefined ? {} : { itemId: id })
       })
     for (const field of ['source', 'target'] as const) {
-      const endpoint = row.values[edgeMapping[field]!]
+      const endpoint = row.values[edgeMapping[field]!]!
       if (!endpoint.trim() || !nodeLines.has(endpoint))
         issues.add({
           code:
@@ -258,7 +258,7 @@ export function parseCsvGraph(
     >({
       nodes: nodeRows,
       node: {
-        id: (row) => row.values[nodeMapping.id!],
+        id: (row) => row.values[nodeMapping.id!]!,
         label: (row) => value(row, nodeMapping.label),
         data: (row) => row.values
       },
@@ -268,8 +268,8 @@ export function parseCsvGraph(
             edges: edgeRows,
             edge: {
               id: (row: CsvRow) => optionalId(row, edgeMapping.id),
-              source: (row: CsvRow) => row.values[edgeMapping.source!],
-              target: (row: CsvRow) => row.values[edgeMapping.target!],
+              source: (row: CsvRow) => row.values[edgeMapping.source!]!,
+              target: (row: CsvRow) => row.values[edgeMapping.target!]!,
               label: (row: CsvRow) => value(row, edgeMapping.label),
               directed: (row: CsvRow) =>
                 direction(value(row, edgeMapping.directed)) ?? undefined,
