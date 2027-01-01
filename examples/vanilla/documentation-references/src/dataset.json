@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:8f94bd550a1c6ac55eee1fd23a84780f24465f12ffa834b74d919a4ad1974f0d",
+    "revision": "sha256:6e9998315ba7cac6096c4f416a0afd740d6d9c1630e0c0168cb80ec8e642b9c7",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -32,8 +32,8 @@
       "id": "graph-library/docs/concepts/accessibility-and-input.md",
       "title": "Accessibility and input",
       "category": "concepts",
-      "bytes": 19537,
-      "sha256": "e6f1c314d90280d078ce3cef7ec0e19af5b701f7eac722267920079a75573f65",
+      "bytes": 19848,
+      "sha256": "991590c00fc4a81ab7803a8a2183d3da21a723da94fe65dd7015f1a0f932d363",
       "exclusions": {
         "external": 1,
         "unsupported": 0,

@@ -24,6 +24,10 @@ html[data-graphora-theme='dark'] {
   gap: 0.65rem 1rem;
   align-items: center;
 }
+.catalog-shell label {
+  min-width: 0;
+  max-width: 100%;
+}
 html {
   scroll-padding-top: 56px;
 }
