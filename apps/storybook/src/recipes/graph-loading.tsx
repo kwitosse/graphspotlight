@@ -46,6 +46,8 @@ export function LargeNetwork() {
       <Graph
         key={seed}
         graph={graph}
+        // Every member is drawn, which takes longer than an overview.
+        overview={false}
         ariaLabel="Members of a network"
         style={{ width: '100%', height: 460 }}
       >
@@ -90,6 +92,7 @@ export function OwnIndicator() {
   return (
     <Graph
       graph={graph}
+      overview={false}
       ariaLabel="A network with its own indicator"
       style={{ width: '100%', height: 300 }}
     >
