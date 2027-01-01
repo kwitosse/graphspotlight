@@ -272,8 +272,8 @@ Without a `layout`, the component arranges the graph once with a force layout
 if no node has a position. Pass `layout={null}` to place the nodes yourself.
 If your nodes have their own positions, the component brings them into view when
 it is first shown. After a `layout` that you pass, it does so when a node would be
-cut off. Later data updates with `graphUpdatePolicy="preserve"` do not move the
-camera. Set `fitToViewOnLayout` to choose the padding, or to `false` to leave the
+cut off. The whole graph also stays in view when its container changes its size.
+Once a person zooms or pans, new data keeps what they look at. Set `fitToViewOnLayout` to choose the padding, or to `false` to leave the
 camera alone. A `viewport` or
 `defaultViewport` wins.
 Add `followNewNodes` to keep new nodes of live data in view until a person moves
@@ -303,9 +303,10 @@ If most edges point the same way, new nodes
 continue in that direction. The cache lives only for the mounted component instance and survives
 renderer recreation; call `ref.current?.clearPositionMemory()` to clear it.
 Changing the `layout` prop or calling `runLayout()` remains an explicit relayout,
-and controlled `viewport` props remain authoritative. Omitting the policy keeps
-the existing `relayout` behavior for graph prop changes. Without a `layout`, it
-arranges the nodes again but keeps them close to where they were.
+and controlled `viewport` props remain authoritative. Without the policy,
+a new graph object that connects the same nodes moves nothing. Other data is arranged
+again. Without a `layout`, nodes then stay close to where they were. `relayout`
+arranges every new graph object again.
 
 `pinOnDrag` keeps a node where a person drops it, also in a new layout.
 `pinnedNodeIds` and `onPinnedNodesChange` hold the pins in your state. See

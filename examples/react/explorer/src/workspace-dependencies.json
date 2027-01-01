@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:d31804bdd431f74591ed35ad47e29e93e16bae44f0b624505b2008120e1d26ca",
+    "revision": "sha256:68fe278c14e3cea3734a7b34aae8b9641fcc0f4e230d79a03a302003900c9009",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -88,7 +88,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Graph model, snapshots, mutations and serialization",
       "manifestPath": "packages/core/package.json",
-      "manifestSha256": "736e0c9e75105b3ac47144664cbc4cc91f1588c5a25df589b0cf323995201593"
+      "manifestSha256": "8419beff69ca4bfa2256ca68b793735b21f90556f04ad2df13534f33e51f64b6"
     },
     {
       "name": "@graphspotlight/editing",

@@ -346,8 +346,8 @@ React provider.
 
 ## Item overrides
 
-Graph data can opt into item-level style overrides with
-`GRAPHORA_STYLE_ATTRIBUTE`:
+A node can have a `color` and a `size`, and an edge a `color`. They end up in
+`GRAPHORA_STYLE_ATTRIBUTE`, which can override every style property of one item:
 
 ```ts
 import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'

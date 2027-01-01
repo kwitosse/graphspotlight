@@ -133,6 +133,10 @@ export default defineConfig({
         /index\.js$/,
         'pdf.js'
       ),
+      '@graphspotlight/core/internal': packageEntry('core').replace(
+        /index\.js$/,
+        'internal.js'
+      ),
       '@graphspotlight/core': packageEntry('core'),
       '@graphspotlight/engine': packageEntry('engine'),
       '@graphspotlight/interactions': packageEntry('interactions'),

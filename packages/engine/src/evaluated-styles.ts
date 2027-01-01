@@ -5,6 +5,7 @@ import {
   type EvaluatedStyles,
   evaluateStyleRules
 } from './style-rules.js'
+import { withAutomaticLook } from './automatic-look.js'
 import type { GraphViewSnapshot } from './view.js'
 
 export function evaluateStyles<NodeData, EdgeData>(
@@ -32,10 +33,11 @@ export function evaluateStyles<NodeData, EdgeData>(
       checkCurrent,
       runtime.styleEvaluation?.result instanceof GraphStyleEvaluationError
         ? undefined
-        : runtime.styleEvaluation?.result
+        : (runtime.styleEvaluation?.result.ofRules ??
+            runtime.styleEvaluation?.result)
     )
     checkCurrent()
-    return result
+    return withAutomaticLook(runtime, snapshot, result, rules)
   } finally {
     runtime.evaluatingStyles = false
   }

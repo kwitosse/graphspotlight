@@ -1271,6 +1271,21 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/automatic-look.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--automatic-look',
+    kind: 'recipe',
+    task: 'style',
+    title: 'Color nodes by their type',
+    description:
+      'Get colors by type and larger hubs without any style, and set the color and size of a single node.',
+    search:
+      'type color size node degree links hub legend category kind automatic default style without configuration graphUpdatePolicy auto keep view zoom resize container React',
+    test: 'automatic-look.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/graph-overview.tsx',
   verifyTypeEvidence: true,
   story: claim({

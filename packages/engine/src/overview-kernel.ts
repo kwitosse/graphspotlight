@@ -1,9 +1,6 @@
-import {
-  createOverviewGroupsInSlices,
-  GROUP_COLORS,
-  OTHER_COLOR
-} from '@graphspotlight/analytics/internal'
+import { createOverviewGroupsInSlices } from '@graphspotlight/analytics/internal'
 import type { GraphId } from '@graphspotlight/core'
+import { GROUP_COLORS, OTHER_COLOR } from '@graphspotlight/core/internal'
 import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import type { EngineState } from './engine-state.js'

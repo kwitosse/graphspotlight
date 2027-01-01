@@ -53,6 +53,9 @@ export default defineConfig({
       '@graphspotlight/analytics/internal': fileURLToPath(
         new URL('../../packages/analytics/dist/internal.js', import.meta.url)
       ),
+      '@graphspotlight/core/internal': fileURLToPath(
+        new URL('../../packages/core/dist/internal.js', import.meta.url)
+      ),
       '@graphspotlight/layouts/internal': fileURLToPath(
         new URL('../../packages/layouts/dist/internal.js', import.meta.url)
       ),

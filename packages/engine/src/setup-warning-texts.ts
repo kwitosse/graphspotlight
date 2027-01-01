@@ -41,6 +41,27 @@ export function warnMissingGraph(): void {
   )
 }
 
+/** Above that, a size is more likely a number of the app than a width. */
+const LARGE_SIZE = 1000
+
+/** Fields that set the look, unless their value is of no use. */
+function hasEffect(
+  kind: 'node' | 'edge',
+  field: string,
+  item: object
+): boolean {
+  const value: unknown = Reflect.get(item, field)
+  if (value === undefined) return true
+  if (field === 'color') return typeof value === 'string'
+  if (kind === 'edge' || field !== 'size' || typeof value !== 'number')
+    return false
+  if (value > LARGE_SIZE)
+    warnOnce(
+      `draws a node ${value} units wide, because "size" is the width of a node. Put a number that means something else into "data".`
+    )
+  return true
+}
+
 function check(kind: 'node' | 'edge', items: unknown, count: number): void {
   // The store reports anything that is no list of objects.
   if (!Array.isArray(items)) return
@@ -53,7 +74,7 @@ function check(kind: 'node' | 'edge', items: unknown, count: number): void {
     if (kind === 'node' && 'x' in item && !('position' in item))
       warn('x', 'Pass the place of a node as position: { x, y }.')
     for (const field of LOOK_FIELDS)
-      if (field in item)
+      if (field in item && !hasEffect(kind, field, item))
         warn(
           field,
           'Put your own fields into "data" and set the look with style rules (styleRules).'

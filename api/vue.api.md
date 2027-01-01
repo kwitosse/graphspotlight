@@ -1721,7 +1721,7 @@ type GraphTooltipContent<N = unknown, E = unknown> = (item: GraphTooltipItem<N, 
 type GraphTooltipItem<N = unknown, E = unknown> = EdgeTooltipEvent<E> | NodeTooltipEvent<N>;
 
 // GraphUpdatePolicy @experimental
-type GraphUpdatePolicy = 'preserve' | 'relayout';
+type GraphUpdatePolicy = 'auto' | 'preserve' | 'relayout';
 
 // GraphViewFilter
 type GraphViewFilter<NodeData = unknown, EdgeData = unknown> = {

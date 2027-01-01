@@ -31,6 +31,9 @@
       "@graphspotlight/analytics/internal": [
         "../../packages/analytics/dist/internal.d.ts"
       ],
+      "@graphspotlight/core/internal": [
+        "../../packages/core/dist/internal.d.ts"
+      ],
       "@graphspotlight/layouts/internal": [
         "../../packages/layouts/dist/internal.d.ts"
       ],

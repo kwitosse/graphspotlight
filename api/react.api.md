@@ -1406,7 +1406,7 @@ type GraphTooltipItem<N = unknown, E = unknown> = EdgeTooltipEvent<E> | NodeTool
 type GraphTooltipRender<NodeData = unknown, EdgeData = unknown> = (item: GraphTooltipItem<NodeData, EdgeData>) => React.ReactNode;
 
 // GraphUpdatePolicy
-type GraphUpdatePolicy = 'preserve' | 'relayout';
+type GraphUpdatePolicy = 'auto' | 'preserve' | 'relayout';
 
 // GraphViewFilter
 type GraphViewFilter<NodeData = unknown, EdgeData = unknown> = {

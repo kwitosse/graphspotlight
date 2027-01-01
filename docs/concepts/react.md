@@ -76,8 +76,9 @@ uncontrolled selection. `ref` exposes engine-backed helpers such as
 
 If your nodes have their own positions, the component brings them into view when
 it is first shown. After a `layout` that you pass, it does so when a node would be
-cut off. Later data updates with `graphUpdatePolicy="preserve"` do not move the
-camera. Set `fitToViewOnLayout` to choose the padding, or to `false` to leave the
+cut off. The whole graph also stays in view when its container gets wider or
+narrower. Once a person zooms or pans, neither new data nor another size changes what
+they look at. Data updates with `graphUpdatePolicy="preserve"` never move the camera. Set `fitToViewOnLayout` to choose the padding, or to `false` to leave the
 camera alone. A `viewport` or
 `defaultViewport` wins.
 
@@ -514,8 +515,8 @@ To let nodes glide to the places of a new layout, set `animate`:
 See [layout animation](layout-animation.md) for what moves and when nothing does.
 
 - When the layout options change, the new layout runs. With
-  `graphUpdatePolicy="relayout"`, the default, it starts from the positions in
-  `graph`. With `"preserve"` it starts from the current ones.
+  `graphUpdatePolicy="preserve"` it starts from the current positions, otherwise
+  from those in `graph`.
 - Without a `layout`, new data keeps the picture recognizable: nodes stay close
   to where they were. After a small change, only nodes near it move.
 - Memoize layouts that take functions, such as `accessors` or `metric`, and your

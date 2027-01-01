@@ -988,7 +988,7 @@ type GraphPopoverSide = 'bottom' | 'left' | 'right' | 'top';
 interface GraphProps {
     readonly graph: RawGraphInput<any, any>;
     readonly invalidEdges?: 'error' | 'skip';
-    readonly graphUpdatePolicy?: 'preserve' | 'relayout';
+    readonly graphUpdatePolicy?: 'auto' | 'preserve' | 'relayout';
     readonly layout?: CustomGraphLayout<any, any> | null;
     readonly createLayout?: (() => CustomGraphLayout<any, any> & {
         dispose?(): void;

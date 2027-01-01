@@ -357,6 +357,9 @@ function groupBoxAt<N, E>(engine: GraphEngine<N, E>, point: {
 // hasNoPlaces
 function hasNoPlaces(graph: RawGraphInput | undefined): boolean;
 
+// holdView
+function holdView<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, props: DataUpdateProps, graph?: RawGraphInput<NodeData, EdgeData>): void;
+
 // idleAnalysis
 const idleAnalysis: ControlMethods<GraphAnalysisHandle>;
 
@@ -463,6 +466,9 @@ function readItemColors<NodeData, EdgeData>(state: EngineState<NodeData, EdgeDat
     readonly nodes: readonly string[];
 };
 
+// releaseView
+function releaseView<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>): void;
+
 // reportFailedDataFilters @internal
 function reportFailedDataFilters<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, report: (error: unknown) => void): void;
 
@@ -486,6 +492,9 @@ function setViewPart<NodeData, EdgeData, Value>(engine: GraphEngine<NodeData, Ed
 
 // showItem
 function showItem<N, E>(engine: GraphEngine<N, E>, item: GraphItem<N, E>, { onViewportChange }: GraphItemControlOptions, zoom?: number): void;
+
+// startDataUpdate
+function startDataUpdate<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, graph: RawGraphInput<NodeData, EdgeData>, props: DataUpdateProps, hasOwnLayout: boolean): 'nothing' | 'places' | 'view';
 
 // updateGraphPresentation @internal
 function updateGraphPresentation<NodeData, EdgeData>(engine: GraphEngine<NodeData, EdgeData>, previous: GraphPresentation<NodeData, EdgeData>, next: GraphPresentation<NodeData, EdgeData>): GraphPresentationUpdate;
@@ -555,6 +564,15 @@ class ArrangedNodes {
     forgetPrevious(): void;
 }
 
+// AutomaticLook
+interface AutomaticLook {
+    readonly colors: Map<unknown, number>;
+    readonly field: string | undefined;
+    readonly edges: readonly GraphEdge[];
+    readonly growth: ReadonlyMap<string, number>;
+    readonly shared: WeakMap<object, Map<string, NodeAppearance>>;
+}
+
 // CachedRecord
 interface CachedRecord<Record> {
     readonly record: Record;
@@ -576,6 +594,17 @@ type ClearItems = Pick<InteractionRenderState, 'highlightedEdgeIds' | 'highlight
 interface ClearKeys {
     readonly nodes: ReadonlySet<string>;
     readonly edges?: ReadonlySet<string>;
+}
+
+// DataUpdateProps
+interface DataUpdateProps {
+    readonly graphUpdatePolicy?: GraphUpdatePolicy;
+    readonly viewport?: unknown;
+    readonly defaultViewport?: unknown;
+    readonly fitToViewOnLayout?: unknown;
+    readonly layoutOptions?: {
+        readonly fitToView?: unknown;
+    };
 }
 
 // EarlierPictures
@@ -606,6 +635,7 @@ class EngineState<NodeData, EdgeData> {
     resizeObserverFactory: GraphEngineResizeObserverFactory | null;
     lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler;
     theme: ResolvedTheme;
+    look: AutomaticLook | null;
     ownTheme: RenderThemeInput | undefined;
     pageScheme: RenderColorScheme;
     stopFollowingPage: (() => void) | null;
@@ -685,7 +715,9 @@ class EngineState<NodeData, EdgeData> {
         readonly ofLayout: boolean;
         readonly options: GraphEngineFitOptions;
         readonly viewport: ViewportState;
+        readonly when?: () => boolean;
     } | null;
+    viewAfterUpdate: 'fit' | ReadonlyMap<string, Point> | null;
     decoration: SceneDecoration<NodeData, EdgeData> | null;
     readonly viewParts: Map<string, KnownPart>;
     openNeighbors: OpenNeighbors<NodeData, EdgeData> | null;
@@ -746,6 +778,7 @@ class EngineState<NodeData, EdgeData> {
 
 // EvaluatedStyles
 interface EvaluatedStyles {
+    readonly ofRules?: EvaluatedStyles;
     readonly nodes: ReadonlyMap<string, NodeAppearance>;
     readonly edges: ReadonlyMap<string, EdgeAppearance>;
     readonly shared?: SharedAppearances;
@@ -804,6 +837,9 @@ interface GraphStructure {
     readonly edges: LayoutInput['edges'];
     readonly geometry: LayoutGeometrySnapshot | undefined;
 }
+
+// GraphUpdatePolicy
+type GraphUpdatePolicy = 'auto' | 'preserve' | 'relayout';
 
 // GraphViewRuntime
 class GraphViewRuntime<NodeData = unknown, EdgeData = unknown> {

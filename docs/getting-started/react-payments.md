@@ -175,8 +175,8 @@ createRoot(document.querySelector('#root') as HTMLElement).render(
 )
 ```
 
-The default `graphUpdatePolicy="relayout"` runs the current layout when the
-graph reference changes. Without a `layout`, nodes stay close to where they were,
+By default, a new graph object that connects the same nodes moves nothing. When nodes
+or edges change, the current layout runs again. Without a `layout`, nodes stay close to where they were,
 but they still move to make room. Use `graphUpdatePolicy="preserve"` for filtering or
 incremental updates where existing node positions and the camera should survive.
 Call the ref's `clearPositionMemory()` before an explicit reset.

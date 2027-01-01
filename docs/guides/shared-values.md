@@ -112,7 +112,7 @@ value and the node, so a [saved view](../concepts/saved-views.md) with a selecte
 grouped address still fits after a reload. `sharedValueNodeId('address', 'Mill Lane 4')`
 returns such an ID. Restore the view after you turned the values into nodes.
 
-By default, `Graph` arranges the new graph. With `graphUpdatePolicy="preserve"`,
+By default, `Graph` arranges the new graph, because it has other nodes. With `graphUpdatePolicy="preserve"`,
 your nodes keep their places and the new ones find a spot near them.
 
 ## Merge nodes into their neighbors

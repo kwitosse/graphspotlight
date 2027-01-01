@@ -8,6 +8,9 @@ import { applyFlatForces } from './flat-forces.js'
 const MOST_CHANGES = 0.2
 /** How far around a change nodes may move, in usual link lengths. */
 const REACH = 8
+const LEAST_REACH = 2
+/** In a small picture, less: that many lengths for the root of its nodes. */
+const REACH_PER_SIDE = 0.35
 /** How much a node at that distance follows the forces. */
 const LEAST_MOBILITY = 0.3
 /** Nodes with more links than this do not carry a change any further. */
@@ -151,7 +154,8 @@ export function* updateLocally(
       ...left,
       ...[...added, ...changed].map((node) => ({ x: x[node]!, y: y[node]! }))
     ],
-    REACH * usual,
+    usual *
+      Math.min(REACH, Math.max(LEAST_REACH, REACH_PER_SIDE * Math.sqrt(count))),
     x,
     y,
     mobility

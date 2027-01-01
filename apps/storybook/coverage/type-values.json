@@ -491,6 +491,10 @@
     ["undirected", "Traverse both directions when constructing the tree."]
   ],
   "@graphspotlight/react#GraphUpdatePolicy": [
+    [
+      "auto",
+      "Move nothing for the same nodes and links, otherwise run the layout and keep what a person looks at."
+    ],
     ["relayout", "Run the configured layout again for an updated graph."],
     [
       "preserve",
@@ -715,6 +719,10 @@
     ["all", "Follow relationships in both directions."]
   ],
   "@graphspotlight/vue#GraphUpdatePolicy": [
+    [
+      "auto",
+      "Move nothing for the same nodes and links, otherwise run the layout and keep what a person looks at."
+    ],
     ["relayout", "Run the configured layout again for an updated graph."],
     [
       "preserve",
