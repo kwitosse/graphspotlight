@@ -472,6 +472,9 @@ function markerTriangles(marker: Readonly<{
 // mergeInteractionRenderState
 function mergeInteractionRenderState(input?: InteractionRenderStateInput): InteractionRenderState;
 
+// namesColor
+const namesColor: (theme: unknown) => boolean;
+
 // nodeBodyExtent
 function nodeExtent(node: Pick<RenderNode, 'boundary' | 'radius' | 'size' | 'style'>): {
     x: number;
@@ -611,6 +614,9 @@ function resolveNodeStyle(input: ResolveNodeStyleInput): ResolvedNodeStyle;
 
 // resolveRenderTheme
 function resolveRenderTheme(input?: RenderThemeInput): ResolvedTheme;
+
+// resolveThemeOnPage
+function resolveThemeOnPage(theme: RenderThemeInput | undefined, scheme: RenderColorScheme): ResolvedTheme;
 
 // rgbPaint
 function rgbPaint(color: OpaqueRgb): string;

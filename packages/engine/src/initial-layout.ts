@@ -33,7 +33,10 @@ let kernel: typeof import('./initial-layout-kernel.js') | undefined
 /** The new groups end this run, and the next one arranges them. */
 const untilEnded = (signal: AbortSignal | undefined): Promise<never> =>
   new Promise((_, reject) => {
-    const end = () => reject(signal?.reason as Error)
+    const end = () => {
+      const reason: unknown = signal?.reason
+      reject(reason instanceof Error ? reason : new Error('New groups came.'))
+    }
     if (signal?.aborted) end()
     else signal?.addEventListener('abort', end, { once: true })
   })

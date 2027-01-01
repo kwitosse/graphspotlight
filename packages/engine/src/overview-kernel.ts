@@ -7,7 +7,6 @@ import type { GraphId } from '@graphspotlight/core'
 import { renderColorScheme } from '@graphspotlight/renderer/internal'
 
 import type { EngineState } from './engine-state.js'
-import { groupWithoutHost } from './graph-grouping.js'
 import type { GraphViewGroup } from './grouped-view.js'
 import { dropOldOverview, OVERVIEW_MARK, showsOverview } from './overview.js'
 import { getViewParts } from './view-parts.js'
@@ -24,6 +23,10 @@ export async function showOverview<NodeData, EdgeData>(
   signal: AbortSignal | undefined
 ): Promise<boolean> {
   const { engine, overview } = state
+  // The effects of a React component may still be running.
+  await Promise.resolve()
+  // Nothing would draw the buttons that open a group.
+  if (!state.pickGroups) return false
   const { groups, defaultCollapsedGroupIds } =
     await createOverviewGroupsInSlices(engine.snapshot(), {
       ...(typeof overview === 'object' && overview),
@@ -40,10 +43,6 @@ export async function showOverview<NodeData, EdgeData>(
   }
   state.stopOverview?.()
 
-  if (!state.pickGroups)
-    groupWithoutHost(engine, (error) => {
-      throw error
-    })
   // First, or every group would be open for a moment.
   getViewParts(engine).get('groups')?.write(defaultCollapsedGroupIds)
   let members: readonly GraphViewGroup[] = groups
@@ -171,7 +170,10 @@ function withNewNodes(
   }
   const added = new Map<number, GraphId[]>()
   // A node can arrive together with its only neighbor, which then comes first.
-  for (let round = [...arrived.keys()], placed = true; placed && round.length > 0; ) {
+  for (
+    let round = [...arrived.keys()], placed = true;
+    placed && round.length > 0;
+  ) {
     placed = false
     const rest: string[] = []
     for (const key of round) {

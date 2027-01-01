@@ -997,6 +997,7 @@ interface GraphProps {
     readonly fitToViewOnLayout?: GraphEngineFitOptions | boolean;
     readonly followNewNodes?: GraphFollowNewNodesOptions | boolean;
     readonly makeRoom?: boolean;
+    readonly overview?: GraphOverviewOptions<NodeData> | boolean;
     readonly pinnedNodeIds?: readonly GraphId[];
     readonly pinOnDrag?: boolean;
     readonly rerouteOnDrag?: ObstacleRouterOptions | boolean;

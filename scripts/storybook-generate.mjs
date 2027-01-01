@@ -1271,6 +1271,36 @@ targets.push({
   })
 })
 targets.push({
+  relative: 'apps/storybook/src/recipes/graph-overview.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--graph-overview',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Open a large graph in groups',
+    description:
+      'Start with a few colored groups instead of thousands of nodes, on a light or a dark page.',
+    search:
+      'overview GraphOverviewOptions groupBy large graph thousands nodes hairball automatic groups cluster collapse expand dark mode page background color-scheme Tailwind shadcn React',
+    test: 'graph-overview.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/engine-overview.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-building-blocks--overview-without-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Open a large graph in groups without React',
+    description:
+      'Let the engine find the groups of a large graph and switch them on and off.',
+    search:
+      'overview setOverview GraphOverviewOptions createGraphStructure startInitialLayout large graph groups vanilla JavaScript engine',
+    test: 'graph-overview.spec.ts'
+  })
+})
+targets.push({
   relative: 'apps/storybook/src/recipes/engine-pins.ts',
   verifyTypeEvidence: true,
   story: claim({

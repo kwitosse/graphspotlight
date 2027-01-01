@@ -1210,7 +1210,12 @@ attachGraphInput(container, engine, renderer, {
 
 ### Switch to dark mode
 
-Pass another theme. The camera, dragged nodes and selection stay as they are:
+The graph follows your page: on a dark background it is dark, and it changes with
+the page. This works with a `dark` class as in Tailwind CSS and shadcn/ui, and with
+`color-scheme: light dark` in your CSS, which follows the system.
+
+A theme that names a color looks the same on every page. Switch such a theme
+yourself. The camera, dragged nodes and selection stay as they are:
 
 ```tsx
 import { Graph } from '@graphspotlight/react'

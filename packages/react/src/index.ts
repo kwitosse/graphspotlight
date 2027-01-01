@@ -1026,7 +1026,9 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   } | null>(null)
   const initialLayoutRef = React.useRef({ started: false })
   const [pins] = React.useState(() =>
-    createGraphPins<NodeData>((ids) => latestPropsRef.current.onPinnedNodesChange?.(ids))
+    createGraphPins<NodeData>((ids) =>
+      latestPropsRef.current.onPinnedNodesChange?.(ids)
+    )
   )
   const preservedViewportRef = React.useRef<ViewportState | null>(null)
   // The last layout that finished. A run cut short by a remount starts again.

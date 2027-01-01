@@ -906,6 +906,9 @@ interface GraphNotesTexts {
     readonly more?: string;
 }
 
+// GraphOverviewOptions
+type GraphOverviewOptions<NodeData = unknown> = OverviewGroupsOptions<NodeData>;
+
 // GraphOwnGroup
 interface GraphOwnGroup {
     readonly id: string;
@@ -1039,6 +1042,7 @@ interface GraphProps<NodeData = unknown, EdgeData = unknown> extends GraphStruct
     readonly fitToViewOnLayout?: GraphEngineFitOptions | boolean;
     readonly followNewNodes?: GraphFollowNewNodesOptions | boolean;
     readonly makeRoom?: boolean;
+    readonly overview?: GraphOverviewOptions<NodeData> | boolean;
     readonly pinnedNodeIds?: readonly GraphId[];
     readonly pinOnDrag?: boolean;
     readonly rerouteOnDrag?: ObstacleRouterOptions | boolean;

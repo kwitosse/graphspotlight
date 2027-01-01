@@ -271,7 +271,9 @@ export class EngineState<NodeData, EdgeData> {
   overviewIsLate: (() => boolean) | null = null
   /** The overview for data that is about to arrive. */
   overviewFor:
-    | ((graph: RawGraphInput<NodeData, EdgeData>) => GraphViewGrouping | undefined)
+    | ((
+        graph: RawGraphInput<NodeData, EdgeData>
+      ) => GraphViewGrouping | undefined)
     | null = null
   /** Show everything while a layout runs, so that it places every item. */
   readonly suspendFilters = new Map<GraphFilterControl, () => void>()

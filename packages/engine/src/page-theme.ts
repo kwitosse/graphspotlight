@@ -29,7 +29,7 @@ export function followPage<NodeData, EdgeData>(
   const document = surface.ownerDocument
   const view = document?.defaultView
   // Hosts in tests and on servers have no page.
-  if (!view?.getComputedStyle) return () => {}
+  if (!view?.getComputedStyle || !document.documentElement) return () => {}
   const read = () => {
     const scheme = pageScheme(surface, view)
     if (scheme === state.pageScheme) return
@@ -73,10 +73,11 @@ function pageScheme(surface: HTMLElement, view: Window): RenderColorScheme {
   return isDark ? 'dark' : 'light'
 }
 
-const parentOf = (element: Element): Element | null =>
-  element.parentElement ??
-  (element.getRootNode() as Partial<ShadowRoot>).host ??
-  null
+function parentOf({ parentElement, parentNode }: Element): Element | null {
+  const isShadow =
+    typeof ShadowRoot !== 'undefined' && parentNode instanceof ShadowRoot
+  return isShadow ? parentNode.host : parentElement
+}
 
 /** Undefined for a color that lets the one behind it through. */
 function looksDark(color: string): boolean | undefined {
