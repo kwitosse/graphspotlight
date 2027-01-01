@@ -24,6 +24,7 @@ try {
   run('pnpm', ['clean'])
   run('pnpm', ['build'])
   for (const name of [
+    'analytics',
     'core',
     'engine',
     'renderer',

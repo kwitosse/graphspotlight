@@ -13,7 +13,9 @@ const FOUNDATION: Readonly<Record<string, readonly string[]>> = {
   layouts: ['core'],
   renderer: ['core'],
   interactions: ['core', 'renderer'],
-  engine: ['core', 'layouts', 'renderer']
+  // The overview of a large graph finds its groups with analytics.
+  analytics: ['core'],
+  engine: ['analytics', 'core', 'layouts', 'renderer']
 }
 
 const FRAMEWORKS = /^(react|react-dom|vue|svelte|@angular\/.+)(\/|$)/

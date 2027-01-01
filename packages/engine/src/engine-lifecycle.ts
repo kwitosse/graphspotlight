@@ -5,6 +5,7 @@ import {
   resizeRenderer,
   prepareFirstPicture,
   scheduleRenderIfMounted,
+  setTheme,
   cancelPendingRender
 } from './engine-rendering.js'
 import { invalidateRegion } from './region-changes.js'
@@ -17,6 +18,7 @@ import { EMPTY_LAYOUT_ARTIFACTS } from './layout-artifacts.js'
 import type { Unsubscribe } from '@graphspotlight/core'
 import type { ViewportSize } from '@graphspotlight/renderer'
 import type { GraphEngineResizeObserver } from './engine-options.js'
+import { followPage } from './page-theme.js'
 import { RenderRecordCache } from './render-record-cache.js'
 import { measureContainer, isUsableViewportSize } from './container-size.js'
 
@@ -45,11 +47,18 @@ export function mount<NodeData, EdgeData>(
   }
   runtime.mountOwner = owner
   runtime.regionBlocked = false
+  // Before the first picture, or it would flash in the other look.
+  const applyTheme = () => setTheme(runtime, runtime.ownTheme)
+  if (followPage(runtime, applyTheme)) applyTheme()
+  if (runtime.mountOwner !== owner) return
 
   try {
     runtime.renderer?.mount(container)
   } catch (error) {
-    if (runtime.mountOwner === owner) runtime.mountOwner = null
+    if (runtime.mountOwner === owner) {
+      runtime.mountOwner = null
+      stopFollowingPage(runtime)
+    }
     throw error
   }
   if (runtime.mountOwner !== owner) {
@@ -69,10 +78,18 @@ export function mount<NodeData, EdgeData>(
   warnFlatHost(runtime, container)
 }
 
+function stopFollowingPage<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): void {
+  runtime.stopFollowingPage?.()
+  runtime.stopFollowingPage = null
+}
+
 export function unmount<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
   runtime.regionBlocked = true
+  stopFollowingPage(runtime)
   const wasMounted = runtime.mounted
   const owner = runtime.mountOwner
   runtime.mountOwner = null
@@ -160,6 +177,7 @@ export function destroy<NodeData, EdgeData>(
     }
   }
   runtime.cleanups.clear()
+  stopFollowingPage(runtime)
 
   const wasMounted = runtime.mounted
   const owner = runtime.mountOwner

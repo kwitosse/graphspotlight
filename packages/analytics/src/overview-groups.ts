@@ -27,7 +27,10 @@ export interface OverviewGroupsOptions<NodeData = unknown> {
   readonly maxGroupSize?: number
   /** The names of groups that `groupBy` does not name, for other languages. */
   readonly labels?: {
-    /** Gets the node with the most edges in the group. Defaults to "Around …". */
+    /**
+     * Gets the node with the most edges in the group, if possible one whose name
+     * no other node has. Defaults to "Around …".
+     */
     readonly around?: (node: GraphNode<NodeData>) => string
     /** For small groups and nodes that fit nowhere. Defaults to "Other". */
     readonly other?: string
@@ -111,8 +114,15 @@ function* findOverviewGroups<N, E>(
   yield
   const groups: OverviewGroup[] = []
   const other = labels?.other ?? 'Other'
-  const around =
-    labels?.around ?? ((node) => `Around ${node.label ?? String(node.id)}`)
+  const nameOf = ({ label, id }: GraphNode<N>) => label ?? String(id)
+  const around = labels?.around ?? ((node) => `Around ${nameOf(node)}`)
+  const names = new Map<string, number>()
+  for (const node of nodes) {
+    const name = nameOf(node)
+    names.set(name, (names.get(name) ?? 0) + 1)
+  }
+  /** "index.ts" tells nothing about a group when every folder has one. */
+  const hasOwnName = (index: number) => names.get(nameOf(nodes[index])) === 1
 
   /** Adds the parts of a group. Returns whether there were several. */
   const divide = function* (
@@ -140,8 +150,17 @@ function* findOverviewGroups<N, E>(
     yield
     const hub =
       part.name === undefined && !part.rest
-        ? findHub(part.nodes, arcs, hubs)
+        ? (findHub(part.nodes, arcs, (node) => !hubs.has(node)) ??
+          part.nodes[0])
         : undefined
+    const named =
+      hub === undefined || hasOwnName(hub)
+        ? hub
+        : (findHub(
+            part.nodes,
+            arcs,
+            (node) => !hubs.has(node) && hasOwnName(node)
+          ) ?? hub)
     const own = [
       ...path,
       hub !== undefined
@@ -154,7 +173,7 @@ function* findOverviewGroups<N, E>(
     const group: OverviewGroup = {
       id: JSON.stringify(own),
       ...(path.length > 0 && { parentId: JSON.stringify(path) }),
-      label: hub !== undefined ? around(nodes[hub]) : (part.name ?? other),
+      label: named !== undefined ? around(nodes[named]) : (part.name ?? other),
       nodeIds: [],
       showAmount: true
     }
@@ -200,17 +219,17 @@ function invalid(field: string): never {
   ])
 }
 
-/** The node with the most edges inside, unless a group around has its name. */
+/** The node with the most edges inside among those that can give the name. */
 function findHub(
   members: readonly number[],
   { offsets, targets }: Arcs,
-  used: ReadonlySet<number>
-): number {
+  canName: (node: number) => boolean
+): number | undefined {
   const inside = new Set(members)
-  let hub = members[0]
+  let hub: number | undefined
   let most = -1
   for (const node of members) {
-    if (used.has(node)) continue
+    if (!canName(node)) continue
     let count = 0
     for (let i = offsets[node]; i < offsets[node + 1]; i += 1)
       if (inside.has(targets[i])) count += 1

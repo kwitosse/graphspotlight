@@ -10,7 +10,8 @@ arrange up to 100,000 and load up to 1,000,000. These are the sizes we test, not
 promise. Labels, custom drawing, HTML nodes and the device all change the result, so
 measure with your data on the devices your users have.
 
-Up to a few hundred nodes you need none of the settings on this page.
+A graph with more than 2,000 nodes opens as [an overview](#start-with-an-overview)
+without any setting. Up to a few hundred nodes you need nothing on this page.
 
 ## Show less first
 
@@ -19,7 +20,8 @@ is drawn. Start with the part people ask about and let them open the rest.
 
 - [Filter nodes](./common-tasks.md#filter-nodes) by team, type or status. The
   other nodes keep their place.
-- [Start with an overview](#start-with-an-overview) if the graph has no groups yet.
+- [Start with an overview](#start-with-an-overview). A graph with more than 2,000
+  nodes and no groups does so by itself.
 - [Group related nodes](../concepts/nested-groups.md) and open a group when
   someone needs it.
 - [Load neighbors on request](../concepts/data-reconciliation.md#load-neighbors-with-limits)
@@ -29,10 +31,66 @@ is drawn. Start with the part people ask about and let them open the rest.
 
 ## Start with an overview
 
-`createOverviewGroups` turns a graph into nested groups that all start closed.
-Each level has at most 24 groups, so 100,000 nodes open as a picture that people
-can read. Opening a group shows the groups or nodes inside, and closing it brings
-the overview back.
+`Graph` shows a graph with more than 2,000 nodes as nested groups that all start
+closed. Each level has at most 24 groups, so 100,000 nodes open as a picture that
+people can read. The number on a group opens it and shows the groups or nodes
+inside, and the minus on its box closes it again. The largest groups have a color
+each, and everything inside a group shares it.
+
+This happens when the graph arranges itself. A graph with its own `groups`,
+`layout`, positions, `viewProjection` or pinned nodes stays as you pass it. The
+`overview` prop changes the default, in React, Vue, Svelte and Angular alike:
+
+| `overview`               | Effect                                                        |
+| ------------------------ | ------------------------------------------------------------- |
+| not set                  | Groups from more than 2,000 nodes on                          |
+| `false`                  | Always draws every node                                       |
+| `true`                   | Groups from more than 200 nodes on                            |
+| `{ groupBy, labels, … }` | The same, with the [options below](#make-the-groups-yourself) |
+
+If you know how your data is divided, name it from the outer level to the inner
+one. People recognize their own departments faster than groups of linked nodes:
+
+```tsx
+import { Graph } from '@graphspotlight/react'
+
+const departments = ['Shop', 'Finance', 'Support', 'Logistics']
+const graph = {
+  nodes: Array.from({ length: 3000 }, (_, id) => ({
+    id,
+    label: `Service ${id}`,
+    data: { department: departments[id % 4] }
+  })),
+  edges: Array.from({ length: 2999 }, (_, id) => ({
+    source: id + 1,
+    target: Math.floor(id / 3)
+  }))
+}
+
+export const App = () => (
+  <Graph
+    graph={graph}
+    overview={{ groupBy: [(node) => node.data?.department] }}
+    style={{ height: 600 }}
+  />
+)
+```
+
+- **New data.** New nodes join the group with most of their neighbors, and the
+  others keep their group and color. A graph with mostly other nodes gets groups of
+  its own.
+- **The prop can change** at any time. New `groupBy` functions count for the next
+  graph, so you can write them inline.
+- **Few groups.** Fewer than three groups tell nothing, so every node is drawn.
+- **Without a framework**, mount a `createGraphStructure`, which draws the buttons
+  of the groups, and call `startInitialLayout(engine)`. `createGraphEngine` takes the
+  same `overview` option, and `engine.setOverview()` changes it.
+- To style the closed groups or use them together with a layout of your own, make the
+  groups yourself.
+
+### Make the groups yourself
+
+`createOverviewGroups` gives you the same groups as data:
 
 ```tsx
 import { createOverviewGroups } from '@graphspotlight/analytics'
@@ -58,7 +116,8 @@ Angular, pass `groups` and `defaultCollapsedGroupIds` of the result to the input
 with these names.
 
 - **Groups.** Nodes with many edges between them form a group. It is named after
-  its most connected node, such as "Around API". Small leftovers go to "Other".
+  its most connected node, such as "Around API". Nodes with a name that others have
+  too, such as `index.ts`, come last. Small leftovers go to "Other".
 - **Your own names.** If your data has departments and teams, name them from the
   outer level to the inner one. A group that is still too large gets groups
   inside.

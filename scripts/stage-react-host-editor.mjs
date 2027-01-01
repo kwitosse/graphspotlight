@@ -20,6 +20,7 @@ assert.ok(
 const tarballDirectory = path.resolve(input)
 const required = new Set(
   [
+    'analytics',
     'core',
     'editing',
     'engine',

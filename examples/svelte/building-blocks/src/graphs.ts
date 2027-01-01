@@ -314,6 +314,8 @@ export function liveOrders(
     onedgesSkipped: (edges) => report(`Left out ${edges.length} edges`),
     graphUpdatePolicy: 'preserve',
     makeRoom: true,
+    // However large it gets, people see every order.
+    overview: false,
     pinnedNodeIds: ['shop'],
     pinOnDrag: true,
     rerouteOnDrag: true,

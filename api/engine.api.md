@@ -688,6 +688,7 @@ class GraphEngine<NodeData = unknown, EdgeData = unknown> implements GraphEventT
     setPinOnDrag(enabled: boolean): void;
     setRerouteOnDrag(options: ObstacleRouterOptions | boolean): void;
     setMakeRoom(enabled: boolean): void;
+    setOverview(overview: GraphOverviewOptions<NodeData> | boolean | undefined): void;
     // @internal
     nodesMoved(ids: readonly GraphId[]): void;
     // @internal
@@ -886,6 +887,7 @@ interface GraphEngineOptions<NodeData = unknown, EdgeData = unknown> {
     pinOnDrag?: boolean;
     rerouteOnDrag?: ObstacleRouterOptions | boolean;
     makeRoom?: boolean;
+    overview?: GraphOverviewOptions<NodeData> | boolean;
     renderScheduler?: GraphEngineRenderScheduler;
     resizeObserverFactory?: GraphEngineResizeObserverFactory | null;
     lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler;
@@ -1828,6 +1830,9 @@ interface GraphOutline {
     readonly label?: string;
     readonly style?: GraphGroupStyle;
 }
+
+// GraphOverviewOptions
+type GraphOverviewOptions<NodeData = unknown> = OverviewGroupsOptions<NodeData>;
 
 // GraphOwnGroup
 interface GraphOwnGroup {

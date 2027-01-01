@@ -48,6 +48,7 @@ import {
   type GraphEngineLayoutRun,
   type GraphEngineViewportAnimationOptions,
   type GraphFollowNewNodesOptions,
+  type GraphOverviewOptions,
   type GraphGroupBackgroundOptions,
   type GraphPositionMemory,
   type GraphStyleRules,
@@ -478,6 +479,17 @@ const graphProps = {
    * stay then. Pinned nodes always stay. Off by default.
    */
   makeRoom: { type: Boolean, default: false },
+  /**
+   * Whether a large graph starts as an overview of closed groups that people can
+   * open. By default, a graph of more than 2,000 nodes does when `Graph` arranges
+   * it and the app passes no groups and no pinned nodes. `false` always draws
+   * every node. `true`, or an object that says by what to group, already makes
+   * groups from 200 nodes on.
+   */
+  overview: {
+    type: [Boolean, Object] as PropType<boolean | GraphOverviewOptions>,
+    default: undefined
+  },
   /**
    * Nodes that keep their place in every layout and update. People can still
    * drag them. The graph takes over a list with other ids than before. People
@@ -1868,7 +1880,8 @@ export const Graph = /* @__PURE__ */ defineComponent({
         typeof props.rerouteOnDrag === 'object'
           ? { ...props.rerouteOnDrag }
           : props.rerouteOnDrag,
-        props.makeRoom
+        props.makeRoom,
+        props.overview
       ],
       () => {
         try {

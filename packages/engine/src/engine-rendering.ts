@@ -46,7 +46,6 @@ import type {
 import {
   renderColorScheme,
   resolveInteractionStyles,
-  resolveRenderTheme,
   setViewport as updateViewport
 } from '@graphspotlight/renderer/internal'
 import type {
@@ -58,6 +57,7 @@ import type {
   GraphEngineRenderScheduler
 } from './engine-options.js'
 import { MANY_NODES, nextTask } from './next-task.js'
+import { followPage, themeOnPage } from './page-theme.js'
 import { createPresentationSnapshot } from './engine-render-snapshot.js'
 import { sameRegionViewport, constrainCamera } from './engine-camera.js'
 import type { GraphViewSnapshot } from './view.js'
@@ -147,7 +147,11 @@ export function setTheme<NodeData, EdgeData>(
     throw new GraphStyleEvaluationError(
       'Style evaluation cannot change the theme reentrantly.'
     )
-  const theme = resolveRenderTheme(input)
+  if (runtime.ownTheme !== input) {
+    runtime.ownTheme = input
+    followPage(runtime, () => setTheme(runtime, input))
+  }
+  const theme = themeOnPage(runtime, input)
   if (equalInteractionTokens(theme, runtime.theme)) return false
   const snapshot = currentView(runtime)
   const styles =

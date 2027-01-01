@@ -9,7 +9,8 @@ Finished React views to copy into an app. Each folder is one template:
 - `previews/` has a light and a dark picture of every template for cards that link here.
 
 `templates.json` holds the order and the texts of the page. The build also writes one file per
-template to `r/<id>.json`, so that `npx shadcn@latest add <address>` can install it.
+template to `r/<id>.json`, so that `npx shadcn@latest add <address>` can install it, and the list
+of all templates to `r/registry.json`, which the shadcn directory needs.
 
 ## Run
 

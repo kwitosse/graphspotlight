@@ -72,7 +72,7 @@ export interface AnalysisStyles {
 
 // The same order of hues for both backgrounds. Neighbors in the list stay
 // apart for people with a color vision deficiency.
-const COLORS = {
+export const GROUP_COLORS = {
   light: [
     '#257de0',
     '#f47230',
@@ -94,7 +94,8 @@ const COLORS = {
     '#eb6263'
   ]
 }
-const OTHER = { light: '#8a94a8', dark: '#77839a' }
+/** For what has no color of its own. */
+export const OTHER_COLOR = { light: '#8a94a8', dark: '#77839a' }
 
 /**
  * Turns the result of an analysis into style rules and a legend. Groups become
@@ -109,8 +110,8 @@ export function createAnalysisStyles(
   const { groups, sizes, edgeWidths, colorScheme = 'light' } = options
   const [minimum, maximum] = readRange(options.radius ?? [8, 28], 'radius')
   const [thinnest, widest] = readRange(options.width ?? [1, 8], 'width')
-  const colors = options.colors ?? COLORS[colorScheme]
-  const otherColor = options.otherColor ?? OTHER[colorScheme]
+  const colors = options.colors ?? GROUP_COLORS[colorScheme]
+  const otherColor = options.otherColor ?? OTHER_COLOR[colorScheme]
 
   const legend = [...(groups ?? [])]
     .filter(({ nodeIds }) => nodeIds.length > 1)

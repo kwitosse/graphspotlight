@@ -973,6 +973,7 @@ export const isLineContext = GraphEdgeLineDirective.ngTemplateContextGuard
         (edgesSkipped)="action.set('Left out ' + $event.length + ' edges')"
         [graphUpdatePolicy]="updatePolicy"
         [makeRoom]="true"
+        [overview]="false"
         [(pinnedNodeIds)]="pinned"
         [pinOnDrag]="true"
         [rerouteOnDrag]="true"

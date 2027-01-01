@@ -517,6 +517,7 @@ class Example {
         graph.pinOnDrag() || 'dragging does not pin',
         graph.rerouteOnDrag() || 'dragging keeps the routes',
         graph.makeRoom() || 'known nodes stay',
+        graph.overview() === undefined && 'overview when large',
         graph.invalidEdges() === 'skip' || 'every edge must be valid',
         graph.labels()?.mode ?? 'labels where they fit',
         graph.description() === true && 'describes itself',

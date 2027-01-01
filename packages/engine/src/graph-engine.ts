@@ -55,7 +55,6 @@ import {
   worldToScreen,
   resolveGraphItemAnchor,
   screenToWorld,
-  resolveRenderTheme,
   mergeInteractionRenderState,
   renderColorScheme,
   normalizeDisplayDetailOptions
@@ -208,6 +207,12 @@ import {
 import { changePins, setPinnedNodeIds } from './pins.js'
 import { rerouteMovedEdges, setRerouteOnDrag } from './reroute-edges.js'
 import { setMakeRoom } from './growth-room.js'
+import { themeOnPage } from './page-theme.js'
+import {
+  readOverview,
+  setOverview,
+  type GraphOverviewOptions
+} from './overview.js'
 import { hasMadeRoom } from './position-memory.js'
 import { prepareLayoutTransition } from './layout-transition.js'
 import type {
@@ -288,7 +293,8 @@ export class GraphEngine<
       this.state,
       options.viewport ?? createViewport()
     )
-    this.state.theme = resolveRenderTheme(options.theme)
+    this.state.ownTheme = options.theme
+    this.state.theme = themeOnPage(this.state, options.theme)
     this.state.additionalLabels = normalizeAdditionalLabels(
       options.additionalLabels ?? []
     )
@@ -315,6 +321,7 @@ export class GraphEngine<
     this.state.pinOnDrag = options.pinOnDrag ?? false
     setRerouteOnDrag(this.state, options.rerouteOnDrag ?? false)
     setMakeRoom(this.state, options.makeRoom ?? false)
+    this.state.overview = readOverview(options.overview)
     this.state.renderScheduler =
       options.renderScheduler ?? defaultRenderScheduler
     this.state.lifecycleObserverErrorHandler =
@@ -810,7 +817,7 @@ export class GraphEngine<
 
   /**
    * Replace the theme without recreating the engine. Omitted fields use the SDK
-   * defaults. Node positions stay, so rerun the layout if node sizes changed.
+   * defaults, which are dark on a dark page while the theme names no color. Node positions stay, so rerun the layout if node sizes changed.
    * Returns false for an equivalent theme.
    */
   setTheme(theme?: RenderThemeInput): boolean {
@@ -1099,6 +1106,16 @@ export class GraphEngine<
    */
   setMakeRoom(enabled: boolean): void {
     setMakeRoom(this.state, enabled)
+  }
+
+  /**
+   * Turns the overview of a large graph on or off, see
+   * `GraphEngineOptions.overview`. `false` shows every node again.
+   */
+  setOverview(
+    overview: boolean | GraphOverviewOptions<NodeData> | undefined
+  ): void {
+    setOverview(this.state, overview)
   }
 
   /**

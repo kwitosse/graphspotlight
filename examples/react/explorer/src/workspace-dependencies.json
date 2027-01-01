@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:8a439b782e3c9f9159213244ac45fc1cece07373ad34118d5d9f4b6db8ff86b8",
+    "revision": "sha256:d31804bdd431f74591ed35ad47e29e93e16bae44f0b624505b2008120e1d26ca",
     "license": "MIT",
     "licensePath": "LICENSE",
     "licenseSha256": "184b9a4a778f5003c2d1942a06944baee0ceab337ab54ae1d5073c16fd6499ab",
@@ -72,7 +72,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Pure graph analysis over public graph snapshots",
       "manifestPath": "packages/analytics/package.json",
-      "manifestSha256": "4e4ac10bcd6f8773849578429f8f9322eb175e7664b9eab0751acbe6dde221a7"
+      "manifestSha256": "adf0c914d17019171c354527236ae1067ac8313b1ca194f5f7bf26777ab6a032"
     },
     {
       "name": "@graphspotlight/angular",
@@ -104,7 +104,7 @@
       "license": "MIT",
       "description": "GraphSpotlight: Framework-independent graph orchestration and lifecycle",
       "manifestPath": "packages/engine/package.json",
-      "manifestSha256": "4ac5efd1e40eb36d0ff903e3ddf4593b05af0c227c065a264bed544daf373211"
+      "manifestSha256": "c86195ae68ad2b4a15c3ecc4a3ac3179111c53d65549dfe4e8f75315e24ef604"
     },
     {
       "name": "@graphspotlight/event-timeline",
@@ -381,6 +381,13 @@
       "section": "dependencies",
       "range": "workspace:*",
       "manifestPath": "packages/editing/package.json"
+    },
+    {
+      "source": "@graphspotlight/engine",
+      "target": "@graphspotlight/analytics",
+      "section": "dependencies",
+      "range": "workspace:*",
+      "manifestPath": "packages/engine/package.json"
     },
     {
       "source": "@graphspotlight/engine",

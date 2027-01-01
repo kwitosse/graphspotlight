@@ -116,6 +116,10 @@ import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
 import pinsSource from './recipes/graph-pins?raw'
 import { BakeryMorning } from './recipes/growing-cards'
 import growingCardsSource from './recipes/growing-cards?raw'
+import { ParcelNetwork } from './recipes/graph-overview'
+import graphOverviewSource from './recipes/graph-overview?raw'
+import { mountHandbook } from './recipes/engine-overview'
+import engineOverviewSource from './recipes/engine-overview?raw'
 import { mountWalk } from './recipes/engine-pins'
 import enginePinsSource from './recipes/engine-pins?raw'
 import { ShortFilm } from './recipes/graph-reroute'
@@ -1606,6 +1610,66 @@ export const NamesOutside = {
       <Source source={outsideSource} />
     </Chrome>
   )
+}
+
+export const GraphOverview = {
+  name: 'Open a large graph in groups',
+  render: () => (
+    <Chrome>
+      <h1>Open a large graph in groups</h1>
+      <p>
+        A graph with more than 2,000 nodes starts as an overview. Press the
+        number on a group to look inside. Without a theme, the graph is light or
+        dark like the page around it. The network is invented.
+      </p>
+      <ParcelNetwork />
+      <Source source={graphOverviewSource} />
+    </Chrome>
+  )
+}
+
+export const OverviewWithoutReact = {
+  name: 'Open a large graph in groups without React',
+  render: function OverviewWithoutReact() {
+    const host = useRef<HTMLDivElement>(null)
+    const handbook = useRef<ReturnType<typeof mountHandbook> | null>(null)
+    const [count, setCount] = useState(0)
+    useEffect(() => {
+      const own = (handbook.current = mountHandbook(host.current!, setCount))
+      return () => {
+        handbook.current = null
+        own.destroy()
+      }
+    }, [])
+    return (
+      <Chrome>
+        <h1>Open a large graph in groups without React</h1>
+        <p>
+          The engine finds the groups, and a graph structure draws their
+          buttons. The handbook is invented.
+        </p>
+        <div className="catalog-controls">
+          <label>
+            <input
+              type="checkbox"
+              defaultChecked
+              onChange={(event) =>
+                handbook.current?.showChapters(event.target.checked)
+              }
+            />{' '}
+            Show chapters
+          </label>
+          <output role="status">{count} nodes and groups</output>
+        </div>
+        <div
+          ref={host}
+          aria-label="Pages of a handbook"
+          style={{ position: 'relative', width: '100%', height: 560 }}
+        />
+        <Source source={engineOverviewSource} />
+      </Chrome>
+    )
+  }
 }
 
 export const PinsWithoutReact = {
