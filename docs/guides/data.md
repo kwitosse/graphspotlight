@@ -41,6 +41,9 @@ const graph = {
 }
 ```
 
+A node can also have a `type`, which gives it a color, and a `color` and `size` of its
+own. See [color nodes by data](./common-tasks.md#color-nodes-by-data).
+
 In the vanilla tutorial, use this value as the engine's `graph` option. In
 React, replace the top-level `graph` constant. Save: the circular layout now
 shows four nodes and three connections, including Orders → Payments.

@@ -1,4 +1,5 @@
 import type { GraphId } from '@graphspotlight/core'
+import { GROUP_COLORS, OTHER_COLOR } from '@graphspotlight/core/internal'
 
 export interface AnalysisGroup {
   readonly nodeIds: readonly GraphId[]
@@ -69,33 +70,6 @@ export interface AnalysisStyles {
   /** One entry for each colored group, largest first. */
   readonly legend: readonly AnalysisLegendEntry[]
 }
-
-// The same order of hues for both backgrounds. Neighbors in the list stay
-// apart for people with a color vision deficiency.
-export const GROUP_COLORS = {
-  light: [
-    '#257de0',
-    '#f47230',
-    '#00b894',
-    '#f2a600',
-    '#ee7fac',
-    '#008a17',
-    '#6a4ce2',
-    '#ec4647'
-  ],
-  dark: [
-    '#338ced',
-    '#e76624',
-    '#00a888',
-    '#d28e05',
-    '#e24d8b',
-    '#0aac23',
-    '#9887ef',
-    '#eb6263'
-  ]
-}
-/** For what has no color of its own. */
-export const OTHER_COLOR = { light: '#8a94a8', dark: '#77839a' }
 
 /**
  * Turns the result of an analysis into style rules and a legend. Groups become

@@ -246,7 +246,7 @@ type GraphChangesVersion = 'after' | 'before' | 'both';
 class GraphComponent implements OnDestroy {
     readonly graph: import("@angular/core").InputSignal<RawGraphInput<any, any>>;
     readonly invalidEdges: import("@angular/core").InputSignal<"error" | "skip">;
-    readonly graphUpdatePolicy: import("@angular/core").InputSignal<"preserve" | "relayout">;
+    readonly graphUpdatePolicy: import("@angular/core").InputSignal<"auto" | "preserve" | "relayout">;
     readonly layout: import("@angular/core").InputSignal<CustomGraphLayout<any, any> | null | undefined>;
     readonly createLayout: import("@angular/core").InputSignal<(() => CustomGraphLayout<any, any> & {
         dispose?(): void;

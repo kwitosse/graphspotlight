@@ -97,6 +97,7 @@ export async function runGraphLayout<NodeData, EdgeData>(
   layout: unknown,
   options: GraphEngineLayoutOptions | undefined
 ): Promise<GraphEngineLayoutRun | null> {
+  engine['state'].viewAfterUpdate = null
   if (layout === null || engine['state'].layout)
     return engine.runLayout(options)
   engine.cancelPositionWork()

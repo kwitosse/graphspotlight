@@ -399,8 +399,9 @@ All options are in [search, filter and inspect](../guides/explore.md).
 
 - **Mount:** one engine and one `CanvasGraphRenderer` (or `rendererFactory()`)
   per mounted host `div`. `ready` fires with the exposed handle.
-- **Prop updates:** a new `graph` reference is loaded into the same engine and
-  re-laid out (`graphUpdatePolicy: 'preserve'` arranges and fits only the
+- **Prop updates:** a new `graph` reference is loaded into the same engine. It
+  is arranged again if it connects other nodes than before, and the camera keeps what
+  a person zoomed to (`graphUpdatePolicy: 'preserve'` arranges and fits only the
   first data, then keeps positions and viewport and places new nodes next to
   their neighbors). Without a `layout`, the new arrangement stays close to the
   old one. All other props except `rendererFactory` update in place, so

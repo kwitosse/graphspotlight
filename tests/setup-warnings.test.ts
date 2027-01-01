@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import type { RawNode } from '@graphspotlight/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 describe('setup warnings', () => {
@@ -25,8 +26,8 @@ describe('setup warnings', () => {
   it('names fields that have no effect, once each', async () => {
     const graph = {
       nodes: [
-        { id: 'a', color: 'red', x: 1, y: 2 },
-        { id: 'b', color: 'blue' }
+        { id: 'a', fill: 'red', x: 1, y: 2 },
+        { id: 'b', fill: 'blue' }
       ],
       edges: [{ id: 'ab', source: 'a', target: 'b', width: 3 }]
     }
@@ -34,8 +35,25 @@ describe('setup warnings', () => {
     engine.loadGraph(graph)
     expect(await messages()).toEqual([
       expect.stringMatching(/"x" of a node.*position: \{ x, y \}/),
-      expect.stringMatching(/"color" of a node.*styleRules/),
+      expect.stringMatching(/"fill" of a node.*styleRules/),
       expect.stringMatching(/"width" of an edge/)
+    ])
+    engine.destroy()
+  })
+
+  it('names a color or a size that cannot be meant', async () => {
+    const nodes = [
+      { id: 'a', color: 7 },
+      { id: 'b', size: '12' },
+      { id: 'c', color: 'red', size: 48_000 }
+    ]
+    const engine = new GraphEngine({
+      graph: { nodes: nodes as unknown as RawNode[] }
+    })
+    expect(await messages()).toEqual([
+      expect.stringContaining('"color" of a node'),
+      expect.stringContaining('"size" of a node'),
+      expect.stringMatching(/48000 units wide/)
     ])
     engine.destroy()
   })
@@ -45,9 +63,10 @@ describe('setup warnings', () => {
       graph: {
         nodes: [
           { id: 'a', label: 'A', data: { color: 'red', size: 4 } },
+          { id: 'c', type: 'service', color: 'red', size: 40 },
           { id: 'b', position: { x: 0, y: 0 }, attributes: {} }
         ],
-        edges: [{ source: 'a', target: 'b', directed: true }]
+        edges: [{ source: 'a', target: 'b', directed: true, color: 'red' }]
       }
     })
     expect(await messages()).toEqual([])

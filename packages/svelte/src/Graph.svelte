@@ -25,6 +25,9 @@
     missingLayersError,
     type NodeCardGroup,
     hasNoPlaces,
+    holdView,
+    releaseView,
+    startDataUpdate,
     centerGraphOnNode,
     createGraphPins,
     createSkippedEdgeReport,
@@ -500,7 +503,10 @@
       const disconnect = cardHost.connect(mounted, layers, host, (isFirst) => {
         if (isFirst) waitsForCards = false
         // The layout of new data did not know how large its cards are.
-        else if (!preserves()) layoutRequest += 1
+        else if (!preserves()) {
+          holdView(mounted, props)
+          layoutRequest += 1
+        }
       })
       return () => {
         waitsForCards = false
@@ -554,11 +560,15 @@
   /** Shows a new graph or layout, and arranges the nodes where that needs it. */
   function arrange(mounted: GraphEngine) {
     const first = arrangedEngine !== mounted
-    const preserve = preserves()
     const layoutChanged =
       arrangedLayout[0] !== createLayout || arrangedLayout[1] !== layoutProp
     const requested = layoutRequest !== handledLayoutRequest
     const settled = first && restored
+    let update: ReturnType<typeof startDataUpdate> | undefined
+    if (layoutChanged) releaseView(mounted)
+    else if (!first && appliedGraph !== graph)
+      update = startDataUpdate(mounted, graph, props, (createLayout ?? layoutProp) != null)
+    const preserve = update ? update === 'places' : preserves()
     let needsLayout = !preserve || (first && !settled) || layoutChanged || requested
     // The positions of an old layout are no reason to keep them.
     const anew =
@@ -572,7 +582,8 @@
         if (preserve) {
           positionMemory.capture(mounted.snapshot())
           if (awaitsLayout(graph)) needsLayout = true
-          input?.updateGraph(graph)
+          if (input?.updateGraph(graph) === 'applied' && arranging)
+            needsLayout = true
         } else {
           // The dragged node can be gone or somewhere else.
           input?.controller.pointerCancel(undefined, 'graph-updated')
@@ -662,6 +673,7 @@
             if (current) arranging = false
           })
       } else if (
+        update !== 'view' &&
         !appOwnsCamera() &&
         ((first && preserve) ||
           (!requested && mounted.snapshot().nodes.some(({ position }) => position)))

@@ -90,6 +90,9 @@ interface FilledArea {
     readonly opacity?: number;
 }
 
+// GRAPHORA_DARK_THEME
+const GRAPHORA_DARK_THEME: ResolvedTheme;
+
 // GRAPHORA_STYLE_ATTRIBUTE
 const GRAPHORA_STYLE_ATTRIBUTE = "graphora:style";
 

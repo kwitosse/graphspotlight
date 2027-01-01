@@ -42,6 +42,10 @@ export default defineConfig({
         /index\.js$/,
         'internal.js'
       ),
+      '@graphspotlight/core/internal': packageEntry('core').replace(
+        /index\.js$/,
+        'internal.js'
+      ),
       '@graphspotlight/analytics': packageEntry('analytics'),
       '@graphspotlight/core': packageEntry('core'),
       '@graphspotlight/engine': packageEntry('engine'),

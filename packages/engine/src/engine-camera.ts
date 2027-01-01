@@ -1,3 +1,4 @@
+import type { Point } from '@graphspotlight/core'
 import { boundsOfPoints } from './view.js'
 import { fitClearOfCovers } from './covered-areas.js'
 import type { EngineState } from './engine-state.js'
@@ -317,11 +318,13 @@ export function repeatLastFit<NodeData, EdgeData>(
   runtime: EngineState<NodeData, EdgeData>
 ): void {
   const { lastFit } = runtime
-  const viewport = runtime.layoutTransition?.camera ?? runtime.viewport
-  if (!lastFit || !sameRegionViewport(lastFit.viewport, viewport)) return
+  if (!lastFit || isViewMoved(runtime) || lastFit.when?.() === false) return
   if (lastFit.ofLayout) showHiddenItems(runtime)
   fitToView(runtime, lastFit.options)
-  runtime.lastFit = { ...runtime.lastFit!, ofLayout: lastFit.ofLayout }
+  runtime.lastFit = {
+    ...lastFit,
+    viewport: runtime.lastFit?.viewport ?? lastFit.viewport
+  }
 }
 
 export function getFitViewport<NodeData, EdgeData>(
@@ -587,12 +590,20 @@ export function fitViewportAfterLayout<NodeData, EdgeData>(
   options: GraphEngineLayoutOptions
 ): ViewportState {
   if (result.positions.length === 0) return viewport
-  if (options.fitToView === undefined || options.fitToView === false)
-    return viewport
-  if (options.fitToView !== true) validateFitOptions(options.fitToView)
+  const held = runtime.viewAfterUpdate
+  runtime.viewAfterUpdate = null
+  const when = runtime.lastFit?.when
+  const fitToView =
+    options.fitToView ??
+    (held === 'fit' && (!when || reachesOut(viewport, result.bounds)))
+  if (options.fitToView === false) return viewport
+  if (held && held !== 'fit')
+    return followPlaces(runtime, viewport, held, result)
+  if (fitToView === false) return viewport
+  if (fitToView !== true) validateFitOptions(fitToView)
   const waiting = awaitsHostSize(runtime)
   const fit = resolveLayoutFit(
-    options.fitToView,
+    fitToView,
     waiting ? Infinity : Math.min(viewport.width, viewport.height)
   )
   if (waiting || !hasRoomFor(viewport, fit)) {
@@ -601,6 +612,73 @@ export function fitViewportAfterLayout<NodeData, EdgeData>(
   }
   runtime.fitWhenSized = null
   return fitAndRemember(runtime, viewport, result, fit)
+}
+
+/**
+ * Keeps nodes where they are on the screen while a layout moves the graph. They
+ * rarely all move alike, so those near the middle of the view count most.
+ */
+function followPlaces<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  viewport: ViewportState,
+  places: ReadonlyMap<string, Point>,
+  result: LayoutResult
+): ViewportState {
+  const { center, zoom } = viewport
+  const moves = result.positions.flatMap(({ key, position }) => {
+    const before = places.get(key)
+    if (!before) return []
+    const distance = Math.hypot(before.x - center.x, before.y - center.y) * zoom
+    return {
+      x: position.x - before.x,
+      y: position.y - before.y,
+      weight: 1 / (NEAR_MIDDLE ** 2 + distance ** 2)
+    }
+  })
+  const half = moves.reduce((sum, { weight }) => sum + weight, 0) / 2
+  const median = (axis: 'x' | 'y') => {
+    let sum = 0
+    return (
+      moves
+        .sort((a, b) => a[axis] - b[axis])
+        .find(({ weight }) => (sum += weight) >= half)?.[axis] ?? 0
+    )
+  }
+  return constrainCamera(
+    runtime,
+    updateViewport(viewport, {
+      center: { x: center.x + median('x'), y: center.y + median('y') }
+    })
+  )
+}
+
+/** Pixels from the middle of the view within which nodes count about the same. */
+const NEAR_MIDDLE = 40
+
+function reachesOut(
+  { center, zoom, width, height }: ViewportState,
+  bounds: LayoutResult['bounds']
+): boolean {
+  return (
+    bounds !== null &&
+    (Math.max(center.x - bounds.minX, bounds.maxX - center.x) * zoom >
+      width / 2 ||
+      Math.max(center.y - bounds.minY, bounds.maxY - center.y) * zoom >
+        height / 2)
+  )
+}
+
+/** Whether something else moved the camera since it last showed the whole graph. */
+export function isViewMoved<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>
+): boolean {
+  return (
+    !!runtime.lastFit &&
+    !sameRegionViewport(
+      runtime.lastFit.viewport,
+      runtime.layoutTransition?.camera ?? runtime.viewport
+    )
+  )
 }
 
 /** Remembers the fit, so that a new inset can repeat it. */
@@ -714,12 +792,18 @@ export function resize<NodeData, EdgeData>(
   )
     return runtime.viewport
 
+  const fitted = isViewMoved(runtime) ? null : runtime.lastFit
   runtime.viewportGeneration++
   if (!runtime.layoutTransition) runtime.animation?.cancel()
 
   resizeRenderer(runtime, size)
   const resized = runtime.viewport
   fitOnceSized(runtime)
+  // Nobody moved the camera, so the whole graph stays in view.
+  if (fitted && runtime.lastFit === fitted && !runtime.layoutTransition) {
+    runtime.lastFit = { ...fitted, viewport: resized }
+    if (hasRoomFor(resized, fitted.options)) repeatLastFit(runtime)
+  }
   scheduleRenderIfMounted(runtime, 'resize')
   reportLayoutFit(runtime, resized)
 

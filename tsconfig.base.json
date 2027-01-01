@@ -15,6 +15,7 @@
       "@graphspotlight/analytics/internal": [
         "packages/analytics/src/internal.ts"
       ],
+      "@graphspotlight/core/internal": ["packages/core/src/internal.ts"],
       "@graphspotlight/renderer/internal": [
         "packages/renderer/src/internal.ts"
       ],

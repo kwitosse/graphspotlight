@@ -35,6 +35,16 @@ export interface RawNode<NodeData = unknown> {
   data?: NodeData
   label?: string
   position?: Point
+  /**
+   * What kind of thing the node is, such as `'service'`. Nodes of one type have
+   * the same color, unless something else says how they look. Style rules read
+   * it from `node.attributes.type`.
+   */
+  type?: string
+  /** A CSS color for this node, which wins over the theme and style rules. */
+  color?: string
+  /** How wide the node is, in the units of its position. The default is 32. */
+  size?: number
   attributes?: GraphAttributes
 }
 
@@ -45,6 +55,8 @@ export interface RawEdge<EdgeData = unknown> {
   data?: EdgeData
   label?: string
   directed?: boolean
+  /** A CSS color for this edge, which wins over the theme and style rules. */
+  color?: string
   attributes?: GraphAttributes
 }
 

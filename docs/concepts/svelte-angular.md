@@ -122,9 +122,10 @@ The payloads are the same as in [React](react.md).
 
 ## Live data
 
-By default, a new `graph` is arranged and framed again. Without your own layout,
-nodes stay close to where they were. For data that changes
-while people look at it, set `graphUpdatePolicy` to `'preserve'`. Known nodes, the
+By default, a new `graph` that connects the same nodes moves nothing. Other data is
+arranged again, and the camera keeps what a person zoomed to. Without your own
+layout, nodes stay close to where they were. For data that changes while people look
+at it, set `graphUpdatePolicy` to `'preserve'`. Known nodes, the
 selection and the camera stay as they are, and new nodes appear next to their
 neighbors, [in the direction of the edges](../guides/common-tasks.md#load-more-data-without-moving-the-graph):
 

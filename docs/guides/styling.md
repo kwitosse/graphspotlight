@@ -12,7 +12,8 @@ feedback for hover, focus, selection, highlight, dimming, and drag.
 [Open the live custom styles example](../../vanilla/custom-styles/index.html) or
 [view its deployed source](../../source/examples/vanilla/custom-styles/src/main.ts.html).
 
-For a first change, [color nodes by a field in your data](./common-tasks.md#color-nodes-by-data).
+Without any styles, nodes are colored by their `type`, and the best connected ones are
+larger. For a first change, [color nodes by a field in your data](./common-tasks.md#color-nodes-by-data).
 
 ## Set the base theme
 
@@ -123,6 +124,9 @@ Caller-supplied measurements and padding remain your responsibility.
 [Rule example source](../../source/examples/vanilla/custom-styles/src/main.ts.html).
 
 ## Override individual nodes and edges
+
+`color` and `size` on a node and `color` on an edge are the short way. For
+everything else, use the style attribute:
 
 ```ts
 import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer'

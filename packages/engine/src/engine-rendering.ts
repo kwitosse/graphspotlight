@@ -20,6 +20,7 @@ import {
   publishWithRegionInvalidation,
   invalidateRegion
 } from './region-changes.js'
+import type { EvaluatedStyles } from './style-rules.js'
 import type {
   GraphNodeMeasurement,
   GraphNodeMeasurementOptions,
@@ -61,6 +62,7 @@ import { followPage, themeOnPage } from './page-theme.js'
 import { createPresentationSnapshot } from './engine-render-snapshot.js'
 import { sameRegionViewport, constrainCamera } from './engine-camera.js'
 import type { GraphViewSnapshot } from './view.js'
+import { withAutomaticLook } from './automatic-look.js'
 import { evaluateStyles } from './evaluated-styles.js'
 
 /**
@@ -73,6 +75,22 @@ function currentView<NodeData, EdgeData>(
   return runtime.viewRuntime.getState().status === 'stale'
     ? null
     : runtime.engine.viewSnapshot()
+}
+
+/** Null when only the rules of the app could tell. */
+function currentStyles<NodeData, EdgeData>(
+  runtime: EngineState<NodeData, EdgeData>,
+  snapshot: GraphViewSnapshot<NodeData, EdgeData>
+): EvaluatedStyles | null {
+  const { styleEvaluation, styleRules } = runtime
+  if (
+    styleEvaluation?.view === snapshot &&
+    !(styleEvaluation.result instanceof GraphStyleEvaluationError)
+  )
+    return styleEvaluation.result
+  return styleRules.nodes.length === 0 && styleRules.edges.length === 0
+    ? withAutomaticLook(runtime, snapshot, EMPTY_EVALUATED_STYLES, styleRules)
+    : null
 }
 
 export function setStyleRules<NodeData, EdgeData>(
@@ -95,16 +113,7 @@ export function setStyleRules<NodeData, EdgeData>(
       })
     : app
   const snapshot = currentView(runtime)
-  const previous =
-    snapshot === null
-      ? null
-      : runtime.styleEvaluation?.view === snapshot &&
-          !(runtime.styleEvaluation.result instanceof GraphStyleEvaluationError)
-        ? runtime.styleEvaluation.result
-        : runtime.styleRules.nodes.length === 0 &&
-            runtime.styleRules.edges.length === 0
-          ? EMPTY_EVALUATED_STYLES
-          : null
+  const previous = snapshot && currentStyles(runtime, snapshot)
   const result =
     snapshot === null ? null : evaluateStyles(runtime, snapshot, config)
   const sameGeometry =
@@ -154,19 +163,30 @@ export function setTheme<NodeData, EdgeData>(
   const theme = themeOnPage(runtime, input)
   if (equalInteractionTokens(theme, runtime.theme)) return false
   const snapshot = currentView(runtime)
-  const styles =
-    runtime.styleRules.nodes.length === 0 &&
-    runtime.styleRules.edges.length === 0
-      ? EMPTY_EVALUATED_STYLES
-      : runtime.styleEvaluation?.view === snapshot &&
-          !(runtime.styleEvaluation.result instanceof GraphStyleEvaluationError)
-        ? runtime.styleEvaluation.result
-        : null
+  const before = snapshot && currentStyles(runtime, snapshot)
+  const previousTheme = runtime.theme
+  runtime.theme = theme
+  // The automatic look depends on the theme.
+  const after =
+    snapshot &&
+    before &&
+    withAutomaticLook(
+      runtime,
+      snapshot,
+      before.ofRules ?? before,
+      runtime.styleRules
+    )
   const sameGeometry =
     snapshot !== null &&
-    styles !== null &&
-    equalStyleGeometry(snapshot, runtime.theme, styles, styles, theme)
-  runtime.theme = theme
+    before !== null &&
+    after !== null &&
+    equalStyleGeometry(snapshot, previousTheme, before, after, theme)
+  if (snapshot && after)
+    runtime.styleEvaluation = {
+      view: snapshot,
+      rules: runtime.styleRules,
+      result: after
+    }
   runtime.interactionStyles =
     runtime.interactionPalettes[renderColorScheme(theme)]
   runtime.renderSnapshotCache = null

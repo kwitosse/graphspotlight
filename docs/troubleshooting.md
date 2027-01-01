@@ -166,8 +166,11 @@ state-derived values. A new `graph` object is a data update, and a new
 again only when their options change. A new `theme` or `interactionStyles` object
 only restyles the graph.
 
-For filters and incremental data changes, consider
-`graphUpdatePolicy="preserve"`. The default is `relayout`.
+By default, a new `graph` object moves nothing if it connects the same nodes as
+before. With a layout of your own, its data has to be equal too, because the layout
+can read it. When nodes or edges change, the layout runs again, and the camera
+keeps what a person zoomed to. For filters and live data, consider
+`graphUpdatePolicy="preserve"`, which moves no known node.
 
 ## Pointer input does nothing
 

@@ -53,19 +53,20 @@ With server rendering, read
   `data`. A fixed place is `position: { x, y }`, not `x` and `y` on the node.
   An edge has `id`, `source` and `target`. It is drawn as an arrow, unless you set
   `directed: false`.
-- Nodes and edges have no `color`, `size`, `width` or `type` field. Style them
-  with `styleRules`, or with the style attribute shown under "Draw nodes as
-  cards". The console names such a field once.
+- A `type` on a node gives all nodes of that type one color. `color` and `size`
+  on a node and `color` on an edge set the look of that item. There is no `width`,
+  `fill` or `shape` field. Use `styleRules`, or the style attribute shown under
+  "Draw nodes as cards". The console names such a field once.
 - Every node ID is unique, and every `source` and `target` names an existing
   node. Otherwise the graph is rejected with an error that names the edge.
 - The graph fills its parent. Give the parent or the graph a height, or it stays
   blank.
 - Create `graph`, `styleRules`, `viewFilters` and `visuals`
   outside the component or with `useMemo`. An object literal in JSX is new on
-  every render and can arrange the graph again.
-- Set `graphUpdatePolicy="preserve"` when data is added later.
-  Without it, a new `graph` object arranges and frames everything
-  again.
+  every render and costs time.
+- Set `graphUpdatePolicy="preserve"` when data is added later and known
+  nodes must not move. Without it, the layout runs again when nodes or edges
+  change, and the camera keeps what a person zoomed to.
   Add `makeRoom` to let nearby nodes move aside for new ones, and for cards
   that open. Do not run the layout again for an open card.
 - Look for a prop or a ready-made part before you build a control, a layer, a layout

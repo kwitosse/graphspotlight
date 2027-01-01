@@ -116,6 +116,8 @@ import { Allotment, Bakery, PinnedCards } from './recipes/graph-pins'
 import pinsSource from './recipes/graph-pins?raw'
 import { BakeryMorning } from './recipes/growing-cards'
 import growingCardsSource from './recipes/growing-cards?raw'
+import { WebShop } from './recipes/automatic-look'
+import automaticLookSource from './recipes/automatic-look?raw'
 import { ParcelNetwork } from './recipes/graph-overview'
 import graphOverviewSource from './recipes/graph-overview?raw'
 import { mountHandbook } from './recipes/engine-overview'
@@ -1608,6 +1610,22 @@ export const NamesOutside = {
       </p>
       <Orchestra />
       <Source source={outsideSource} />
+    </Chrome>
+  )
+}
+
+export const AutomaticLook = {
+  name: 'Color nodes by their type',
+  render: () => (
+    <Chrome>
+      <h1>Color nodes by their type</h1>
+      <p>
+        The graph gets nodes with a type and no styles. Zoom in and add a
+        helper: the view stays. Make the graph narrow before you zoom: it still
+        shows everything. The web shop is invented.
+      </p>
+      <WebShop />
+      <Source source={automaticLookSource} />
     </Chrome>
   )
 }

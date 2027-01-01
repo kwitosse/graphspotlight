@@ -37,6 +37,10 @@ async function bundle(code: string) {
       resolve: {
         alias: [
           {
+            find: '@graphspotlight/core/internal',
+            replacement: path.join(root, 'packages/core/dist/internal.js')
+          },
+          {
             find: '@graphspotlight/layouts/browser',
             replacement: path.join(root, 'packages/layouts/dist/browser.js')
           },
