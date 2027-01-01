@@ -14,6 +14,7 @@ import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer/internal'
 import { hasNoPlaces } from './binding-props.js'
 import { isViewMoved } from './engine-camera.js'
 import type { GraphEngine } from './graph-engine.js'
+import { isObject } from './is-object.js'
 
 /** What a component does with a new graph object. */
 export type GraphUpdatePolicy = 'auto' | 'relayout' | 'preserve'
@@ -221,9 +222,6 @@ function isSameValue(a: unknown, b: unknown, depth = 0): boolean {
     )
   )
 }
-
-export const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
 
 /** Other objects, such as a Map, can hold more than their fields show. */
 function isPlain(value: object): boolean {

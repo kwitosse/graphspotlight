@@ -8,9 +8,9 @@ import {
   renderColorScheme
 } from '@graphspotlight/renderer/internal'
 
-import { isObject } from './data-update.js'
 import type { EngineState } from './engine-state.js'
 import { isGroupViewNode } from './group-node-id.js'
+import { isObject } from './is-object.js'
 import { showsOverview } from './overview.js'
 import type {
   EvaluatedStyles,

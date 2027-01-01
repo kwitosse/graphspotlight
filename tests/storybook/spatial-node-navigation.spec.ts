@@ -131,17 +131,24 @@ test('only the focused surface owns unmodified arrows and offscreen centers cann
   await expect(status).toContainText('Focused Hub.')
   await note.evaluate((el) => el.remove())
   await graph.focus()
-  await page.setViewportSize({ width: 280, height: 755 })
+  // Too narrow for the padding of the fit, so the camera stays as it is.
+  await graph.evaluate((surface) => {
+    surface.style.width = '60px'
+  })
   await expect
     .poll(() => graph.evaluate((el) => el.clientWidth))
-    .toBeLessThan(280)
+    .toBeLessThan(61)
   await graph.press('ArrowRight')
   await expect(page.getByText('No node right of Hub.')).toBeVisible()
   await expect(status).toContainText('Focused Hub.')
-  await page.setViewportSize({ width: 1280, height: 720 })
+  await graph.evaluate((surface) => {
+    surface.style.width = ''
+  })
+  await page.setViewportSize({ width: 280, height: 755 })
   await expect
     .poll(() => graph.evaluate((el) => el.clientWidth))
-    .toBeGreaterThan(1000)
+    .toBeGreaterThan(200)
+  // The whole graph is in view again, also in a narrow window.
   await graph.press('ArrowRight')
   await expect(status).toContainText('Focused Cache.')
 })
