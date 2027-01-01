@@ -12,6 +12,7 @@ import { bundleNotices } from './bundle-notices.mjs'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const example = path.join(root, 'examples/vue/standalone-2.7')
 const sdkPackages = [
+  'analytics',
   'core',
   'engine',
   'interactions',

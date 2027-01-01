@@ -63,6 +63,10 @@ export default defineConfig({
       '@graphspotlight/editing': packageEntry('editing'),
       '@graphspotlight/adapter-csv': packageEntry('adapter-csv'),
       '@graphspotlight/adapter-graphology': packageEntry('adapter-graphology'),
+      '@graphspotlight/analytics/internal': packageEntry('analytics').replace(
+        /index\.js$/,
+        'internal.js'
+      ),
       '@graphspotlight/analytics': packageEntry('analytics'),
       '@graphspotlight/core': packageEntry('core'),
       '@graphspotlight/engine': packageEntry('engine'),

@@ -131,6 +131,7 @@ async function packPackages(directory) {
   const packages = new Map()
   await Promise.all(
     [
+      'analytics',
       'core',
       'engine',
       'interactions',
