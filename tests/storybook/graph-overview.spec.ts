@@ -25,10 +25,10 @@ test('a large graph opens in groups and looks like the page', async ({
   await page.getByLabel('Dark page').check()
   await expect.poll(corner).toEqual([15, 23, 42, 255])
 
-  await page.getByLabel('Show').selectOption('Groups by region')
+  await page.getByLabel('Show', { exact: true }).selectOption('Groups by region')
   await expect(items).toContainText('Islands')
   await expect(items).not.toContainText('Around')
-  await page.getByLabel('Show').selectOption('Every node')
+  await page.getByLabel('Show', { exact: true }).selectOption('Every node')
   await expect(items).toContainText('Depot 1')
   await expect(items).not.toContainText('Islands')
   expect(errors).toEqual([])
