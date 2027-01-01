@@ -344,7 +344,8 @@ const graph = {
 `color` and `size` set the look of one node. Nodes with many more links than others are
 drawn larger. Types get no colors when the theme, a style rule or most of your nodes
 set one, because then colors already mean something. The same is true for sizes. To
-turn both off, pass a theme that names `node.fill` and `node.radius`.
+turn both off, pass a style rule that sets `fill` and `radius` for every node. The values
+of the built-in themes do not count as a choice of your own.
 
 For everything else, pass rules that read your record. Colors change in place when you pass new
 rules. Keep the object outside the component or memoize it:

@@ -5,6 +5,93 @@ version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
+## Unreleased
+
+These changes come with `0.1.0-alpha.11`. There is no new package.
+
+**What looks or behaves differently without a change in your code**
+
+- **Colors:** nodes are colored by their `type`. Without one, `kind`, `category`,
+  `group`, `class` or `role` in `data` counts. This needs at least two different values
+  and at most 20. Colors turn off when your theme has a node color of its own, or when a style
+  rule or most of the nodes set one.
+- **Sizes:** nodes with many more links than others are larger, up to 1.8 times. Sizes
+  turn off in the same way. Graphs with more than 10,000 nodes get neither.
+- **New data:** a new `graph` object no longer resets the view. If it connects the same
+  nodes, nothing moves. Otherwise the layout runs again, and the camera keeps what a
+  person zoomed or panned to. Small changes to a small graph also move fewer nodes: with
+  one new node next to 40, 3 others moved instead of 33.
+- **Dark mode:** a graph whose theme names no color is dark on a dark page and light on a
+  light one, and changes with the page.
+- **Size of the container:** the whole graph stays in view when its container gets wider
+  or narrower, until a person zooms or pans, or your code moves the camera. This has no
+  switch.
+
+To keep the graph as it was in alpha.10:
+
+```tsx
+import { Graph } from '@graphspotlight/react'
+import { GRAPHORA_LIGHT_THEME } from '@graphspotlight/renderer'
+
+const graph = {
+  nodes: [
+    { id: 'api', label: 'API' },
+    { id: 'orders', label: 'Orders' }
+  ],
+  edges: [{ source: 'api', target: 'orders' }]
+}
+
+// One color and one size for all nodes.
+const styleRules = {
+  nodes: [
+    { id: 'plain', appearance: { node: { fill: '#3f63f2', radius: 16 } } }
+  ]
+}
+
+export const App = () => (
+  <Graph
+    graph={graph}
+    theme={GRAPHORA_LIGHT_THEME} // Light on every page.
+    styleRules={styleRules}
+    graphUpdatePolicy="relayout" // New data arranges everything again.
+    style={{ height: 480 }}
+  />
+)
+```
+
+**On phones**
+
+- A tap or a long press up to about 20 pixels beside a small node selects it, and edges
+  need less aim too. A mouse works as before.
+- A finger may move twice the `dragThresholdPx` before a tap becomes a drag, so 8 pixels
+  by default. If you set a larger value for fingers, you can halve it.
+- A minimap without a size of its own takes at most about a third of the width. With
+  `compact`, the minimap plugin is 180 by 120 pixels by default.
+- The legend and the style picker start as a button when they would cover more than about
+  a seventh of a graph below 480 pixels.
+- In a Sankey diagram below 480 pixels, names next to the bars break into lines. Set
+  `maxWidth` in the label style to choose where.
+- iPhones no longer zoom into the page when people tap a list in `GraphNotes` or rename an
+  item.
+
+**New**
+
+- **`overview`** opens a graph with more than 200 nodes as closed groups with names and
+  colors. Say what to group by with `groupBy`, or let the library find linked nodes. It is
+  off unless you set it. See
+  [the guide](docs/guides/large-graphs.md#start-with-an-overview).
+- A node can have a `type`, a `color` and a `size`, and an edge a `color`. See
+  [the guide](docs/guides/common-tasks.md#color-nodes-by-data).
+- In Vue, a `ref` on a control and its slots have types.
+
+**Also changed**
+
+- `createOverviewGroups` gives no two groups the same name. The IDs stay the same.
+- The first download of `Graph` grows from 208 to 214 KB, and that of `SlimGraph` from 196
+  to 202 KB, measured with Vite, minified and gzipped.
+- The controls of React, Vue, Svelte and Angular now share one description in the engine.
+  Names, props, events and methods stay the same.
+
 ## 0.1.0-alpha.10
 
 Published on December 30, 2026. All 27 packages carry an npm provenance
