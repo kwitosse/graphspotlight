@@ -141,7 +141,7 @@
     if (graph) untrack(() => reportSkippedEdges(skippedEdges, props.onedgesSkipped))
   })
 
-  const pins = createGraphPins<NodeData>((ids) => props.onpinnedNodesChange?.(ids))
+  const pins = createGraphPins<unknown>((ids) => props.onpinnedNodesChange?.(ids))
 
   const structure = createGraphStructure({
     onChange: () => (ownCollapse += 1),

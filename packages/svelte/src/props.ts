@@ -185,7 +185,7 @@ export interface GraphProps {
    * every node. `true`, or an object that says by what to group, already makes
    * groups from 200 nodes on.
    */
-  readonly overview?: boolean | GraphOverviewOptions<NodeData>
+  readonly overview?: boolean | GraphOverviewOptions
   /**
    * Nodes that keep their place in every layout and update. People can still
    * drag them. The graph takes over a list with other ids than before. People
