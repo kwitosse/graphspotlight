@@ -3,7 +3,7 @@ import {
   createGraphStructure,
   startInitialLayout,
   type GraphOverviewOptions,
-  type GraphPresentation
+  type GraphViewGrouping
 } from '@graphspotlight/engine'
 import { attachGraphInput } from '@graphspotlight/interactions'
 import { CanvasGraphRenderer, createViewport } from '@graphspotlight/renderer'
@@ -40,7 +40,7 @@ export function mountHandbook(
     })
   })
   // Draws the boxes and buttons of the groups and remembers which are closed.
-  let shown: GraphPresentation<Page>['viewGroups']
+  let shown: GraphViewGrouping | undefined
   const structure = createGraphStructure<Page>({
     onChange: sync,
     onCollapsedGroupsChange: () => {},
