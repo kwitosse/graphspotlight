@@ -942,6 +942,9 @@ export function createDiagramTools<N = unknown, E = unknown>(
     )
     input.dataset.graphoraLabelEditor = ''
     input.style.cssText = `position:absolute;left:${String(Math.round(anchor.x - 80))}px;top:${String(Math.round(anchor.y - 14))}px;width:160px;z-index:10;font:inherit;padding:2px 6px;`
+    // Phones zoom into the page for a smaller text.
+    if (document.defaultView?.matchMedia?.('(pointer: coarse)').matches)
+      input.style.fontSize = '16px'
     const previousPosition = container.style.position
     const restorePosition =
       document.defaultView?.getComputedStyle(container).position === 'static'

@@ -66,6 +66,7 @@ export const CrossingsAndMarkers = {
           ref={canvas}
           width={400}
           height={300}
+          style={{ maxWidth: '100%', height: 'auto' }}
           onClick={(event) => {
             const rect = event.currentTarget.getBoundingClientRect()
             setHit(

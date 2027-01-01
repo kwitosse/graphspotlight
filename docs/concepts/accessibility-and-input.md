@@ -288,6 +288,11 @@ Applications decide whether a graph surface owns page scroll, one-finger pan,
 node drag, long press, and pinch zoom. Examples may use `touch-action: none`
 when the graph intentionally owns the gesture surface. [Touch ownership](./interactions.md)
 
+A tap or a long press does not need to be exact: it selects a small node up to
+about 20 CSS pixels away, and an edge needs less aim too. A finger may move twice
+as far as the mouse, 8 pixels by default, before the tap becomes a drag. To drag a
+small node, start on the node itself. Beside it, the graph moves.
+
 Editing handles are small. Opt into [a larger touch area](../guides/editing.md#touch-and-controls-without-a-pointer)
 for fingers and offer native controls for actions that need a modifier key. With
 [`createHandleKeys`](../guides/editing.md#handles-by-keyboard), the handles also work

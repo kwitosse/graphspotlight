@@ -27,6 +27,7 @@ import type {
 import { zoomViewportByWheel } from './pan-zoom.js'
 import { isGraphKeyTarget, underPointer } from './input-target.js'
 import { sameLabelHit } from './label-hit.js'
+import { dragThreshold, pickNearFinger } from './touch-reach.js'
 import { selectItem, toggleSelection } from './selection.js'
 import {
   resolveRegionSelectionPolicy,
@@ -127,6 +128,10 @@ export interface GraphInputPolicy {
    * scrolling and pinching to the browser. A tap still clicks and selects.
    */
   readonly touchOwnership?: 'graph' | 'page'
+  /**
+   * How far a mouse moves in CSS pixels before a press becomes a drag. A finger
+   * moves twice as far, because a tap is never quite still. Default 4.
+   */
   readonly dragThresholdPx?: number
   readonly longPressMs?: number
   readonly dragSelectedNodes?: boolean
@@ -924,6 +929,11 @@ export function createGraphInputController<N, E>(
   }
   const pick = (point: Readonly<Point>) =>
     host.pick === undefined ? renderer.pick(point) : host.pick(point)
+  /** What a click or a long press means. A finger also reaches close items. */
+  const pickTarget = ({ point, pointerType }: GraphPointerInput) =>
+    pointerType === 'touch'
+      ? pickNearFinger(pick, point, host.getViewport())
+      : pick(point)
   const sync = (state: Partial<InteractionRenderState>) =>
     host.setInteractionState({ ...host.getInteractionState(), ...state })
   const zoomViewport = (next: ViewportState) => {
@@ -972,7 +982,7 @@ export function createGraphInputController<N, E>(
     revision: number
   ) => {
     if (!disposed && gestureRevision === revision) {
-      const picked = pickBehind(input, p) ?? pick(input.point)
+      const picked = pickBehind(input, p) ?? pickTarget(input)
       if (p.click && picked !== null && picked.type !== 'miss')
         options.onClick?.(picked, input)
       if (
@@ -1332,7 +1342,7 @@ export function createGraphInputController<N, E>(
     p: Required<GraphInputPolicy>
   ) =>
     Math.hypot(to.point.x - from.point.x, to.point.y - from.point.y) <=
-    p.dragThresholdPx
+    dragThreshold(p, to)
   const controller: GraphInputController = {
     pointerDown(input) {
       if (disposed || input.allowed === false) return false
@@ -1570,7 +1580,7 @@ export function createGraphInputController<N, E>(
           longPressed = true
           endDrag(input, 'long-press')
           pan = null
-          if (!disposed) options.onLongPress?.(pick(input.point), input)
+          if (!disposed) options.onLongPress?.(pickTarget(input), input)
         }, p.longPressMs)
       }
       return true
@@ -1605,7 +1615,7 @@ export function createGraphInputController<N, E>(
           Math.hypot(
             input.point.x - press.input.point.x,
             input.point.y - press.input.point.y
-          ) <= p.dragThresholdPx
+          ) <= dragThreshold(p, input)
         ) {
           return true
         }
@@ -1698,7 +1708,7 @@ export function createGraphInputController<N, E>(
       const moved =
         start !== null &&
         Math.hypot(input.point.x - start.x, input.point.y - start.y) >
-          p.dragThresholdPx
+          dragThreshold(p, input)
       if (moved) {
         clearTimer()
         suppressClick = true
@@ -1876,7 +1886,7 @@ export function createGraphInputController<N, E>(
           Math.hypot(
             input.point.x - press.input.point.x,
             input.point.y - press.input.point.y
-          ) > policy().dragThresholdPx
+          ) > dragThreshold(policy(), input)
         ) {
           controller.pointerMove({ ...input, buttons: undefined })
           if (!pointers.has(input.pointerId)) return true
@@ -1920,7 +1930,7 @@ export function createGraphInputController<N, E>(
           !suppressClick &&
           start !== null &&
           Math.hypot(start.x - input.point.x, start.y - input.point.y) <=
-            p.dragThresholdPx
+            dragThreshold(p, input)
         // A middle-button pan is no part of a double click.
         pressMoved = !click && input.button !== 1
         pan = null

@@ -119,6 +119,20 @@ function setup(
     hover
   }
 }
+/** A graph whose items depend on the point. */
+function setupAt(pick: (x: number, y: number) => object | null) {
+  const input = setup()
+  input.renderer.pick.mockImplementation(((point: {
+    x: number
+    y: number
+  }) => ({
+    ...(pick(point.x, point.y) ?? { type: 'canvas' }),
+    screenPoint: point,
+    worldPoint: point
+  })) as never)
+  return input
+}
+
 describe('shared pointer gestures', () => {
   it.each(['motion release', 'capture release'])(
     'publishes one terminal pan event when %s throws',
@@ -143,6 +157,85 @@ describe('shared pointer gestures', () => {
       ])
     }
   )
+
+  it('accepts a tap that is not quite still, and only from a finger', () => {
+    for (const [pointerType, distance, clicks] of [
+      ['touch', 7, 1],
+      ['touch', 9, 0],
+      ['mouse', 4, 1],
+      ['mouse', 5, 0]
+    ] as const) {
+      const { controller, onClick, writes } = setup({}, node)
+      const at = (x: number) => ({ ...touch(1, x), pointerType, buttons: 1 })
+      controller.pointerDown(at(200))
+      controller.pointerMove(at(200 + distance))
+      controller.pointerUp(at(200 + distance))
+      expect(onClick).toHaveBeenCalledTimes(clicks)
+      expect(writes).toHaveBeenCalledTimes(1 - clicks)
+    }
+  })
+
+  it('keeps the chosen drag threshold for a mouse and doubles it for a finger', () => {
+    const { controller, onClick } = setup({ dragThresholdPx: 0 }, node)
+    controller.pointerDown(touch(1, 200))
+    controller.pointerMove(touch(1, 201))
+    controller.pointerUp(touch(1, 201))
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  describe('a tap beside an item', () => {
+    // A node of 8 pixels with its center at (200, 150) and an edge to its right.
+    const edge = {
+      type: 'edge',
+      edgeId: 'e',
+      edge: { id: 'e', key: 'e' },
+      distance: 2
+    }
+    const near = { ...node, label: { kind: 'node' } }
+    const small = setupAt((x, y) =>
+      Math.hypot(x - 210, y - 170) <= 6
+        ? near
+        : x > 210 && Math.abs(y - 170) <= 6
+          ? edge
+          : null
+    )
+    const press = (x: number, y: number, pointerType = 'touch') => {
+      small.onClick.mockClear()
+      const input = { ...touch(1, x, y), pointerType }
+      small.controller.pointerDown(input)
+      small.controller.pointerUp(input)
+      return small.onClick.mock.calls[0]?.[0] as PickResult | undefined
+    }
+
+    it('reaches a small node, and reports where the finger was', () => {
+      const picked = press(190, 170)
+      expect(picked).toMatchObject({
+        type: 'node',
+        nodeId: 'a',
+        screenPoint: { x: 190, y: 170 },
+        label: undefined
+      })
+      expect(press(210, 148)).toMatchObject({ type: 'node' })
+    })
+
+    it('prefers the node to its edge right beside it', () => {
+      expect(press(221, 170)).toMatchObject({ type: 'node' })
+      expect(press(260, 170)).toMatchObject({ type: 'edge' })
+      expect(press(260, 184)).toMatchObject({ type: 'edge' })
+    })
+
+    it('still finds empty places, and leaves the mouse exact', () => {
+      expect(press(170, 170)).toMatchObject({ type: 'canvas' })
+      expect(press(190, 170, 'mouse')).toMatchObject({ type: 'canvas' })
+    })
+
+    it('moves the graph when a finger drags beside a node', () => {
+      small.controller.pointerDown(touch(1, 190, 170))
+      small.controller.pointerMove(touch(1, 150, 170))
+      small.controller.pointerUp(touch(1, 150, 170))
+      expect(small.writes).not.toHaveBeenCalled()
+    })
+  })
 
   it('selects with a tap although the page owns touch scrolling', () => {
     const page = setup({ touchOwnership: 'page' }, node)

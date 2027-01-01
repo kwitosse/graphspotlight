@@ -715,7 +715,8 @@ export function createNotesPanel<NodeData, EdgeData>(
       SORTS.map((value) => [value, sorts[value] ?? SORT_TEXTS[value]]),
       sort
     )
-    const field = `flex:1 1 40%;min-width:0;min-height:${size}px;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:2px 4px;`
+    // Phones zoom into the page for a smaller text.
+    const field = `flex:1 1 40%;min-width:0;min-height:${size}px;font:inherit;${size > 40 ? 'font-size:16px;' : ''}color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:2px 4px;`
     choices.style.cssText = `display:${all.length > 0 ? 'flex' : 'none'};flex:none;flex-wrap:wrap;gap:4px;padding:2px 8px;`
     for (const [select, name] of [
       [typeSelect, texts().type ?? 'Type'],
