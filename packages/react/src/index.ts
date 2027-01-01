@@ -252,6 +252,7 @@ import {
   type GraphEngineLayoutRun,
   type GraphEngineViewportAnimationOptions,
   type GraphFollowNewNodesOptions,
+  type GraphOverviewOptions,
   type GraphPositionMemory,
   type GraphStyleRules,
   type GraphViewFilter,
@@ -418,6 +419,7 @@ export type { GraphEngine } from './engine.js'
 export type {
   GraphEngineFitOptions,
   GraphFollowNewNodesOptions,
+  GraphOverviewOptions,
   GraphId,
   GraphImageExportOptions,
   GraphSvgExport,
@@ -597,6 +599,14 @@ export interface GraphProps<
    * stay then. Pinned nodes always stay. Off by default.
    */
   readonly makeRoom?: boolean
+  /**
+   * Whether a large graph starts as an overview of closed groups that people can
+   * open. By default, a graph of more than 2,000 nodes does when `Graph` arranges
+   * it and the app passes no groups and no pinned nodes. `false` always draws
+   * every node. `true`, or an object that says by what to group, already makes
+   * groups from 200 nodes on.
+   */
+  readonly overview?: boolean | GraphOverviewOptions<NodeData>
   /**
    * Nodes that keep their place in every layout and update. People can still
    * drag them. The graph takes over a list with other ids than before. People
@@ -1016,7 +1026,7 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
   } | null>(null)
   const initialLayoutRef = React.useRef({ started: false })
   const [pins] = React.useState(() =>
-    createGraphPins((ids) => latestPropsRef.current.onPinnedNodesChange?.(ids))
+    createGraphPins<NodeData>((ids) => latestPropsRef.current.onPinnedNodesChange?.(ids))
   )
   const preservedViewportRef = React.useRef<ViewportState | null>(null)
   // The last layout that finished. A run cut short by a remount starts again.
@@ -1387,7 +1397,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         pinnedNodeIds: props.pinnedNodeIds,
         pinOnDrag: props.pinOnDrag,
         rerouteOnDrag: props.rerouteOnDrag,
-        makeRoom: props.makeRoom
+        makeRoom: props.makeRoom,
+        overview: props.overview
       })
     } catch (error) {
       handleError(error, latestPropsRef.current)
@@ -1396,7 +1407,8 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     props.pinnedNodeIds,
     props.pinOnDrag,
     props.rerouteOnDrag,
-    props.makeRoom
+    props.makeRoom,
+    props.overview
   ])
 
   React.useEffect(() => {

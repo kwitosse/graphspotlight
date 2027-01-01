@@ -156,6 +156,7 @@ export {
   resolveNodeStyle,
   resolveRenderTheme
 } from './styles.js'
+export { namesColor, resolveThemeOnPage } from './themes.js'
 export {
   DEFAULT_VIEWPORT_STATE,
   createViewport,

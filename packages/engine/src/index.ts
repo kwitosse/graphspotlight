@@ -528,6 +528,7 @@ export {
   type GraphNewNodeFollower,
   type GraphViewportChangeSource
 } from './follow-new-nodes.js'
+export type { GraphOverviewOptions } from './overview.js'
 export type {
   GraphEdgeAnchorInput,
   GraphEdgeAnchorResolver,

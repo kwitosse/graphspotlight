@@ -34,6 +34,7 @@
     "clean": "tsc -b --clean && rimraf dist"
   },
   "dependencies": {
+    "@graphspotlight/analytics": "workspace:*",
     "@graphspotlight/core": "workspace:*",
     "@graphspotlight/layouts": "workspace:*",
     "@graphspotlight/renderer": "workspace:*"

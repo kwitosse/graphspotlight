@@ -21,6 +21,7 @@ import type { GraphEngine } from './graph-engine.js'
 import type { EngineState } from './engine-state.js'
 import { holdPicture } from './layout-transition.js'
 import { MANY_NODES, nextTask } from './next-task.js'
+import { openOverview } from './overview.js'
 
 // The boxes and names of open groups reach past their nodes.
 const GROUP_FIT_PADDING = 80
@@ -28,6 +29,14 @@ const GROUP_FIT_PADDING = 80
 // Kept after loading, because a repeated import() finishes a task later. A host
 // that rebuilds its engine on every render would then restart without end.
 let kernel: typeof import('./initial-layout-kernel.js') | undefined
+
+/** The new groups end this run, and the next one arranges them. */
+const untilEnded = (signal: AbortSignal | undefined): Promise<never> =>
+  new Promise((_, reject) => {
+    const end = () => reject(signal?.reason as Error)
+    if (signal?.aborted) end()
+    else signal?.addEventListener('abort', end, { once: true })
+  })
 
 /** Controls the automatic first layout, including its restarts. */
 export interface GraphInitialLayoutHandle {
@@ -86,6 +95,12 @@ export function startInitialLayout<NodeData, EdgeData>(
       }
     },
     async run(input, context) {
+      if (
+        !rearrange &&
+        !options.nodeIds &&
+        (await openOverview(state, context?.signal))
+      )
+        await untilEnded(context?.signal)
       if (context?.fixedNodes && !rearrange) {
         // Pinned nodes alone are no picture to start from.
         const nodes = input.nodes.map((node) => ({ ...node, position: null }))

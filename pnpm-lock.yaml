@@ -398,6 +398,9 @@ importers:
 
   packages/engine:
     dependencies:
+      '@graphspotlight/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@graphspotlight/core':
         specifier: workspace:*
         version: link:../core

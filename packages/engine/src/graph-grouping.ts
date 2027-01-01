@@ -515,7 +515,7 @@ function memoize(pick: GroupPick): GroupPick {
 }
 
 /** Without a component, the control draws boxes and runs layouts itself. */
-function groupWithoutHost<NodeData, EdgeData>(
+export function groupWithoutHost<NodeData, EdgeData>(
   engine: GraphEngine<NodeData, EdgeData>,
   onError: (error: unknown) => void
 ): void {
