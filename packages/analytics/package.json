@@ -42,5 +42,10 @@
     "canvas",
     "typescript",
     "analytics"
-  ]
+  ],
+  "typedocOptions": {
+    "entryPoints": [
+      "src/index.ts"
+    ]
+  }
 }
