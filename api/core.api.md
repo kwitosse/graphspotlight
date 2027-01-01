@@ -551,6 +551,7 @@ interface RawEdge<EdgeData = unknown> {
     data?: EdgeData;
     label?: string;
     directed?: boolean;
+    color?: string;
     attributes?: GraphAttributes;
 }
 
@@ -591,6 +592,9 @@ interface RawNode<NodeData = unknown> {
     data?: NodeData;
     label?: string;
     position?: Point;
+    type?: string;
+    color?: string;
+    size?: number;
     attributes?: GraphAttributes;
 }
 

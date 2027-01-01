@@ -14,7 +14,26 @@ case and the same methods on the template ref.
 
 ## Color nodes by data
 
-Pass rules that read your record. Colors change in place when you pass new
+Give nodes a `type`, and each type gets a color of its own, which also suits a dark
+page. `type`, `kind`, `category`, `group`, `class` or `role` in `data` works too:
+
+```ts
+const graph = {
+  nodes: [
+    { id: 'api', label: 'API', type: 'service' },
+    { id: 'orders', label: 'Orders', type: 'database' },
+    { id: 'legacy', label: 'Legacy', color: '#dc2626', size: 48 }
+  ],
+  edges: [{ source: 'api', target: 'orders' }]
+}
+```
+
+`color` and `size` set the look of one node. Nodes with many more links than others are
+drawn larger. Types get no colors when the theme, a style rule or most of your nodes
+set one, because then colors already mean something. The same is true for sizes. To
+turn both off, pass a theme that names `node.fill` and `node.radius`.
+
+For everything else, pass rules that read your record. Colors change in place when you pass new
 rules. Keep the object outside the component or memoize it:
 
 ```tsx
@@ -547,7 +566,9 @@ component, call `attachGraphTimeline(element, engine, options)` from
 
 ## Load more data without moving the graph
 
-Set `graphUpdatePolicy="preserve"` in React or
+Without any option, a new `graph` object that connects the same nodes moves nothing.
+When nodes or edges change, the layout runs again, and the camera keeps what a person
+zoomed to. To keep every known node in its place as well, set `graphUpdatePolicy="preserve"` in React or
 `graph-update-policy="preserve"` in Vue. The first data is arranged and
 fitted. Later updates keep the camera, the selection and every known position,
 and new nodes appear next to their neighbors, on the nearest free spot. New

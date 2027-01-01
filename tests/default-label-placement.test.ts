@@ -53,7 +53,8 @@ describe('labels around an active node', () => {
   const ids = Array.from({ length: 24 }, (_, index) => `n${index}`)
   const graph = {
     nodes: [
-      { id: 'hub', label: 'The hub', position: { x: 0, y: 0 } },
+      // As large as its neighbors, or it would cover all of them.
+      { id: 'hub', label: 'The hub', size: 32, position: { x: 0, y: 0 } },
       ...ids.map((id, index) => ({
         id,
         label: `Neighbor ${id}`,

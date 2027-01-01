@@ -1,11 +1,15 @@
 import {
   getSourceNodeSize,
+  type GraphAttributes,
   type GraphNode,
   type Point,
   type RawEdge,
   type RawGraphInput,
   type RawNode
 } from '@graphspotlight/core'
+import { readItemAttributes } from '@graphspotlight/core/internal'
+
+import { GRAPHORA_STYLE_ATTRIBUTE } from '@graphspotlight/renderer/internal'
 
 import { hasNoPlaces } from './binding-props.js'
 import { isViewMoved } from './engine-camera.js'
@@ -176,20 +180,30 @@ function placesInView<NodeData, EdgeData>(
 }
 
 function isSameSize(before: GraphNode, node: RawNode): boolean {
-  if (before.attributes === node.attributes) return true
+  const attributes = readItemAttributes(node) ?? {}
+  if (before.attributes === attributes) return true
   const was = getSourceNodeSize(before.attributes)
-  const is = node.attributes && getSourceNodeSize(node.attributes)
-  return was?.width === is?.width && was?.height === is?.height
+  const is = getSourceNodeSize(attributes)
+  return (
+    was?.width === is?.width &&
+    was?.height === is?.height &&
+    radiusIn(before.attributes) === radiusIn(attributes)
+  )
+}
+
+function radiusIn(attributes: Readonly<GraphAttributes>): unknown {
+  const style = attributes[GRAPHORA_STYLE_ATTRIBUTE]
+  return isObject(style) ? style.radius : undefined
 }
 
 function isSameContent(
   before: Pick<GraphNode, 'label' | 'data' | 'attributes'>,
-  item: Pick<RawNode, 'label' | 'data' | 'attributes'>
+  item: RawNode | RawEdge
 ): boolean {
   return (
     before.label === item.label &&
     isSameValue(before.data, item.data) &&
-    isSameValue(before.attributes, item.attributes ?? {})
+    isSameValue(before.attributes, readItemAttributes(item) ?? {})
   )
 }
 

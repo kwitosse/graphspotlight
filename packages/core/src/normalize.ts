@@ -1,6 +1,7 @@
 import { BoundsTracker } from './bounds.js'
 import { EdgeIndexes } from './edge-indexes.js'
 import { createGeneratedEdgeId, normalizeGraphId } from './ids.js'
+import { readItemAttributes } from './item-attributes.js'
 import { ItemList } from './item-list.js'
 import { readRawGraph, runAtOnce } from './validate.js'
 import type {
@@ -85,7 +86,7 @@ export function createGraphNode<NodeData = unknown>(
     key,
     data: rawNode.data,
     label: labelText(rawNode.label),
-    attributes: copyAttributes(rawNode.attributes),
+    attributes: copyAttributes(readItemAttributes(rawNode)),
     position,
     needsLayout: position === null,
     index
@@ -128,7 +129,7 @@ export function createGraphEdge<EdgeData = unknown>(
     data: rawEdge.data,
     label: labelText(rawEdge.label),
     directed: rawEdge.directed ?? true,
-    attributes: copyAttributes(rawEdge.attributes),
+    attributes: copyAttributes(readItemAttributes(rawEdge)),
     generatedId,
     index
   })
@@ -244,7 +245,7 @@ export function matchesRawGraph<NodeData, EdgeData>(
         Object.is(node.data, raw.data) &&
         Object.is(node.position?.x, raw.position?.x) &&
         Object.is(node.position?.y, raw.position?.y) &&
-        matchesAttributes(node.attributes, raw.attributes)
+        matchesAttributes(node.attributes, readItemAttributes(raw))
       )
     }) &&
     edges.every((edge, index) => {
@@ -257,7 +258,7 @@ export function matchesRawGraph<NodeData, EdgeData>(
         edge.label === labelText(raw.label) &&
         edge.directed === (raw.directed ?? true) &&
         Object.is(edge.data, raw.data) &&
-        matchesAttributes(edge.attributes, raw.attributes)
+        matchesAttributes(edge.attributes, readItemAttributes(raw))
       )
     })
   )

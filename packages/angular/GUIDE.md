@@ -14,19 +14,20 @@ Sections, to search for when the file is too long to read at once: Before you wr
   `data`. A fixed place is `position: { x, y }`, not `x` and `y` on the node.
   An edge has `id`, `source` and `target`. It is drawn as an arrow, unless you set
   `directed: false`.
-- Nodes and edges have no `color`, `size`, `width` or `type` field. Style them
-  with `styleRules`, or with the style attribute shown under "Draw nodes as
-  cards". The console names such a field once.
+- A `type` on a node gives all nodes of that type one color. `color` and `size`
+  on a node and `color` on an edge set the look of that item. There is no `width`,
+  `fill` or `shape` field. Use `styleRules`, or the style attribute shown under
+  "Draw nodes as cards". The console names such a field once.
 - Every node ID is unique, and every `source` and `target` names an existing
   node. Otherwise the graph is rejected with an error that names the edge.
 - The graph fills its parent. Give the parent or the graph a height, or it stays
   blank.
 - Create `graph`, `styleRules`, `viewFilters` and `visuals`
   outside the component or with `useMemo`. An object literal in JSX is new on
-  every render and can arrange the graph again.
-- Set `graphUpdatePolicy="preserve"` when data is added later.
-  Without it, a new `graph` object arranges and frames everything
-  again.
+  every render and costs time.
+- Set `graphUpdatePolicy="preserve"` when data is added later and known
+  nodes must not move. Without it, the layout runs again when nodes or edges
+  change, and the camera keeps what a person zoomed to.
   Add `makeRoom` to let nearby nodes move aside for new ones, and for cards
   that open. Do not run the layout again for an open card.
 - To keep nodes in place through new layouts and data, use `pinOnDrag` or
@@ -325,7 +326,26 @@ case and the same methods on the template ref.
 
 ### Color nodes by data
 
-Pass rules that read your record. Colors change in place when you pass new
+Give nodes a `type`, and each type gets a color of its own, which also suits a dark
+page. `type`, `kind`, `category`, `group`, `class` or `role` in `data` works too:
+
+```ts
+const graph = {
+  nodes: [
+    { id: 'api', label: 'API', type: 'service' },
+    { id: 'orders', label: 'Orders', type: 'database' },
+    { id: 'legacy', label: 'Legacy', color: '#dc2626', size: 48 }
+  ],
+  edges: [{ source: 'api', target: 'orders' }]
+}
+```
+
+`color` and `size` set the look of one node. Nodes with many more links than others are
+drawn larger. Types get no colors when the theme, a style rule or most of your nodes
+set one, because then colors already mean something. The same is true for sizes. To
+turn both off, pass a theme that names `node.fill` and `node.radius`.
+
+For everything else, pass rules that read your record. Colors change in place when you pass new
 rules. Keep the object outside the component or memoize it:
 
 ```tsx
@@ -784,7 +804,9 @@ component, call `attachGraphTimeline(element, engine, options)` from
 
 ### Load more data without moving the graph
 
-Set `graphUpdatePolicy="preserve"` in React or
+Without any option, a new `graph` object that connects the same nodes moves nothing.
+When nodes or edges change, the layout runs again, and the camera keeps what a person
+zoomed to. To keep every known node in its place as well, set `graphUpdatePolicy="preserve"` in React or
 `graph-update-policy="preserve"` in Vue. The first data is arranged and
 fitted. Later updates keep the camera, the selection and every known position,
 and new nodes appear next to their neighbors, on the nearest free spot. New

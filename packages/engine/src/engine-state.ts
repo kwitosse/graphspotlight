@@ -54,6 +54,7 @@ import type { ActiveLayoutRun } from './engine-layout.js'
 import type { SimulationController } from './simulation.js'
 import type { OpenNeighbors } from './loaded-neighbors.js'
 import type { KnownPart } from './view-parts.js'
+import type { AutomaticLook } from './automatic-look.js'
 import type { GraphOverviewOptions } from './overview.js'
 import type { GraphGroupingControl, GroupPick } from './graph-grouping.js'
 import type {
@@ -106,6 +107,8 @@ export class EngineState<NodeData, EdgeData> {
   lifecycleObserverErrorHandler?: GraphEngineLifecycleObserverErrorHandler
 
   theme!: ResolvedTheme
+  /** Colors and sizes of nodes that nothing else gives a look. */
+  look: AutomaticLook | null = null
   /** What the app passed. Without colors, it follows the page. */
   ownTheme: RenderThemeInput | undefined
   /** The look of the page around the graph, known while it is mounted. */

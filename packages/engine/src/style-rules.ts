@@ -84,6 +84,8 @@ export class GraphStyleEvaluationError extends Error {
   }
 }
 export interface EvaluatedStyles {
+  /** What the rules alone said, without the automatic look. */
+  readonly ofRules?: EvaluatedStyles
   readonly nodes: ReadonlyMap<string, NodeAppearance>
   readonly edges: ReadonlyMap<string, EdgeAppearance>
   readonly shared?: SharedAppearances

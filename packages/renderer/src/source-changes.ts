@@ -11,6 +11,7 @@ import {
   type RawGraphInput,
   type RawNode
 } from '@graphspotlight/core'
+import { readItemAttributes } from '@graphspotlight/core/internal'
 import { markCheckedGraph } from './large-graphs.js'
 import { areFewChanges } from './record-changes.js'
 
@@ -206,11 +207,11 @@ export function listChanges<N, E>(
       operations.push({ type: 'update-node-label', id, label: raw.label })
     if (!Object.is(node.data, raw.data))
       operations.push({ type: 'update-node-data', id, data: raw.data as N })
-    if (!isSameAttributes(node.attributes, raw.attributes))
+    if (!isSameAttributes(node.attributes, readItemAttributes(raw)))
       operations.push({
         type: 'update-node-attributes',
         id,
-        attributes: raw.attributes ?? {},
+        attributes: readItemAttributes(raw) ?? {},
         mode: 'replace'
       })
     if (!stays(node, raw) && !isSamePoint(node.position, raw.position))
@@ -237,11 +238,11 @@ export function listChanges<N, E>(
       operations.push({ type: 'update-edge-label', id, label: raw.label })
     if (!Object.is(edge.data, raw.data))
       operations.push({ type: 'update-edge-data', id, data: raw.data as E })
-    if (!isSameAttributes(edge.attributes, raw.attributes))
+    if (!isSameAttributes(edge.attributes, readItemAttributes(raw)))
       operations.push({
         type: 'update-edge-attributes',
         id,
-        attributes: raw.attributes ?? {},
+        attributes: readItemAttributes(raw) ?? {},
         mode: 'replace'
       })
   }
@@ -317,7 +318,7 @@ function hasSameContent(
   return (
     item.label === labelText(raw.label) &&
     Object.is(item.data, raw.data) &&
-    isSameAttributes(item.attributes, raw.attributes)
+    isSameAttributes(item.attributes, readItemAttributes(raw))
   )
 }
 

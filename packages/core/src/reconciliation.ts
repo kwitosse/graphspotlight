@@ -1,3 +1,4 @@
+import { readItemAttributes } from './item-attributes.js'
 import { equalAttributes } from './graph-comparison.js'
 import { invalidGraph } from './errors.js'
 import { isValidGraphId, normalizeGraphId } from './ids.js'
@@ -139,11 +140,11 @@ export function reconcileGraph<N = unknown, E = unknown>(
         id: old.id,
         data: node.data as N
       })
-    if (!equalAttributes(old.attributes, node.attributes ?? {}))
+    if (!equalAttributes(old.attributes, readItemAttributes(node) ?? {}))
       operations.push({
         type: 'update-node-attributes',
         id: old.id,
-        attributes: node.attributes ?? {},
+        attributes: readItemAttributes(node) ?? {},
         mode: 'replace'
       })
     if (positions === 'replace') {
@@ -193,11 +194,11 @@ export function reconcileGraph<N = unknown, E = unknown>(
         id: old.id,
         data: edge.data as E
       })
-    if (!equalAttributes(old.attributes, edge.attributes ?? {}))
+    if (!equalAttributes(old.attributes, readItemAttributes(edge) ?? {}))
       operations.push({
         type: 'update-edge-attributes',
         id: old.id,
-        attributes: edge.attributes ?? {},
+        attributes: readItemAttributes(edge) ?? {},
         mode: 'replace'
       })
     ;(operations.length === start ? unchangedEdgeIds : updatedEdgeIds).push(
