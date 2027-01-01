@@ -32,11 +32,15 @@ export function readItemAttributes(
   if (!attributes || typeof attributes !== 'object') return attributes ?? look
   const own = attributes[STYLE_ATTRIBUTE]
   const style = look[STYLE_ATTRIBUTE]
-  return style && own && typeof own === 'object' && !Array.isArray(own)
+  return style &&
+    typeof style === 'object' &&
+    own &&
+    typeof own === 'object' &&
+    !Array.isArray(own)
     ? {
         ...look,
         ...attributes,
-        [STYLE_ATTRIBUTE]: { ...(style as GraphAttributes), ...own }
+        [STYLE_ATTRIBUTE]: { ...style, ...own }
       }
     : { ...look, ...attributes }
 }

@@ -8,6 +8,7 @@ import {
   renderColorScheme
 } from '@graphspotlight/renderer/internal'
 
+import { isObject } from './data-update.js'
 import type { EngineState } from './engine-state.js'
 import { isGroupViewNode } from './group-node-id.js'
 import { showsOverview } from './overview.js'
@@ -65,7 +66,10 @@ export function withAutomaticLook<NodeData, EdgeData>(
   const isOwn = (key: 'fill' | 'radius') =>
     theme.node[key] !== DEFAULT_RENDER_THEME.node[key] &&
     theme.node[key] !== GRAPHORA_DARK_THEME.node[key]
-  const ownSize = ({ radius, shape }: NodeStyleInput = {}) =>
+  const ownSize = ({
+    radius,
+    shape
+  }: { readonly radius?: unknown; readonly shape?: unknown } = {}) =>
     radius !== undefined || shape !== undefined
   // Whether a rule applies can change at any time, but not the meaning of colors.
   const canSet = (sets: (style: NodeStyleInput | undefined) => boolean) =>
@@ -83,9 +87,9 @@ export function withAutomaticLook<NodeData, EdgeData>(
     canSet(ownSize)
   let [colored, sized] = [0, 0]
   for (const { attributes } of source.nodes) {
-    const own = attributes[GRAPHORA_STYLE_ATTRIBUTE] as
-      NodeStyleInput | undefined
-    if (own?.fill !== undefined) colored++
+    const own = attributes[GRAPHORA_STYLE_ATTRIBUTE]
+    if (!isObject(own)) continue
+    if (own.fill !== undefined) colored++
     if (ownSize(own)) sized++
   }
   hasColors ||= colored * 2 > source.nodes.length
@@ -190,11 +194,7 @@ function kindOf(
   field: string
 ): string | number | undefined {
   const own = field === 'type' ? attributes.type : undefined
-  const value =
-    own ??
-    (typeof data === 'object' && data !== null
-      ? (data as Record<string, unknown>)[field]
-      : undefined)
+  const value = own ?? (isObject(data) ? data[field] : undefined)
   return (typeof value === 'string' && value !== '') ||
     typeof value === 'number'
     ? value

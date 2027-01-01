@@ -50,7 +50,7 @@ function hasEffect(
   field: string,
   item: object
 ): boolean {
-  const value: unknown = (item as Record<string, unknown>)[field]
+  const value: unknown = Reflect.get(item, field)
   if (value === undefined) return true
   if (field === 'color') return typeof value === 'string'
   if (kind === 'edge' || field !== 'size' || typeof value !== 'number')

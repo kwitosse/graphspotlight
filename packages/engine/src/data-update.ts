@@ -222,7 +222,7 @@ function isSameValue(a: unknown, b: unknown, depth = 0): boolean {
   )
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
 /** Other objects, such as a Map, can hold more than their fields show. */
