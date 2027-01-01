@@ -10,6 +10,8 @@
 node_modules/
 .pnpm-store/
 dist/
+docs/api/reference/
+docs/api/tasks.md
 docs/.vitepress/cache/
 docs/.vitepress/.temp/
 # Vite writes these for a moment while it reads its settings.

@@ -97,7 +97,7 @@ pnpm typecheck
 pnpm test
 pnpm lint
 pnpm format
-pnpm docs:api:check
+pnpm docs:api
 node scripts/first-graph-consumer-check.mjs dist/hillclimb-architecture/first-graph
 ```
 

@@ -212,7 +212,7 @@ for (const example of manifest.examples) {
     : '/source/' + example.sourcePath
   await addDemoIntroduction(previewFile, {
     id: example.id,
-    context: renderDemoContext(example, root),
+    context: renderDemoContext(example),
     title: example.path.endsWith('/quick-start') ? example.title : undefined,
     description: example.description,
     prompt: example.prompt,

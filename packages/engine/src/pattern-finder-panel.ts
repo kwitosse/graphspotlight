@@ -96,7 +96,6 @@ export function createPatternPanel<NodeData, EdgeData>(
 
   const makeButton = (action: () => void, text = '') => {
     const button = create(document, 'button', '', text)
-    button.type = 'button'
     button.addEventListener('click', action)
     return button
   }

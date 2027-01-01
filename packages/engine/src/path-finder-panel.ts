@@ -64,7 +64,6 @@ export function createPathPanel<NodeData, EdgeData>(
   const header = create(document, 'div', 'display:flex;align-items:center;')
   const heading = create(document, 'div', 'flex:1;font-weight:600;')
   const closeButton = create(document, 'button')
-  closeButton.type = 'button'
   header.append(heading, closeButton)
 
   let options = host.options
@@ -87,14 +86,12 @@ export function createPathPanel<NodeData, EdgeData>(
   const form = create(document, 'div', 'display:flex;gap:4px;')
   const fieldList = create(document, 'div', 'flex:1;min-width:0;')
   const swap = create(document, 'button', '', '⇅')
-  swap.type = 'button'
   swap.addEventListener('click', () => {
     picking = null
     host.change({ ends: [...part.ends].reverse(), index: 0 })
   })
   form.append(fieldList, swap)
   const addButton = create(document, 'button')
-  addButton.type = 'button'
   addButton.addEventListener('click', () => {
     picking = part.ends.length
     host.change({ ends: [...part.ends, null], index: 0 })
@@ -107,7 +104,6 @@ export function createPathPanel<NodeData, EdgeData>(
   place.setAttribute('role', 'status')
   const turn = (by: number, sign: string) => {
     const button = create(document, 'button', '', sign)
-    button.type = 'button'
     button.addEventListener('click', () => {
       if (outcome.type !== 'paths') return
       const { length } = outcome.paths
@@ -660,7 +656,6 @@ export function createPathPanel<NodeData, EdgeData>(
             )
           )
         const row = create(document, 'button', ROW_STYLE)
-        row.type = 'button'
         row.style.minHeight = `${rowHeight()}px`
         row.style.padding = '4px 8px'
         row.append(create(document, 'span', 'flex:1;', name))

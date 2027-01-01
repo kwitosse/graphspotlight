@@ -73,7 +73,7 @@ function splitSteps(name, outputs) {
   const steps = scripts[name].split(' && ')
   return [steps.slice(0, -outputs), steps.slice(-outputs)]
 }
-const [docsChecks, [buildDocs]] = splitSteps('docs:build', 1)
+const [docsChecks, docsOutput] = splitSteps('docs:build', 2)
 // Storybook is generated first. Then its type check and its build can overlap.
 const [[generate, ...storybookChecks], storybookOutput] = splitSteps(
   'storybook:build:compiled',
@@ -112,7 +112,7 @@ await inParallel([
       withChecks && checkStorybook()
     ])
   },
-  () => run('docs:build', buildDocs),
+  () => run('docs:build', docsOutput.join(' && ')),
   () =>
     run(
       'vue-2.7-preview',

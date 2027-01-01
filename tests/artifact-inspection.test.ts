@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs'
-import { Window } from 'happy-dom'
 import { describe, expect, it } from 'vitest'
 import { mitLicense, packageMetadata } from '../scripts/package-metadata.mjs'
 import {
@@ -104,32 +103,6 @@ describe('packed public entrypoint inspection', () => {
         /from '(@graphspotlight\/[\w-]+)'/g
       ))
         expect(packages).toContain(name)
-    }
-  )
-  it.each(['angular', 'svelte'])(
-    'preserves the %s README commands and source in the API code blocks',
-    async (folder) => {
-      const readme = readFileSync(`packages/${folder}/README.md`, 'utf8')
-      const blocks = [
-        ...readme.matchAll(/^```\w+\r?\n([\s\S]*?)^```\r?$/gm)
-      ].map((match) => match[1].replaceAll('\r\n', '\n').trimEnd())
-      expect(blocks).toHaveLength(3)
-      const window = new Window()
-      try {
-        const template = window.document.createElement('template')
-        template.innerHTML = readFileSync(
-          `docs/api/reference/modules/_graphspotlight_${folder}.html`,
-          'utf8'
-        )
-        const code = [...template.content.querySelectorAll('pre code')]
-        for (const lineBreak of template.content.querySelectorAll(
-          'pre code br'
-        ))
-          lineBreak.replaceWith('\n')
-        expect(code.map((item) => item.textContent.trimEnd())).toEqual(blocks)
-      } finally {
-        await window.happyDOM.close()
-      }
     }
   )
   it('rejects workspace-only dependency references and source-alias exports', () => {

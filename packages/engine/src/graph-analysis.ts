@@ -274,7 +274,6 @@ export function attachGraphAnalysis<NodeData, EdgeData>(
 
   function createButton(onPress: () => void): HTMLButtonElement {
     const button = create(document, 'button')
-    button.type = 'button'
     button.addEventListener('click', onPress)
     return button
   }

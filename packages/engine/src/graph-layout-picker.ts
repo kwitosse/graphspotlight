@@ -11,12 +11,12 @@ import type { GraphEngineLayoutOptions } from './engine-options.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
   create,
-  graphSurface,
+  createFoldArrow,
+  hidesGraph,
   isOnNarrowGraph,
   keepAttributes,
   markRow,
-  paintPanel,
-  PANEL_STYLE,
+  paintFoldingPanel,
   ROW_STYLE,
   rowHeight,
   UNSEEN_STYLE
@@ -471,7 +471,6 @@ export function attachGraphLayoutPicker<NodeData, EdgeData>(
   // ---- Elements ----
 
   const toggle = create(document, 'button')
-  toggle.type = 'button'
   toggle.addEventListener('click', () => {
     isOpen = !isOpen
     draw()
@@ -483,8 +482,7 @@ export function attachGraphLayoutPicker<NodeData, EdgeData>(
 
   function pick(id: string | null): void {
     // The list would hide the graph on a phone.
-    const isInside = graphSurface(engine)?.contains(element) === true
-    if (isInside && engine.getViewport().width < WIDTH * 2) isOpen = false
+    if (hidesGraph(engine, element, WIDTH)) isOpen = false
     void choose(id)
     if (!isOpen) toggle.focus({ preventScroll: true })
   }
@@ -506,19 +504,13 @@ export function attachGraphLayoutPicker<NodeData, EdgeData>(
     drawnWith = now
 
     const size = rowHeight()
-    const inside = graphSurface(engine)?.contains(element) === true
-    element.style.cssText = `${PANEL_STYLE}display:flex;flex-direction:column;width:${inside && width > 24 ? `${Math.min(WIDTH, width - 24)}px` : '100%'};${inside && height > 24 ? `max-height:${Math.max(160, height - 24)}px;` : ''}padding:4px;overflow:hidden;`
-    paintPanel(element, theme)
     const title = texts().title ?? 'Layout'
-    element.setAttribute('role', 'group')
-    element.setAttribute('aria-label', title)
+    paintFoldingPanel(element, engine, WIDTH, title)
 
     const entries = listEntries()
     const current = entries.find(({ id }) => id === choice) ?? entries[0]!
     toggle.style.cssText = `${ROW_STYLE}flex:none;min-height:${size}px;padding:4px 8px;`
     toggle.setAttribute('aria-expanded', String(isOpen))
-    const arrow = create(document, 'span', '', isOpen ? '▴' : '▾')
-    arrow.setAttribute('aria-hidden', 'true')
     const shown = create(
       document,
       'span',
@@ -529,7 +521,7 @@ export function attachGraphLayoutPicker<NodeData, EdgeData>(
     toggle.replaceChildren(
       create(document, 'span', 'flex:none;font-weight:600;', title),
       shown,
-      arrow
+      createFoldArrow(document, isOpen)
     )
 
     const { activeElement } = element.getRootNode() as Document | ShadowRoot
@@ -543,7 +535,6 @@ export function attachGraphLayoutPicker<NodeData, EdgeData>(
       ...entries.map(({ id, label, hint, icon }) => {
         const isCurrent = id === current.id
         const row = create(document, 'button')
-        row.type = 'button'
         row.addEventListener('click', () => pick(id))
         row.style.cssText = `${ROW_STYLE}min-height:${size}px;padding:4px 8px;`
         markRow(row, isCurrent)

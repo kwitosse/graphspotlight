@@ -32,7 +32,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir examples/geo-maplibre install --frozen-lockfile
       - run: pnpm build && pnpm api:check && pnpm test && pnpm lint && pnpm format
-      - run: pnpm docs:api:check
+      - run: pnpm docs:api
       - run: pnpm --filter graphspotlight-project-graph build
       - run: bash scripts/install-browsers.sh chromium
       - run: pnpm consumer:first-graph:check

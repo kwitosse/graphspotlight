@@ -206,7 +206,6 @@ export function attachGraphTable<NodeData, EdgeData>(
   status.setAttribute('role', 'status')
   const createButton = (onPress: () => void) => {
     const button = create(document, 'button')
-    button.type = 'button'
     button.addEventListener('click', onPress)
     return button
   }

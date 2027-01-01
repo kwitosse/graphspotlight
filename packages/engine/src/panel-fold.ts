@@ -29,7 +29,6 @@ export function createPanelFold<NodeData, EdgeData>(
   const { ownerDocument: document } = element
   const body = create(document, 'div')
   const button = create(document, 'button')
-  button.type = 'button'
   const caption = create(document, 'span', 'white-space:nowrap;')
   const arrow = create(document, 'span')
   arrow.setAttribute('aria-hidden', 'true')

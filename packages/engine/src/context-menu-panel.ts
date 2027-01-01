@@ -139,7 +139,6 @@ export function openMenuPanel(options: MenuPanelOptions): MenuPanel {
 
   function createRow(label: string, role: string, isDisabled = false) {
     const row = create(document, 'button', ROW_STYLE)
-    row.type = 'button'
     row.tabIndex = -1
     row.style.minHeight = `${rowHeight()}px`
     row.style.outlineOffset = '-2px'

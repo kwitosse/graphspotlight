@@ -10,8 +10,10 @@ import { setControlFilters } from './engine-view.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
   create,
+  createFoldArrow,
   fieldName,
   graphSurface,
+  hidesGraph,
   isOnNarrowGraph,
   listName,
   keepAttributes,
@@ -20,11 +22,11 @@ import {
   nameCloseButton,
   nodeName,
   openItem,
-  paintPanel,
-  PANEL_STYLE,
+  paintFoldingPanel,
   ROW_STYLE,
   rowHeight,
   selectItem,
+  UNSEEN_STYLE,
   type GraphItem,
   type GraphItemControlOptions
 } from './graph-items.js'
@@ -167,6 +169,7 @@ export interface ChangesPart {
 const TOOLS = {
   awaitsHostSize,
   create,
+  createFoldArrow,
   createEdgeLabel,
   createGraphPositionMemory,
   createNodeLabel,
@@ -174,6 +177,7 @@ const TOOLS = {
   fieldName,
   getGraphLayers,
   graphSurface,
+  hidesGraph,
   isOnNarrowGraph,
   groupViewNodeId,
   listName,
@@ -184,13 +188,13 @@ const TOOLS = {
   nodeName,
   openItem,
   ownNodeSize,
-  paintPanel,
-  PANEL_STYLE,
+  paintFoldingPanel,
   repeatLastFit,
   ROW_STYLE,
   rowHeight,
   selectItem,
-  setControlFilters
+  setControlFilters,
+  UNSEEN_STYLE
 }
 export type ChangeTools = typeof TOOLS
 

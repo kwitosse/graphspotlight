@@ -144,7 +144,6 @@ export function attachGraphHiddenNote<NodeData, EdgeData>(
   text.setAttribute('role', 'status')
   const createButton = (action: () => void) => {
     const button = create(document, 'button')
-    button.type = 'button'
     button.addEventListener('click', () => {
       action()
       const root = element.getRootNode() as Document | ShadowRoot

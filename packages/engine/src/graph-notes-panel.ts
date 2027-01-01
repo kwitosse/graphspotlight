@@ -71,7 +71,6 @@ export function createNotesPanel<NodeData, EdgeData>(
 
   const button = (action: () => void) => {
     const made = create(document, 'button')
-    made.type = 'button'
     made.addEventListener('click', action)
     return made
   }
@@ -335,8 +334,7 @@ export function createNotesPanel<NodeData, EdgeData>(
       }
     }
     // The list would hide the place on a phone.
-    const isInside = tools.graphSurface(engine)?.contains(element) === true
-    if (isInside && engine.getViewport().width < WIDTH * 2) isOpen = false
+    if (tools.hidesGraph(engine, element, WIDTH)) isOpen = false
     draw()
     if (point && (anchor.type === 'world' || isShown)) {
       const { zoom, width, height } = engine.getViewport()
@@ -633,18 +631,12 @@ export function createNotesPanel<NodeData, EdgeData>(
     drawnWith = now
 
     const size = rowHeight()
-    const inside = tools.graphSurface(engine)?.contains(element) === true
-    element.style.cssText = `${tools.PANEL_STYLE}display:flex;flex-direction:column;width:${inside && width > 24 ? `${Math.min(WIDTH, width - 24)}px` : '100%'};${inside && height > 24 ? `max-height:${Math.max(160, height - 24)}px;` : ''}padding:4px;overflow:hidden;`
-    tools.paintPanel(element, theme)
     const { title = 'Notes' } = texts()
-    element.setAttribute('role', 'group')
-    element.setAttribute('aria-label', title)
+    tools.paintFoldingPanel(element, engine, WIDTH, title)
 
     const openCount = all.filter((note) => stateOf(note) === 'open').length
     toggle.style.cssText = `${ROW_STYLE}flex:none;min-height:${size}px;padding:4px 8px;`
     toggle.setAttribute('aria-expanded', String(isOpen))
-    const arrow = create(document, 'span', '', isOpen ? '▴' : '▾')
-    arrow.setAttribute('aria-hidden', 'true')
     toggle.replaceChildren(
       create(document, 'span', 'flex:1;font-weight:600;', title),
       create(
@@ -653,7 +645,7 @@ export function createNotesPanel<NodeData, EdgeData>(
         'opacity:0.75;font-variant-numeric:tabular-nums;',
         texts().openCount?.(openCount) ?? `${openCount} open`
       ),
-      arrow
+      tools.createFoldArrow(document, isOpen)
     )
 
     more.style.cssText = `display:${isOpen ? 'flex' : 'none'};flex-direction:column;min-height:0;margin-top:4px;padding-top:4px;border-top:1px solid ${theme.edge.stroke};`
