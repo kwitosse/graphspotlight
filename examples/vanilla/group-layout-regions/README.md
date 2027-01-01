@@ -5,12 +5,11 @@ groups so a whole-graph run exposes the difference between arranging the group
 members and arranging their frames. The nested variant moves two of Routing's
 four members into a child group through the existing `parentId` field.
 
-Build the SDK and run the browser and ELK probes from the repository root.
+Build the SDK and run the browser check from the repository root.
 
 ```sh
 pnpm build
 node scripts/check-group-layout-regions.mjs /tmp/group-layout-evidence
-node scripts/group-layout-elk-pilot.mjs
 ```
 
 The browser command builds the production example, launches Chromium with
@@ -60,18 +59,6 @@ colliding source edge ID and an invalid nested member. For both layouts the
 browser verifies the error message, keyboard focus, group selection and reopen,
 and compares committed coordinates, source version and Canvas pixels.
 
-## Direct ELK pilot
-
-The separate Node probe uses pinned `elkjs` 0.12.1 on the same topology. It runs
-ELK Layered with `INCLUDE_CHILDREN` and `ROOT` for both shape and edge
-coordinates. It independently reconstructs root-relative positions using
-`PARENT` shapes and `CONTAINER` edge sections, then checks every node shape and
-section point for agreement. It verifies nested containment, sibling spacing
-and room for group headers. The SDK ELK adapter still handles flat layouts.
-
-See the [ELK coordinate system](https://eclipse.dev/elk/documentation/tooldevelopers/graphdatastructure/coordinatesystem.html)
-and [ELK hierarchy handling](https://eclipse.dev/elk/reference/options/org-eclipse-elk-hierarchyHandling.html).
-
 ## Scope of the experiment
 
 Regions and the nested slot are assigned by the application. Automatic region
@@ -79,8 +66,7 @@ packing, general compound transforms, stable incremental placement, exact pins
 and semantic ports require separate design. The force and hierarchical layouts
 run on each group's internal topology while existing SDK edges connect groups.
 Cross-group edges can cross frame outlines and take priority for hits there.
-The ELK probe reads edge sections in Node. Rendering compound route
-sections, preserving semantic ports and handling multiple sections or junctions
+Rendering compound route sections, preserving semantic ports and handling multiple sections or junctions
 in the SDK are separate integration work.
 
 A follow-up compound adapter can start with explicit opt-in input, stable

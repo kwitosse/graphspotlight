@@ -83,16 +83,6 @@ Its calls are excluded from workload counters. Both observer layers restore in
 reverse installation order on success/failure. Existing counters, cleanup and
 controls remain required; attribution also requires bounded output/restoration.
 
-Offline mapping (no additional browser run):
-
-```bash
-node scripts/map-native-attribution.mjs /tmp/graphora-perf125-native-single.jsonl dist/diagnostics/incremental-await > /tmp/graphora-perf125-native-mapped.jsonl
-```
-
-This checks the exact recorded artifact hash before using adjacent Vite `.js.map`
-files with Node's built-in `SourceMap.findEntry` (zero-based offsets). Raw frames
-and unmapped locations remain in the mapped output. Map package `dist` locations
-back to their recorded source separately if Vite maps do not include TypeScript.
 Inspect cache/custom/minimap/HTML caller paths before proposing any runtime
 change. Instrumented duration is not speed acceptance; never add nested intervals.
 No build/browser run or performance outcome is claimed by this preparation.

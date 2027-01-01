@@ -132,7 +132,6 @@
     "consumer:create:check": "node scripts/first-own-graph.mjs --created",
     "consumer:renderer-frame:check": "node scripts/check-renderer-frame-consumer.mjs",
     "examples:build:layout-lab": "vite build examples/vanilla/layout-lab --config examples/vanilla/vite.config.ts --outDir ../../../dist/examples/vanilla/layout-lab --emptyOutDir --base ./",
-    "geo:native:diagnostic": "pnpm --dir spikes/geo-maplibre test:native",
     "examples:build:investigation-story": "vite build examples/vanilla/investigation-story --config examples/shared/investigation-story.vite.config.ts --outDir ../../../dist/examples/vanilla/investigation-story --emptyOutDir --base ./",
     "examples:build:saved-queries": "vite build examples/vanilla/saved-queries --config examples/shared/saved-queries.vite.config.ts --outDir ../../../dist/examples/vanilla/saved-queries --emptyOutDir --base ./",
     "examples:build:react-saved-queries": "vite build examples/react/saved-queries --config examples/shared/saved-queries.vite.config.ts --outDir ../../../dist/examples/react/saved-queries --emptyOutDir --base ./",
@@ -159,8 +158,7 @@
     "storybook:build:compiled": "node scripts/storybook-generate.mjs && pnpm --filter @graphspotlight/storybook-catalog typecheck && pnpm --filter @graphspotlight/storybook-catalog build && node scripts/storybook-artifact.mjs",
     "storybook:consumer:check": "node scripts/storybook-packed-consumer.mjs",
     "storybook:coverage": "node --test scripts/storybook-coverage.test.mjs && node scripts/storybook-coverage.mjs",
-    "storybook:smoke": "playwright test --config playwright.storybook.config.ts",
-    "storybook:test": "pnpm storybook:smoke"
+    "storybook:smoke": "playwright test --config playwright.storybook.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
