@@ -4,13 +4,13 @@ import { keepFitsClearOf } from './covered-areas.js'
 import type { GraphEngine } from './graph-engine.js'
 import {
   create,
-  graphSurface,
+  createFoldArrow,
+  hidesGraph,
   isOnNarrowGraph,
   keepAttributes,
   markRow,
   moveCamera,
-  paintPanel,
-  PANEL_STYLE,
+  paintFoldingPanel,
   ROW_STYLE,
   rowHeight,
   type GraphItemControlOptions
@@ -459,7 +459,6 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
 
   const button = (action: () => void, text = '') => {
     const made = create(document, 'button', '', text)
-    made.type = 'button'
     made.addEventListener('click', action)
     return made
   }
@@ -553,8 +552,7 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
 
   function choose(id: string): void {
     // The list would hide the graph on a phone.
-    const isInside = graphSurface(engine)?.contains(element) === true
-    if (isInside && engine.getViewport().width < WIDTH * 2) isOpen = false
+    if (hidesGraph(engine, element, WIDTH)) isOpen = false
     naming = null
     open(id)
     draw()
@@ -573,18 +571,12 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
     drawnWith = now
 
     const size = rowHeight()
-    const inside = graphSurface(engine)?.contains(element) === true
-    element.style.cssText = `${PANEL_STYLE}display:flex;flex-direction:column;width:${inside && width > 24 ? `${Math.min(WIDTH, width - 24)}px` : '100%'};${inside && height > 24 ? `max-height:${Math.max(160, height - 24)}px;` : ''}padding:4px;overflow:hidden;`
-    paintPanel(element, theme)
     const title = texts().title ?? 'Views'
-    element.setAttribute('role', 'group')
-    element.setAttribute('aria-label', title)
+    paintFoldingPanel(element, engine, WIDTH, title)
 
     toggle.style.cssText = `${ROW_STYLE}flex:none;min-height:${size}px;padding:4px 8px;`
     toggle.setAttribute('aria-expanded', String(isOpen))
     const shown = find(current)
-    const arrow = create(document, 'span', '', isOpen ? '▴' : '▾')
-    arrow.setAttribute('aria-hidden', 'true')
     toggle.replaceChildren(
       create(document, 'span', 'flex:none;font-weight:600;', title),
       create(
@@ -597,7 +589,7 @@ export function attachGraphSavedViews<NodeData, EdgeData>(
             ? String(views.length)
             : ''
       ),
-      arrow
+      createFoldArrow(document, isOpen)
     )
 
     more.style.cssText = `display:${isOpen ? 'flex' : 'none'};flex-direction:column;min-height:0;margin-top:4px;padding-top:4px;border-top:1px solid ${theme.edge.stroke};`

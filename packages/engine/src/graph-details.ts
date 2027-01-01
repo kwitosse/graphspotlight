@@ -275,7 +275,6 @@ export function attachGraphDetails<NodeData, EdgeData>(
   }
   function createRow(...content: readonly HTMLElement[]): HTMLButtonElement {
     const row = create(document, 'button', ROW_STYLE)
-    row.type = 'button'
     row.style.minHeight = `${rowHeight()}px`
     row.style.padding = '4px 8px'
     row.append(...content)

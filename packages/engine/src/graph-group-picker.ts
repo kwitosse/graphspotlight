@@ -210,7 +210,6 @@ export function attachGraphGroupPicker<NodeData, EdgeData>(
   status.setAttribute('role', 'status')
   const createButton = (action: () => void) => {
     const button = create(document, 'button')
-    button.type = 'button'
     button.addEventListener('click', () => {
       isAsked = true
       action()

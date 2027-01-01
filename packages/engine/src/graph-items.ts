@@ -290,6 +290,40 @@ export function paintPanel(element: HTMLElement, theme: ResolvedTheme): void {
   element.style.colorScheme = renderColorScheme(theme)
 }
 
+/** A panel with a list that folds. On the graph, it leaves some of it free. */
+export function paintFoldingPanel<N, E>(
+  element: HTMLElement,
+  engine: GraphEngine<N, E>,
+  widest: number,
+  title: string
+): void {
+  const { width, height } = engine.getViewport()
+  const inside = graphSurface(engine)?.contains(element) === true
+  element.style.cssText = `${PANEL_STYLE}display:flex;flex-direction:column;width:${inside && width > 24 ? `${Math.min(widest, width - 24)}px` : '100%'};${inside && height > 24 ? `max-height:${Math.max(160, height - 24)}px;` : ''}padding:4px;overflow:hidden;`
+  paintPanel(element, engine.getTheme())
+  element.setAttribute('role', 'group')
+  element.setAttribute('aria-label', title)
+}
+
+/** Shows whether a list is open. Screen readers learn it from the button. */
+export function createFoldArrow(
+  document: Document,
+  isOpen: boolean
+): HTMLElement {
+  const arrow = create(document, 'span', '', isOpen ? '▴' : '▾')
+  arrow.setAttribute('aria-hidden', 'true')
+  return arrow
+}
+
+/** Whether an open panel of this width would hide the graph, as on a phone. */
+export const hidesGraph = <N, E>(
+  engine: GraphEngine<N, E>,
+  element: HTMLElement,
+  width: number
+): boolean =>
+  graphSurface(engine)?.contains(element) === true &&
+  engine.getViewport().width < width * 2
+
 /** Marks the row under the pointer or the one that the keyboard reached. */
 export function markRow(row: HTMLElement, active: boolean): void {
   row.style.background = active
@@ -305,6 +339,8 @@ export function create<Name extends keyof HTMLElementTagNameMap>(
   text = ''
 ): HTMLElementTagNameMap[Name] {
   const element = document.createElement(name)
+  // Without a type, it would send a form around the graph.
+  if (name === 'button') element.setAttribute('type', 'button')
   element.style.cssText = style
   if (text) element.textContent = text
   return element
@@ -437,7 +473,6 @@ export function createItemHeader(document: Document) {
   heading.setAttribute('role', 'heading')
   heading.setAttribute('aria-level', '2')
   const closeButton = create(document, 'button')
-  closeButton.type = 'button'
   closeButton.textContent = '×'
   header.append(heading, closeButton)
   return { header, heading, closeButton }

@@ -157,7 +157,6 @@ export function attachGraphFilter<NodeData, EdgeData>(
   let dated = new Set<GraphFilterFacet<NodeData, EdgeData>>()
 
   const button = create(document, 'button')
-  button.type = 'button'
   const icon = document.createElementNS(SVG, 'svg')
   for (const [name, value] of Object.entries({
     width: 16,

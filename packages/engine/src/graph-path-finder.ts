@@ -268,7 +268,6 @@ export function attachGraphPathFinder<NodeData, EdgeData>(
   const document = element.ownerDocument
   const restore = keepAttributes(element, ['style'])
   const button = create(document, 'button')
-  button.type = 'button'
   button.setAttribute('data-graphspotlight-bar', '')
   let active = true
   let panel:

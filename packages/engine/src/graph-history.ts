@@ -388,7 +388,6 @@ export function attachGraphHistory<NodeData, EdgeData>(
   // The buttons.
   const createButton = (sign: string, action: () => void) => {
     const button = create(document, 'button', '', sign)
-    button.type = 'button'
     button.addEventListener('click', action)
     return button
   }
@@ -437,7 +436,6 @@ export function attachGraphHistory<NodeData, EdgeData>(
     // The newest step is at the top.
     const rows = steps.map(({ name }, index) => {
       const row = create(document, 'button', ROW_STYLE, name)
-      row.type = 'button'
       row.style.minHeight = `${rowHeight()}px`
       if (index === current) {
         row.setAttribute('aria-current', 'step')

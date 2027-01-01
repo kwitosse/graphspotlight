@@ -35,8 +35,6 @@ const MAX_PRESS_PX = 5
 const MAX_TEXT = 200
 const KINDS: readonly GraphChangeKind[] = ['added', 'removed', 'changed']
 const VERSIONS: readonly GraphChangesVersion[] = ['before', 'both', 'after']
-const HIDDEN_TEXT =
-  'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;'
 
 /** The part of the control that loads with the first comparison. */
 export function createChangesPanel<NodeData, EdgeData>(
@@ -47,7 +45,7 @@ export function createChangesPanel<NodeData, EdgeData>(
   type Item = ChangedItem<NodeData, EdgeData>
   type Snapshot = Pick<GraphSnapshot<NodeData, EdgeData>, 'nodes' | 'edges'>
   const { tools } = host
-  const { create, nameCloseButton, ROW_STYLE, rowHeight } = tools
+  const { create, nameCloseButton, ROW_STYLE, rowHeight, UNSEEN_STYLE } = tools
   const state = engine['state']
   const document = element.ownerDocument
   const scene = createChangedScene(state, tools)
@@ -74,7 +72,6 @@ export function createChangesPanel<NodeData, EdgeData>(
 
   const button = (action: () => void) => {
     const made = create(document, 'button')
-    made.type = 'button'
     made.addEventListener('click', action)
     return made
   }
@@ -110,7 +107,7 @@ export function createChangesPanel<NodeData, EdgeData>(
   choice.append(choiceText, select)
   const list = create(document, 'div')
   more.append(choice, list)
-  const status = create(document, 'div', HIDDEN_TEXT)
+  const status = create(document, 'div', UNSEEN_STYLE)
   status.setAttribute('role', 'status')
   const parts = [toggle, versions, steps, details, more, status]
   element.append(...parts)
@@ -329,8 +326,7 @@ export function createChangesPanel<NodeData, EdgeData>(
     show()
     status.textContent = `${kindName(item.kind)}: ${nameOf(item)}, ${positionText()}`
     // The list would hide the change on a phone.
-    const isInside = tools.graphSurface(engine)?.contains(element) === true
-    if (isInside && engine.getViewport().width < WIDTH * 2) isOpen = false
+    if (tools.hidesGraph(engine, element, WIDTH)) isOpen = false
     draw()
     // The panel has another height now.
     if (!stopOpening && points) bringIntoView(points, options)
@@ -425,14 +421,10 @@ export function createChangesPanel<NodeData, EdgeData>(
       element.style.display = 'none'
       return
     }
-    const inside = tools.graphSurface(engine)?.contains(element) === true
     const has = changes.length > 0
     const size = rowHeight()
-    element.style.cssText = `${tools.PANEL_STYLE}display:flex;flex-direction:column;width:${inside && width > 24 ? `${Math.min(WIDTH, width - 24)}px` : '100%'};${inside && height > 24 ? `max-height:${Math.max(160, height - 24)}px;` : ''}padding:4px;overflow:hidden;`
-    tools.paintPanel(element, theme)
     const { title = 'Changes' } = texts()
-    element.setAttribute('role', 'group')
-    element.setAttribute('aria-label', title)
+    tools.paintFoldingPanel(element, engine, WIDTH, title)
 
     toggle.style.cssText = `${ROW_STYLE}flex:none;min-height:${size}px;padding:4px 8px;font-weight:600;gap:10px;`
     toggle.setAttribute('aria-expanded', String(isOpen && has))
@@ -443,7 +435,7 @@ export function createChangesPanel<NodeData, EdgeData>(
     const name = create(
       document,
       'span',
-      HIDDEN_TEXT,
+      UNSEEN_STYLE,
       [
         title,
         ...(has
@@ -464,9 +456,8 @@ export function createChangesPanel<NodeData, EdgeData>(
       name,
       caption,
       ...counts.map(({ kind, count }) => sign(kind, count)),
-      ...(has ? [create(document, 'span', '', isOpen ? '▴' : '▾')] : [])
+      ...(has ? [tools.createFoldArrow(document, isOpen)] : [])
     )
-    toggle.lastElementChild!.setAttribute('aria-hidden', 'true')
 
     versions.style.cssText = `display:${has ? 'flex' : 'none'};flex:none;gap:2px;margin:2px 4px;`
     versions.setAttribute('aria-label', texts().version ?? 'Version')

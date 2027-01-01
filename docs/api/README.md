@@ -46,19 +46,15 @@ adopting a preview.
 | [`@graphspotlight/layer-minimap`](./reference/modules/_graphspotlight_layer-minimap.html)                         | Optional     | Interactive minimap layer                                         |
 | [`@graphspotlight/layout-elk`](./reference/modules/_graphspotlight_layout-elk.html)                               | Optional     | ELK Layered adapter with consumer-provided elkjs                  |
 
-## Regenerate the reference
+## Build the reference
 
 From the repository root with dependencies installed:
 
 ```sh
 pnpm build
 pnpm docs:api
-pnpm docs:search
-pnpm docs:api:check
-pnpm docs:search:check
 ```
 
-TypeDoc uses the public package entry points. The search bridge maps selected
-functions to guide anchors. Review and stage the generated changes before
-running the API freshness check, which compares the generated tree with the
-Git index.
+TypeDoc reads the public package entry points, and the list of tasks maps
+selected functions to guides. The pages are not in Git. `pnpm site:build` makes
+them as well.

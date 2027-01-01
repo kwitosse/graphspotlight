@@ -310,7 +310,6 @@ export function attachGraphToolbar<NodeData, EdgeData>(
 
   function createSlot(entry: GraphMenuRowEntry): Slot {
     const button = create(document, 'button')
-    button.type = 'button'
     const lead = create(
       document,
       'span',
