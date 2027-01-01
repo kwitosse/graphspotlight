@@ -604,11 +604,10 @@ export interface GraphProps<
    */
   readonly makeRoom?: boolean
   /**
-   * Whether a large graph starts as an overview of closed groups that people can
-   * open. By default, a graph of more than 2,000 nodes does when `Graph` arranges
-   * it and the app passes no groups and no pinned nodes. `false` always draws
-   * every node. `true`, or an object that says by what to group, already makes
-   * groups from 200 nodes on.
+   * Shows a graph of more than 200 nodes as an overview of closed groups that
+   * people can open. `true` groups linked nodes, and an object says by what to
+   * group. Applies when `Graph` arranges the graph and the app passes no groups.
+   * By default, every node is drawn.
    */
   readonly overview?: boolean | GraphOverviewOptions<NodeData>
   /**

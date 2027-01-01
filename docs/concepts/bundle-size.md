@@ -52,7 +52,7 @@ These parts of `Graph` load when an app first needs them, 75 KB in total:
 | [Edge flow](edge-flow.md), style transitions, line jumps                      | Your app sets options for one of them   |
 | Tooltips and neighbor highlights                                              | `tooltip` or `highlightNeighbors` is on |
 | Selecting with a rectangle or lasso                                           | `regionSelection` is on                 |
-| [Overview of a large graph](../guides/large-graphs.md#start-with-an-overview) | The graph has more than 2,000 nodes     |
+| [Overview of a large graph](../guides/large-graphs.md#start-with-an-overview) | `overview` is on                        |
 | Images in nodes                                                               | A node style names an image             |
 | Camera that follows new nodes                                                 | `followNewNodes` is on                  |
 | Faster picking and labels in large graphs                                     | A graph has hundreds of items           |

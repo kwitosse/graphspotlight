@@ -30,11 +30,7 @@ export async function showOverview<NodeData, EdgeData>(
       signal
     })
   const outer = groups.filter(({ parentId }) => parentId === undefined)
-  if (
-    state.destroyed ||
-    state.overview === false ||
-    outer.length < MIN_GROUPS
-  ) {
+  if (state.destroyed || !state.overview || outer.length < MIN_GROUPS) {
     dropOldOverview(state)
     return false
   }

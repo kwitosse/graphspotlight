@@ -7,8 +7,6 @@ import type { EngineState } from './engine-state.js'
 export type GraphOverviewOptions<NodeData = unknown> =
   OverviewGroupsOptions<NodeData>
 
-/** From here on, a picture of every node is a ball of wool. */
-const TOO_MANY_NODES = 2000
 /** The smallest graph in which `createOverviewGroups` makes groups. */
 const MANY_ENOUGH = 200
 /** On the first group, to tell it from the groups of the app. */
@@ -38,26 +36,23 @@ export const showsOverview = <NodeData, EdgeData>(
   ] === true
 
 /**
- * Shows the overview when this graph needs one. Returns false when the groups
+ * Shows the overview when the app asked for one. Returns false when the groups
  * stay as they are.
  */
 export async function openOverview<NodeData, EdgeData>(
   state: EngineState<NodeData, EdgeData>,
   signal?: AbortSignal
 ): Promise<boolean> {
-  const { overview, engine, pins } = state
+  const { overview, engine } = state
   const isShown = showsOverview(state)
   if (isShown && !state.overviewIsOld) return state.overviewIsLate?.() ?? false
   const { grouping, projection } = engine.getViewConfiguration()
-  const isAsked = overview !== undefined
   if (
-    overview === false ||
-    engine.viewSnapshot().nodes.length <=
-      (isAsked ? MANY_ENOUGH : TOO_MANY_NODES) ||
+    !overview ||
+    engine.viewSnapshot().nodes.length <= MANY_ENOUGH ||
     // The app or a person has arranged this graph already.
     (grouping && !isShown) ||
-    projection ||
-    (!isAsked && pins.ids.length > 0)
+    projection
   ) {
     dropOldOverview(state)
     return false
@@ -88,8 +83,8 @@ export function setOverview<NodeData, EdgeData>(
   const before = state.overview
   state.overview = readOverview(next)
   // Options written inline are new with every render. They count next time.
-  if ((before === false) === (next === false) && (before || !next)) return
-  if (next === false) {
+  if (!before === !next) return
+  if (!next) {
     if (showsOverview(state)) state.pickGroups?.(null)
   } else if (!showsOverview(state))
     openOverview(state).catch((error: unknown) => {

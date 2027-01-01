@@ -27,13 +27,13 @@ const byRegion: GraphOverviewOptions<Parcel> = {
   groupBy: [(node) => node.data?.region]
 }
 const choices = {
-  'Groups of linked nodes': undefined,
+  'Groups of linked nodes': true,
   'Groups by region': byRegion,
   'Every node': false
 }
 type Choice = keyof typeof choices
 
-/** Nothing but nodes and edges is needed. The choice shows the other settings. */
+/** One prop turns the groups on. Without it, every node is drawn. */
 export function ParcelNetwork() {
   const [choice, setChoice] = useState<Choice>('Groups of linked nodes')
   const [dark, setDark] = useState(false)

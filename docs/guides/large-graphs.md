@@ -10,8 +10,9 @@ arrange up to 100,000 and load up to 1,000,000. These are the sizes we test, not
 promise. Labels, custom drawing, HTML nodes and the device all change the result, so
 measure with your data on the devices your users have.
 
-A graph with more than 2,000 nodes opens as [an overview](#start-with-an-overview)
-without any setting. Up to a few hundred nodes you need nothing on this page.
+`Graph` draws every node unless you choose otherwise. Up to a few hundred nodes you
+need nothing on this page. From a few thousand on, one prop opens the graph as
+[an overview](#start-with-an-overview).
 
 ## Show less first
 
@@ -20,8 +21,8 @@ is drawn. Start with the part people ask about and let them open the rest.
 
 - [Filter nodes](./common-tasks.md#filter-nodes) by team, type or status. The
   other nodes keep their place.
-- [Start with an overview](#start-with-an-overview). A graph with more than 2,000
-  nodes and no groups does so by itself.
+- [Start with an overview](#start-with-an-overview) of closed groups. The library
+  finds them for you.
 - [Group related nodes](../concepts/nested-groups.md) and open a group when
   someone needs it.
 - [Load neighbors on request](../concepts/data-reconciliation.md#load-neighbors-with-limits)
@@ -31,21 +32,20 @@ is drawn. Start with the part people ask about and let them open the rest.
 
 ## Start with an overview
 
-`Graph` shows a graph with more than 2,000 nodes as nested groups that all start
+Set `overview`, and `Graph` shows a large graph as nested groups that all start
 closed. Each level has at most 24 groups, so 100,000 nodes open as a picture that
 people can read. The number on a group opens it and shows the groups or nodes
 inside, and the minus on its box closes it again. The largest groups have a color
 each, and everything inside a group shares it.
 
-This happens when the graph arranges itself. A graph with its own `groups`,
-`layout`, positions, `viewProjection` or pinned nodes stays as you pass it. The
-`overview` prop changes the default, in React, Vue, Svelte and Angular alike:
+The prop is the same in React, Vue, Svelte and Angular. It applies when the graph
+arranges itself. A graph with its own `groups`, `layout`, positions or
+`viewProjection` stays as you pass it.
 
 | `overview`               | Effect                                                        |
 | ------------------------ | ------------------------------------------------------------- |
-| not set                  | Groups from more than 2,000 nodes on                          |
-| `false`                  | Always draws every node                                       |
-| `true`                   | Groups from more than 200 nodes on                            |
+| not set or `false`       | Draws every node, however large the graph is                  |
+| `true`                   | Groups of linked nodes, in a graph of more than 200 nodes     |
 | `{ groupBy, labels, … }` | The same, with the [options below](#make-the-groups-yourself) |
 
 If you know how your data is divided, name it from the outer level to the inner

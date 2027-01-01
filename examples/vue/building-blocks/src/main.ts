@@ -1527,8 +1527,8 @@ const PinnedGraph = defineComponent(() => {
       onEdgesSkipped: (edges) => console.warn('Left out', edges),
       graphUpdatePolicy: 'preserve',
       makeRoom: true,
-      // However large the kitchen gets, people see every item.
-      overview: false,
+      // With more than 200 items, people see groups of them first.
+      overview: true,
       pinOnDrag: true,
       rerouteOnDrag: true,
       // In a template: v-model:pinned-node-ids="pinned"
