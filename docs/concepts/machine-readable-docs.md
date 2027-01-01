@@ -26,7 +26,7 @@ Run from the repository root:
 ```sh
 pnpm docs:contracts:check
 pnpm docs:consumer:check /tmp/graphora-doc-consumer.json
-pnpm docs:api:check
+pnpm docs:api
 ```
 
 `docs:build` runs both contract fixtures and the installed recipe before building the site; `site:build` and `release:check` inherit this gate. Commit a clean source revision before running it. The consumer command uses the existing build/pack/offline-install harness and fails with an actionable recipe/API message. It checks actual installed public exports, normalized-ID rejection, callback codec reconstruction, capture/serialize/parse/restore and cleanup. Browser rendering and the public npm release have separate verification checks.

@@ -46,8 +46,8 @@
 - `check-site.mjs`: check the complete artifact, or a supplied public site URL,
   including internal links, the docs route contract, local search, manifest
   previews, sources, legacy paths, deployment size limits, and revision.
-- `check-api-docs.mjs`: regenerate API docs and check drift, preserving prior
-  compressed bytes only when the decompressed data and wrapper are unchanged.
+- `api-reference.test.mjs`: check the pages that `pnpm docs:api` has just written:
+  licenses, links from the examples and code from package READMEs.
 
 Run `pnpm docs:dev` while writing documentation. Run `pnpm site:build` for a
 complete local artifact. See the [release policy](../docs/releases.md) and

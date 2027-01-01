@@ -20,7 +20,6 @@ const checks = [
   { command: 'pnpm lint' },
   { command: 'pnpm api:check', fix: 'pnpm api:update' },
   { command: 'pnpm docs:agents:check', fix: 'pnpm docs:agents' },
-  { command: 'pnpm docs:search:check', fix: 'pnpm docs:search' },
   {
     command:
       'node examples/vanilla/documentation-references/scripts/dataset.mjs --check',

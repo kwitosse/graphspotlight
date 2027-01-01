@@ -1,6 +1,3 @@
-import { existsSync } from 'node:fs'
-import path from 'node:path'
-
 export const dataContextKinds = {
   sample: 'Sample',
   'sample-or-local-input': 'Sample or local input',
@@ -8,7 +5,7 @@ export const dataContextKinds = {
   'sample-or-pinned-source': 'Sample or pinned source'
 }
 
-export function renderDemoContext(example, root) {
+export function renderDemoContext(example) {
   if (!example.dataContext) return ''
   const { kind, description } = example.dataContext
   if (!Object.hasOwn(dataContextKinds, kind) || !description?.trim()) {
@@ -22,8 +19,7 @@ export function renderDemoContext(example, root) {
         !label?.trim() ||
         !/^\/docs\/api\/reference\/(?:modules|functions|classes|interfaces|types)\/[a-zA-Z0-9_.-]+\.html$/.test(
           href
-        ) ||
-        !existsSync(path.join(root, href.slice(1)))
+        )
       )
         throw new Error(`Invalid example API target: ${href}`)
       return `<a href="${href}" target="_top">${escapeText(label)}</a>`

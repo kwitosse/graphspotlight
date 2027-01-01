@@ -83,8 +83,8 @@ reviewer sees it. `pnpm api:check` compares them with the built packages and
 names every added, removed or changed export.
 
 Generated API pages come from the public package entrypoints and documentation
-comments. Update those sources, then run `pnpm docs:api`; do not hand-edit the
-reference HTML.
+comments. They are not in Git. The site build makes them, and `pnpm docs:api`
+makes them alone.
 
 ## Maintain the Storybook catalog
 

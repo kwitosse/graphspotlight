@@ -49,7 +49,7 @@ pnpm release:check
 ```
 
 The local gate builds packages, runs units/types/lint/format, verifies
-generated API drift, builds the site, and checks local browser workflows.
+API changes, builds the site, and checks local browser workflows.
 The repository has a manual verification workflow. No push deploys the
 site or publishes a package. Site deployments and npm publications are
 separate release decisions.

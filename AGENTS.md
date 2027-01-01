@@ -43,14 +43,14 @@ then calm updates, then speed. More features come last.
   every local check and names the command that updates an outdated file. While
   you work, run only the checks your change affects.
 - Add regression tests through public entry points where possible. After a public export changes, run `pnpm api:update` and commit `api/`.
-  Regenerate API docs with `pnpm docs:api` after public API or package README edits.
+  The API reference and `docs/api/tasks.md` are not in Git: the site build makes
+  them with `pnpm docs:api`.
 - Use `pnpm build`, not `tsc -b` alone: the Angular and Svelte packages have
   their own compilers, and `tsc -b` breaks their tests until the next build.
 - After changes to packages or docs, also run `pnpm docs:agents`,
   `node scripts/workspace-dependency-dataset.mjs` and
   `node examples/vanilla/documentation-references/scripts/dataset.mjs`, then
-  `pnpm format:write`. `pnpm docs:build` and `pnpm docs:api:check` need a
-  committed tree.
+  `pnpm format:write`. `pnpm docs:build` needs a committed tree.
 - `packages/*/GUIDE.md` and `skills/` are generated. Edit `scripts/agent-docs/` and
   `docs/guides/common-tasks.md` instead.
 - A new public export needs evidence in Storybook. After `pnpm build`,

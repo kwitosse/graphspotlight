@@ -1,7 +1,7 @@
 {
   "provenance": {
     "repository": "https://github.com/kwitosse/graphspotlight",
-    "revision": "sha256:c497738bf8f6367141a919bc14ae85c61058a790c03181d54be5abd9d9e1531f",
+    "revision": "sha256:8f94bd550a1c6ac55eee1fd23a84780f24465f12ffa834b74d919a4ad1974f0d",
     "visibility": "Public source repository.",
     "license": "MIT",
     "licensePath": "graph-library/LICENSE",
@@ -80,8 +80,8 @@
       "id": "graph-library/docs/concepts/machine-readable-docs.md",
       "title": "JSON contracts and executable documentation",
       "category": "concepts",
-      "bytes": 5445,
-      "sha256": "fec789ffb8cb9e84b9b8deb2f586d4a1d8c9c6fbd5b53d951b03dd54d5d57680",
+      "bytes": 5439,
+      "sha256": "0df77370794cd118d3a11baceafc95e8b430be21f56dbd281f84521f3f4a0b7b",
       "exclusions": {
         "external": 0,
         "unsupported": 2,
