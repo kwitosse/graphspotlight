@@ -104,9 +104,8 @@ export function withAutomaticLook<NodeData, EdgeData>(
       if (own) nodes.set(node.key, own)
       return own
     }
-    const kind = kinds && kindOf(node, kinds)
-    const color =
-      kind === undefined ? undefined : colorOf(kind, look.colors, scheme)
+    // A node without a type is gray, or it would look like one of the types.
+    const color = kinds && colorOf(kindOf(node, kinds), look.colors, scheme)
     const factor = growth?.get(node.key)
     if (!color && !factor) {
       if (own) nodes.set(node.key, own)

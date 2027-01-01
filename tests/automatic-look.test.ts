@@ -159,6 +159,11 @@ describe('colors by type', () => {
     expect(new Set(Object.values(fills(rule))).size).toBe(2)
   })
 
+  it('draws a node without a type in gray', () => {
+    const shown = fills(createEngine(typed('db', 'api', 'db', undefined)))
+    expect(shown[3]).toBe('#8a94a8')
+  })
+
   it('keeps the types when single nodes have a color', () => {
     const graph = typed('db', 'api', 'db')
     const before = fills(createEngine(graph))
