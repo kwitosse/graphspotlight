@@ -25,6 +25,7 @@ import {
   type RegionSelectionPolicy,
   type ResolvedRegionSelectionPolicy
 } from './region-policy.js'
+import { dragThreshold } from './touch-reach.js'
 import { guardRegionPolicy } from './region-proposal.js'
 import {
   applyRegionSelection,
@@ -383,7 +384,7 @@ export function createRegionGesture<N, E>(
       !item.state.screenPoints.some(
         (point) =>
           Math.hypot(point.x - first.x, point.y - first.y) >
-          policy().dragThresholdPx
+          dragThreshold(policy(), input)
       )
     ) {
       const { activation, operation } = item.policy
