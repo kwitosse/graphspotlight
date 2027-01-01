@@ -68,6 +68,9 @@ import {
   missingLayersError,
   type NodeCardGroup,
   hasNoPlaces,
+  holdView,
+  releaseView,
+  startDataUpdate,
   createGraphPins,
   createSkippedEdgeReport,
   fillParent,
@@ -184,7 +187,7 @@ export type GraphSelectionState = SelectionState
 /** @experimental */
 export type GraphHoverTarget = HoverTarget
 /** @experimental */
-export type GraphUpdatePolicy = 'relayout' | 'preserve'
+export type GraphUpdatePolicy = 'auto' | 'relayout' | 'preserve'
 
 /** @experimental */
 export interface GraphPointerEventBase {
@@ -375,14 +378,15 @@ const graphProps = {
     default: 'error'
   },
   /**
-   * What a new `graph` object does. `relayout` arranges and frames the graph
-   * again. `preserve` keeps the camera, the selection and all known
-   * positions, and places new nodes next to their neighbors. Use it for live
-   * data.
+   * What a new `graph` object does. By default nothing moves if it connects the
+   * same nodes as before. Otherwise the graph is arranged again, and the camera
+   * keeps what a person zoomed or panned to. `relayout` always arranges the graph
+   * again and may frame it again. `preserve` keeps all known positions and places
+   * new nodes next to their neighbors. Use it for live data.
    */
   graphUpdatePolicy: {
     type: String as PropType<GraphUpdatePolicy>,
-    default: 'relayout'
+    default: 'auto'
   },
   /**
    * Positions the nodes. When omitted and no node has a position, a force
@@ -860,8 +864,10 @@ export const Graph = /* @__PURE__ */ defineComponent({
           if (!current.active) return
           if (isFirst) begin()
           // The layout of new data did not know how large its cards are.
-          else if (props.graphUpdatePolicy !== 'preserve')
+          else if (props.graphUpdatePolicy !== 'preserve') {
+            holdView(current.engine, props)
             void runPropsLayout(current, true)
+          }
         }
       )
       updateRows()
@@ -1797,10 +1803,15 @@ export const Graph = /* @__PURE__ */ defineComponent({
       ([graph, layout]) => {
         const current = runtime
         if (current === null) return
-        const preserve = props.graphUpdatePolicy === 'preserve'
         const graphChanged = lastGraph !== graph
         const layoutChanged = !isSameLayoutConfiguration(current.layout, layout)
         try {
+          let preserve = props.graphUpdatePolicy === 'preserve'
+          if (layoutChanged) releaseView(current.engine)
+          else if (graphChanged)
+            preserve =
+              startDataUpdate(current.engine, graph, props, layout != null) ===
+              'places'
           if (current.layout !== layout) {
             current.layout = layout
             current.engine.setLayout(layout ?? undefined)

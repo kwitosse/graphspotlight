@@ -22,6 +22,7 @@ export {
   onLayoutFit,
   updateGraphViewport
 } from './binding-props.js'
+export { holdView, releaseView, startDataUpdate } from './data-update.js'
 export {
   reportFailedDataFilters,
   clearViewForGraph,

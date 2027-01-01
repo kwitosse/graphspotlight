@@ -239,7 +239,14 @@ export class EngineState<NodeData, EdgeData> {
     readonly viewport: ViewportState
     readonly options: GraphEngineFitOptions
     readonly ofLayout: boolean
+    /** Repeats the fit only then. */
+    readonly when?: () => boolean
   } | null = null
+  /**
+   * What the next layout does with the camera after new data: it frames the graph,
+   * or keeps these nodes where they are on the screen. See `holdView`.
+   */
+  viewAfterUpdate: 'fit' | ReadonlyMap<string, Point> | null = null
   /**
    * Marks items in the picture and adds others to it, such as the nodes of an
    * earlier version. Layouts, clicks and the data do not know about it.

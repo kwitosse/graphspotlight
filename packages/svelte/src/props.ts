@@ -131,12 +131,13 @@ export interface GraphProps {
    */
   readonly invalidEdges?: 'error' | 'skip'
   /**
-   * What a new `graph` object does. `relayout`, the default, arranges and frames
-   * the graph again. `preserve` keeps the camera, the selection and all known
-   * positions, and places new nodes next to their neighbors. Use it for live
-   * data.
+   * What a new `graph` object does. By default nothing moves if it connects the
+   * same nodes as before. Otherwise the graph is arranged again, and the camera
+   * keeps what a person zoomed or panned to. `relayout` always arranges the graph
+   * again and may frame it again. `preserve` keeps all known positions and places
+   * new nodes next to their neighbors. Use it for live data.
    */
-  readonly graphUpdatePolicy?: 'relayout' | 'preserve'
+  readonly graphUpdatePolicy?: 'auto' | 'relayout' | 'preserve'
   /**
    * A layout that your app owns. The component runs it and never disposes it.
    * A built-in layout with unchanged options does not run again. `null` leaves

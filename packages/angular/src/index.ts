@@ -65,6 +65,9 @@ import {
   missingLayersError,
   type NodeCardGroup,
   hasNoPlaces,
+  holdView,
+  releaseView,
+  startDataUpdate,
   centerGraphOnNode,
   createGraphPins,
   createSkippedEdgeReport,
@@ -399,11 +402,13 @@ export class GraphComponent implements OnDestroy {
    */
   readonly invalidEdges = input<'error' | 'skip'>('error')
   /**
-   * What a new `graph` object does. `relayout` arranges and frames the graph
-   * again. `preserve` keeps the camera, the selection and all known positions,
-   * and places new nodes next to their neighbors. Use it for live data.
+   * What a new `graph` object does. By default nothing moves if it connects the
+   * same nodes as before. Otherwise the graph is arranged again, and the camera
+   * keeps what a person zoomed or panned to. `relayout` always arranges the graph
+   * again and may frame it again. `preserve` keeps all known positions and places
+   * new nodes next to their neighbors. Use it for live data.
    */
-  readonly graphUpdatePolicy = input<'relayout' | 'preserve'>('relayout')
+  readonly graphUpdatePolicy = input<'auto' | 'relayout' | 'preserve'>('auto')
   /**
    * A layout that your app owns. The component runs it and never disposes it.
    * A built-in layout with unchanged options does not run again. `null` leaves
@@ -923,8 +928,10 @@ export class GraphComponent implements OnDestroy {
             (isFirst) => {
               if (isFirst) this.waitsForCards.set(false)
               // The layout of new data did not know how large its cards are.
-              else if (!this.preserves())
+              else if (!this.preserves()) {
+                holdView(engine, this.updateProps())
                 this.layoutRequest.update((count) => count + 1)
+              }
             }
           )
         )
@@ -1196,6 +1203,16 @@ export class GraphComponent implements OnDestroy {
     return this.graphUpdatePolicy() === 'preserve'
   }
 
+  private updateProps(): Parameters<typeof holdView>[1] {
+    return {
+      graphUpdatePolicy: this.graphUpdatePolicy(),
+      viewport: this.viewport(),
+      defaultViewport: this.defaultViewport(),
+      fitToViewOnLayout: this.fitToViewOnLayout(),
+      layoutOptions: this.layoutOptions()
+    }
+  }
+
   private awaitsLayout(graph: RawGraphInput): boolean {
     const createLayout = this.createLayout()
     return (
@@ -1420,11 +1437,20 @@ export class GraphComponent implements OnDestroy {
     const layoutInput = this.ownLayout()
     const request = this.layoutRequest()
     const first = this.arrangedEngine !== engine
-    const preserve = this.preserves()
     const requested = request !== this.handledLayoutRequest
     const layoutChanged =
       this.arrangedLayout[0] !== createLayout ||
       this.arrangedLayout[1] !== layoutInput
+    let update: ReturnType<typeof startDataUpdate> | undefined
+    if (layoutChanged) releaseView(engine)
+    else if (!first && this.appliedGraph !== graph)
+      update = startDataUpdate(
+        engine,
+        graph,
+        this.updateProps(),
+        (createLayout ?? layoutInput) != null
+      )
+    const preserve = update ? update === 'places' : this.preserves()
     let needsLayout =
       !preserve || (first && !this.restored) || requested || layoutChanged
     // The positions of an old layout are no reason to keep them.
@@ -1440,7 +1466,8 @@ export class GraphComponent implements OnDestroy {
         if (preserve) {
           this.positionMemory.capture(engine.snapshot())
           if (this.awaitsLayout(graph)) needsLayout = true
-          this.input()?.updateGraph(graph)
+          if (this.input()?.updateGraph(graph) === 'applied' && this.arranging)
+            needsLayout = true
         } else {
           // The dragged node can be gone or somewhere else.
           this.input()?.controller.pointerCancel(undefined, 'graph-updated')
@@ -1533,6 +1560,7 @@ export class GraphComponent implements OnDestroy {
             if (current) this.arranging = false
           })
       } else if (
+        update !== 'view' &&
         !this.appOwnsCamera() &&
         ((first && preserve) ||
           (!requested &&

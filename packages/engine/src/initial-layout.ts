@@ -276,6 +276,14 @@ export function frameInitialGraph<NodeData, EdgeData>(
           if (!hasRoomFor(state.viewport, fit))
             state.fitWhenSized = { ...fit, when: () => isCutOff(engine) }
           else if (isCutOff(engine)) engine.fitToView(fit)
+          // As good as framed, until it gets larger or the view smaller.
+          else
+            state.lastFit ??= {
+              viewport: state.viewport,
+              options: fit,
+              ofLayout: true,
+              when: () => isCutOff(engine)
+            }
         } else if (type === 'layout:error') {
           waiting = false
           stop()

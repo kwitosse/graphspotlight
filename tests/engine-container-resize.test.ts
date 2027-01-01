@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   createGraphEngine,
+  type GraphEngine,
   type GraphEngineRenderer
 } from '@graphspotlight/engine'
 import { onLayoutFit } from '@graphspotlight/engine/internal'
@@ -331,6 +332,79 @@ describe('engine container resize', () => {
     expect(renderer.resize).toHaveBeenLastCalledWith({
       width: 640,
       height: 400
+    })
+  })
+
+  describe('with the whole graph in view', () => {
+    const graph = {
+      nodes: [0, 1, 2].map((id) => ({
+        id,
+        position: { x: id * 200, y: 0 }
+      })),
+      edges: []
+    }
+    function mountFitted() {
+      const { container, renderer } = flowContainer({
+        minHeight: 400,
+        other: 0
+      })
+      let notify: ((size: ViewportSize) => void) | undefined
+      const engine = createGraphEngine({
+        graph,
+        renderer,
+        renderScheduler: { schedule: () => 1, cancel: () => undefined },
+        resizeObserverFactory: (callback) => {
+          notify = callback
+          return { observe: () => undefined, disconnect: () => undefined }
+        }
+      })
+      engine.mount(container)
+      engine.fitToView({ padding: 20 })
+      return {
+        engine,
+        resize: (width: number) => notify!({ width, height: 400 })
+      }
+    }
+    const shown = (engine: GraphEngine) => {
+      const { center, zoom, width } = engine.getViewport()
+      return ((600 - 200) / 2) * zoom <= width / 2 && center.x === 200
+    }
+
+    it('fits it again in a narrower and a wider host', () => {
+      const { engine, resize } = mountFitted()
+      const { zoom } = engine.getViewport()
+      resize(300)
+      expect(engine.getViewport().zoom).toBeLessThan(zoom)
+      expect(shown(engine)).toBe(true)
+      resize(640)
+      expect(engine.getViewport().zoom).toBe(zoom)
+    })
+
+    it('fits it again after the host was closed for a while', () => {
+      const { engine, resize } = mountFitted()
+      const { zoom } = engine.getViewport()
+      resize(10)
+      resize(640)
+      expect(engine.getViewport().zoom).toBe(zoom)
+    })
+
+    it('keeps the zoom once a person moved the camera', () => {
+      const { engine, resize } = mountFitted()
+      const camera = { center: { x: 50, y: 10 }, zoom: 1.5 }
+      engine.setViewport(camera)
+      resize(300)
+      expect(engine.getViewport()).toMatchObject(camera)
+    })
+
+    it('keeps the zoom of a graph that nothing ever fitted', () => {
+      const { container, renderer } = flowContainer({
+        minHeight: 400,
+        other: 0
+      })
+      const engine = createGraphEngine({ graph, renderer })
+      engine.mount(container)
+      engine.resize({ width: 200, height: 200 })
+      expect(engine.getViewport().zoom).toBe(1)
     })
   })
 

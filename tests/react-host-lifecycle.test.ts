@@ -173,10 +173,14 @@ describe('a graph in a host without a size', () => {
     await render({ graph: far }, 300)
     await resizeHost(200, 200)
     expect(visibleNodes()).toBe(30)
-    // Later size changes leave the camera alone.
+    // It fills a larger host too, until somebody moves the camera.
     const { zoom } = ref.current!.getViewport()!
     await resizeHost(300, 300)
-    expect(ref.current!.getViewport()!.zoom).toBe(zoom)
+    expect(ref.current!.getViewport()!.zoom).toBeGreaterThan(zoom)
+    expect(visibleNodes()).toBe(30)
+    ref.current!.setViewport({ zoom: 3 })
+    await resizeHost(200, 200)
+    expect(ref.current!.getViewport()!.zoom).toBe(3)
   })
 
   it('leaves a camera alone that the app set in the meantime', async () => {

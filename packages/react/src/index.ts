@@ -267,6 +267,9 @@ import {
 } from '@graphspotlight/engine'
 import {
   hasNoPlaces,
+  holdView,
+  releaseView,
+  startDataUpdate,
   cardLayoutOptions,
   createNodeContentStore,
   type NodeContentStore,
@@ -436,7 +439,7 @@ export type {
   RawGraph,
   RawGraphInput
 }
-export type GraphUpdatePolicy = 'relayout' | 'preserve'
+export type GraphUpdatePolicy = 'auto' | 'relayout' | 'preserve'
 
 export interface GraphNodeClickEvent<
   NodeData = unknown
@@ -552,10 +555,11 @@ export interface GraphProps<
    */
   readonly selectedRow?: GraphRowTarget | null
   /**
-   * What a new `graph` object does. `relayout`, the default, arranges and frames
-   * the graph again. `preserve` keeps the camera, the selection and all known
-   * positions, and places new nodes next to their neighbors. Use it for live
-   * data.
+   * What a new `graph` object does. By default nothing moves if it connects the
+   * same nodes as before. Otherwise the graph is arranged again, and the camera
+   * keeps what a person zoomed or panned to. `relayout` always arranges the graph
+   * again and may frame it again. `preserve` keeps all known positions and places
+   * new nodes next to their neighbors. Use it for live data.
    */
   readonly graphUpdatePolicy?: GraphUpdatePolicy
   /**
@@ -1458,13 +1462,22 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
     const runtime = runtimeRef.current
 
     if (runtime === null) return
-    const preserve = props.graphUpdatePolicy === 'preserve'
     const graphChanged = lastGraphRef.current !== props.graph
     const layoutChanged = !isSameLayoutConfiguration(
       runtime.layout,
       props.layout
     )
     try {
+      let preserve = props.graphUpdatePolicy === 'preserve'
+      if (layoutChanged) releaseView(runtime.engine)
+      else if (graphChanged)
+        preserve =
+          startDataUpdate(
+            runtime.engine,
+            props.graph,
+            props,
+            props.layout != null
+          ) === 'places'
       if (runtime.layout !== props.layout) {
         runtime.layout = props.layout
         runtime.engine.setLayout(props.layout ?? undefined)
@@ -1739,8 +1752,10 @@ function GraphInner<NodeData = unknown, EdgeData = unknown>(
         const props = latestPropsRef.current
         if (!first) {
           // The layout of new data did not know how large its cards are.
-          if (props.graphUpdatePolicy !== 'preserve')
+          if (props.graphUpdatePolicy !== 'preserve') {
+            holdView(engine, props)
             void runLayoutForProps(runtime, props, true)
+          }
           return
         }
         // Nodes with positions of their own were framed without their cards.
