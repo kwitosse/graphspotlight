@@ -337,6 +337,7 @@ body.demo-shell {
     textarea
   ) {
   min-height: var(--demo-control-height);
+  min-width: 0;
   max-width: 100%;
   padding: 0 10px;
   border: 1px solid var(--product-control);
@@ -383,6 +384,7 @@ body.demo-shell {
 
 :where(.demo-shell) :where(label) {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   gap: 6px;
 }
