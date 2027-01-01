@@ -98,6 +98,22 @@ test('the page and the shadcn file give the same code', async ({
   await expect(page.getByText('/templates/r/network-plan.json')).toBeVisible()
 })
 
+test('the list for the shadcn directory names every template', async ({
+  page
+}) => {
+  const response = await page.request.get('/templates/r/registry.json')
+  const { items } = (await response.json()) as {
+    items: { name: string; files: object[] }[]
+  }
+  expect(items).toHaveLength(6)
+  for (const { name, files } of items) {
+    // The directory refuses a list with the contents of files.
+    for (const file of files) expect(file).not.toHaveProperty('content')
+    const item = await page.request.get(`/templates/r/${name}.json`)
+    expect(await item.json()).toMatchObject({ name, type: 'registry:block' })
+  }
+})
+
 test('a phone shows the tab of the linked template', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page, 'database-schema')
