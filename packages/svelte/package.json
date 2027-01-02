@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "svelte": "5.63.0",
-    "@sveltejs/package": "3.0.3",
+    "@sveltejs/package": "4.0.1",
     "typescript": "5.9.3"
   },
   "scripts": {
