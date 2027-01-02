@@ -52,6 +52,9 @@ your own components as nodes and edges in every framework, and pictures on a ser
 `0.1.0-alpha.10` was published on December 30, 2026. It adds a package for pages without a
 build step, a largest size for nodes, saved views, merged edges and a layout picker.
 
+`0.1.0-alpha.11` was published on January 2, 2027. Nodes get colors by type, the graph
+follows the dark mode of the page and keeps its view with new data, and taps work better on phones.
+
 The public GitHub [Releases][releases] and [Tags][tags] listings were empty at
 the history audit.
 

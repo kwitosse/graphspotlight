@@ -45,7 +45,7 @@ Use `@graphspotlight/vue`, `svelte` or `angular` in place of `react`.
 
 The TypeScript quickstart lists its own command. The
 [installation guide](./isolated-consumers.md) also covers Next.js, workers and a
-content security policy. All 27 SDK packages are available on npm as `0.1.0-alpha.10`.
+content security policy. All 27 SDK packages are available on npm as `0.1.0-alpha.11`.
 
 ## What GraphSpotlight does for you
 

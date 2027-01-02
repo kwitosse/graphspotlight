@@ -43,13 +43,13 @@ GETTING_STARTED = "docs/getting-started/index.html"
 INSTALL = "docs/getting-started/isolated-consumers.html"
 INSTALL_ANCHOR = "/" + INSTALL + "#run-the-starter-in-a-new-project"
 INSTALL_CHUNK = re.compile(r"docs/assets/getting-started_isolated-consumers\.md\.[A-Za-z0-9_-]{8}\.js")
-ALPHA_VERSION = b"0.1.0-alpha.10"
+ALPHA_VERSION = b"0.1.0-alpha.11"
 ALPHA_STATUS = b"GraphSpotlight is in public alpha. All 27 SDK packages are available on npm at"
 ALPHA_GETTING_STARTED = (b"All 27 SDK packages are available on npm as <code>" + ALPHA_VERSION
                          + b"</code>.")
 LEGACY_STATUS = (b"not yet published on npm", b"The complete SDK is not yet available on npm.")
 LEGACY_GETTING_STARTED = (b"not yet published on npm", b"The complete SDK is not yet available")
-ALPHA_STATUS_DIGEST = "9b30b335368e251c6559c021391764ce401efec2d891b3cef4a5aef8b50b93a3"
+ALPHA_STATUS_DIGEST = "ad3fcb98b243e028b625a75a1ea473ef40fa271447041e2ddad91ef22e22a2e4"
 HOME_INSTALL = b"npm install @graphspotlight/react @graphspotlight/layouts"
 HOME_STATUS = re.compile(rb'<a\b[^>]*\bhref="\./docs/project-status\.html"[^>]*>\s*MIT license \xc2\xb7 npm alpha\s*</a\s*>')
 INSTALL_WORDS = re.compile(rb"\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\b", re.I)

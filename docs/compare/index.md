@@ -116,7 +116,7 @@ They fit when you investigate large graphs and need a vendor behind you.
 ## Before you decide
 
 GraphSpotlight’s library code is public under the MIT license. All 27 packages
-are available on npm as `0.1.0-alpha.10`.
+are available on npm as `0.1.0-alpha.11`.
 [Install the npm alpha](../getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 Integration still requires engineering time for data access, domain rules,
 accessibility, application UI and SDK upgrades.

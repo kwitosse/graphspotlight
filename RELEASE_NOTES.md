@@ -1,13 +1,14 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.10`. All 27 SDK packages share this
+The current npm alpha is `0.1.0-alpha.11`. All 27 SDK packages share this
 version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
-## Unreleased
+## 0.1.0-alpha.11
 
-These changes come with `0.1.0-alpha.11`. There is no new package.
+Published on January 2, 2027. All 27 packages carry an npm provenance
+attestation.
 
 **What looks or behaves differently without a change in your code**
 

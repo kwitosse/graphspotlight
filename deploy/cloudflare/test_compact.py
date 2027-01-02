@@ -121,7 +121,7 @@ class CompactTests(unittest.TestCase):
             self.assertEqual(compact.mask_reviewed("docs/any.html", command).strip(), b"</code>")
         for command in (b"npm install @graphspotlight/unknown</code>", b"npm install @graphspotlight/reactive</code>",
                         b"npm install @graphspotlight/core@latest</code>",
-                        b"npm install @graphspotlight/core@0.1.0-alpha.11</code>",
+                        b"npm install @graphspotlight/core@0.1.0-alpha.12</code>",
                         b"npm install @graphspotlight/core other-package</code>",
                         b"npm install @graphspotlight/core neo4j-driver other-package</code>",
                         b"npm install @graphspotlight/engine maplibre-gl@6.19.0 other-package</code>",
@@ -275,7 +275,7 @@ class CompactTests(unittest.TestCase):
         self.assertTrue(compact.check_registry_status(compact.ALPHA_GETTING_STARTED))
         with self.assertRaises(ValueError):
             compact.check_registry_status(compact.ALPHA_GETTING_STARTED + old_onboarding)
-        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.10</code>."
+        alpha_status = compact.ALPHA_STATUS + b" <code>0.1.0-alpha.11</code>."
         alpha_page = alpha_status + page([compact.INSTALL_ANCHOR])
         compact.checked_html(compact.STATUS, alpha_page, True)
         with self.assertRaises(ValueError):

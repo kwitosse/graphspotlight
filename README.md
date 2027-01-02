@@ -102,14 +102,15 @@ Continue with the [React guide](docs/getting-started/react.md) or the
   Polars data in a notebook. It is an early alpha.
   [Python guide](docs/getting-started/python.md)
 
-New in `0.1.0-alpha.10`:
+New in `0.1.0-alpha.11`:
 
-- **No build step:** [load everything from a CDN](docs/getting-started/without-build.md)
-  with one `import`.
-- **Zoom:** crowded places pull apart, because nodes stop growing at twice their size.
-- **Controls:** [save views, choose another layout, merge parallel
-  edges](docs/guides/explore.md) and save the graph as PDF.
-- **Cards:** other nodes make room for a card that opens.
+- **Colors by type:** give nodes a [`type`](docs/guides/common-tasks.md#color-nodes-by-data),
+  and each type gets a color. Nodes with many links are larger.
+- **Dark mode:** the graph follows your page.
+- **Live data:** new data keeps the view people zoomed to.
+- **Phones:** a tap just beside a small node still selects it.
+- **Large graphs:** `overview` opens them as [closed
+  groups](docs/guides/large-graphs.md#start-with-an-overview).
 
 ## When to use something else
 
@@ -196,7 +197,7 @@ See [all demos](https://graphspotlight.dev/gallery/), the
 
 ## Project status
 
-GraphSpotlight is in public alpha. All 27 packages are on npm as `0.1.0-alpha.10`. The
+GraphSpotlight is in public alpha. All 27 packages are on npm as `0.1.0-alpha.11`. The
 API can still change, so pin an exact version. [Project status](docs/project-status.md)
 lists what is experimental and which browsers are tested.
 
