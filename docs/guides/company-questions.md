@@ -6,7 +6,7 @@ description: License, dependencies, SBOM, security, privacy, browsers, accessibi
 # Questions companies ask
 
 Short answers for a security, legal or architecture review, each with the place
-where you can check it. They describe `0.1.0-alpha.10` unless a line says otherwise.
+where you can check it. They describe `0.1.0-alpha.11` unless a line says otherwise.
 
 | Question                     | Short answer                                                                                |
 | ---------------------------- | ------------------------------------------------------------------------------------------- |

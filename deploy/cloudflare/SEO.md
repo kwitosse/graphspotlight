@@ -44,7 +44,7 @@ claims about performance, feature parity, production support or npm availability
 | Find a supported API or install path | GraphSpotlight TypeScript API, GraphSpotlight npm or alpha status                                                                         | `/docs/api/reference/` or `/docs/project-status` → task-based docs or source setup  |
 
 These are intent hypotheses grounded in the available workflows. The public
-registry check on December 30 returned `0.1.0-alpha.10` under the `latest` tag
+registry check on January 2 returned `0.1.0-alpha.11` under the `latest` tag
 for all 27 packages. Install commands name no tag. Recheck registry availability before approving launch.
 
 ## Crawl policy
